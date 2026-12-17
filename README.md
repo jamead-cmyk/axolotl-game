@@ -1,6 +1,11 @@
 # axolotl-game
 A chill axolotl game I am creating with my daughter.
 
+> **Design spec:** The single source of truth for the game's design is the Google Doc
+> [AxolotlGame_GDD_v01](https://docs.google.com/document/d/1KqmfPBToEJiiYS83fsrPkMcBPZ0XoEtRA0ApqeNsrtM/edit)
+> (in the "Axolotl Game" folder on Google Drive). Read it before making any change,
+> build from it, and update that doc rather than keeping design notes anywhere else.
+
 Play it here: https://jamead-cmyk.github.io/axolotl-game/
 
 Made with [Phaser 4](https://phaser.io) in plain JavaScript, built with [Vite](https://vite.dev).
