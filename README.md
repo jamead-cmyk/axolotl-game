@@ -25,15 +25,68 @@ npm run build    # makes the finished website in the dist folder
 npm run preview  # opens that finished website to check it
 ```
 
+## How to play level 1
+
+No reading needed: a cartoon hand shows each move the first time.
+
+- **Guide:** press and hold (mouse or finger) and the axolotl swims after it. On a phone it follows a point just ahead of your finger. Let go and it rests, turns to face you, and slowly sinks.
+- **Eat:** swim into food. Red bloodworms and pink-brown earthworms are good. Yellow-green slime blobs and spiky purple seed pods are bad and cost a little energy.
+- **Tap dash:** a quick tap dashes toward that spot.
+- **Bottom and jumping:** on the sand it walks. Guide it above the waterline to jump, as high as its energy allows.
+- **The dock (land):** at the far left, climb onto the floating dock for two earthworms and a shiny marble. Walking there slowly uses energy; at zero it flops back into the water.
+- **Turtles:** two baby snapping turtles paddle about. When one notices you it shakes, makes yellow ripple rings and an "uh-oh" sound, then swims over slowly. Swim away, or hide inside a flower pot. If it gets almost touching, the axolotl startles and dashes off on its own, losing a little energy, and the turtle backs off for a few seconds.
+- **Finale:** fill the energy bar past the flag (it turns gold). Then press on the axolotl, pull back and let go like a slingshot to smash the sticks plugging the big pot at the far right, and swim into the glow.
+
+Progress (growth, shiny finds, best time) saves in the browser by itself.
+
+## Changing the numbers
+
+Every speed, cost and size you might want to tweak while play-testing is in `src/config.js`,
+with a note next to each one. For example, `ENERGY.finaleNeeded` is how full the bar must be
+for the finale, `ENERGY.scare` is what a turtle scare costs, and `THREAT.chaseSpeed` is how fast
+the turtles swim. Food and turtle positions are in `src/levels/level1.js`.
+
+## The level 1 painting
+
+The aquarium painting is `public/assets/backgrounds/Level01_Aquarium_BG_v01.jpg` (a 1920 x 1080
+copy; the full-size original is in Drive under 02_Art/Concept). The level shows it three times side by side,
+normal, flipped, normal, so it scrolls about four screens wide. How it maps to the game:
+
+- **Sand:** the walkable ground. The axolotl walks along the sand and up over the stone piles.
+- **Flower pots:** hiding spots. Inside a pot's mouth the turtles can't see the axolotl.
+- **The big pot in the last copy:** the finish. A pile of sticks (drawn by the game) plugs it until the finale.
+- **Plants and the painted bubbles:** decoration only.
+- **Top edge:** the waterline. The room wall above the tank and the floating dock are drawn by the game.
+
+To use a new painting, save it with the same name (1920 x 1080, JPG, ideally under 500 KB).
+If the sand, stones or pots move, update the `GROUND` and `POTS` lists at the top of `src/levels/level1.js`,
+which are written in the painting's own pixels.
+
+## Swapping in real art
+
+Right now the game draws simple stand-in shapes for every picture (see `src/art/placeholders.js`).
+Each picture has a name from the art asset sheet, listed in `src/art/artList.js`. When a real drawing is ready:
+
+1. Save it as `public/assets/sprites/<name>.png`, for example `public/assets/sprites/Food_Bloodworm_01.png`.
+2. Add the name to the `REAL_ART` list at the top of `src/art/artList.js`.
+
+The game uses the drawing instead of the stand-in. Draw characters facing right; the game flips them.
+
 ## Where things go
 
 ```
-index.html              the web page that holds the game
+index.html              the web page that holds the game (and the "turn your phone" picture)
 src/
   main.js               game settings and the list of scenes
-  scenes/               one file per screen (title, play, level, ...)
-    PlayScene.js        the current test scene
+  config.js             all the numbers to tweak
+  scenes/               one file per screen: Boot (loading), Title, Play (level 1), Pause, Complete
+  objects/              the axolotl, the foods and the turtle
+  levels/level1.js      where things go in level 1
+  ui/                   the energy bar, the hand hints, screen-size helpers
+  systems/              saving, sound effects, little visual effects
+  art/                  picture names and the stand-in drawings
 public/assets/          art, maps and sounds the game loads
+  backgrounds/          level paintings
   sprites/              characters, food, UI pictures
   tilesets/             tile pictures used by Tiled maps
   maps/                 Tiled levels
@@ -41,19 +94,20 @@ public/assets/          art, maps and sounds the game loads
 .github/workflows/      the robot that publishes the site
 ```
 
+The game fills the whole screen on any device: a wider screen shows more of the level instead of black bars.
+On a phone held upright, a picture asks you to turn it sideways.
+
 Naming and file types:
 
+- **Pictures:** use the file names from the art asset sheet, like `Food_Bloodworm_01.png`.
 - **Tiled maps:** save the editable `.tmx` and also export a `.json` (File > Export As > JSON) to `public/assets/maps`. The game loads the `.json`.
 - **Sprite sheets:** pack frames into one `.png` plus its `.json` atlas, and put both in `public/assets/sprites`.
 - **Tilesets:** the tile `.png` goes in `public/assets/tilesets`. In Tiled, embed the tileset in the map before exporting.
-- Use lowercase names with dashes, like `axolotl-swim.png` or `level-01.json`.
 
-In code, load files by their path inside `public`, for example:
+## Not built yet
 
-```js
-this.load.image('axolotl', 'assets/sprites/axolotl.png');
-this.load.tilemapTiledJSON('level-01', 'assets/maps/level-01.json');
-```
+Free play, customizing your axolotl, the food book, bonus stars, a save code, music,
+real animations and sounds, and levels made in Tiled. Sounds are simple beeps made by the browser for now.
 
 ## How it gets published
 

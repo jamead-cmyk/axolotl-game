@@ -1,0 +1,145 @@
+// level1.js: where things go in the first level, the aquarium.
+//
+// The level is built from James's painting, repeated three times side by side
+// (normal, flipped, normal). Things that line up with the painting (the sand,
+// the stone piles, the pots) are written in the painting's own pixels
+// (0..1920 across, 0..1080 down) and turned into level positions by the helpers
+// below. Everything else (foods, turtles, the start) is in level positions:
+// x runs 0 to 4896 left to right, y runs down; the waterline is at 280.
+//
+// Later this can come from a map made in Tiled; for now it is a simple list.
+
+import { PAINT, LEVEL } from '../config.js';
+
+const PANEL_W = PAINT.width * PAINT.scale;
+
+// ---------- the painting, in its own pixels ----------
+
+// The top of the walkable ground across the painting: the sand, rising over
+// the stone piles. Pairs of [x, y]. The axolotl walks along this line.
+const GROUND = [
+  [0, 975], [150, 960], [230, 925], [330, 932], [400, 962],
+  [640, 955], [700, 840], [790, 828], [850, 885], [880, 940],
+  [1110, 945], [1150, 885], [1200, 895], [1240, 962],
+  [1500, 962], [1545, 885], [1700, 872], [1800, 885], [1860, 952], [1920, 975],
+];
+
+// The open mouths of the three pots (centre and radius). Inside a pot
+// the axolotl is hidden from the turtle.
+const POTS = [
+  { x: 540, y: 760, r: 140 },   // left pot
+  { x: 962, y: 770, r: 100 },   // small middle pot
+  { x: 1350, y: 775, r: 160 },  // big right pot
+];
+
+// Turn a painting x into level x for one copy (panel) of the painting.
+function panelX(panel, px) {
+  const flipped = PAINT.panels[panel] === 'flipped';
+  return panel * PANEL_W + (flipped ? PAINT.width - px : px) * PAINT.scale;
+}
+function paintY(py) {
+  return PAINT.top + py * PAINT.scale;
+}
+
+// ---------- helpers the game uses ----------
+
+// The ground height (y) at any level x.
+export function floorAt(x) {
+  const panel = Math.max(0, Math.min(PAINT.panels.length - 1, Math.floor(x / PANEL_W)));
+  const flipped = PAINT.panels[panel] === 'flipped';
+  let px = (x - panel * PANEL_W) / PAINT.scale;
+  if (flipped) px = PAINT.width - px;
+  for (let i = 1; i < GROUND.length; i++) {
+    const [x0, y0] = GROUND[i - 1];
+    const [x1, y1] = GROUND[i];
+    if (px <= x1) {
+      const t = (px - x0) / (x1 - x0);
+      return paintY(y0 + (y1 - y0) * Math.max(0, Math.min(1, t)));
+    }
+  }
+  return paintY(GROUND[GROUND.length - 1][1]);
+}
+
+// Every pot in the level, in level positions.
+function allPots() {
+  const pots = [];
+  PAINT.panels.forEach((_, panel) => {
+    for (const pot of POTS) {
+      pots.push({ x: panelX(panel, pot.x), y: paintY(pot.y), r: pot.r * PAINT.scale, panel });
+    }
+  });
+  return pots;
+}
+
+// The big pot in the last copy of the painting holds the finish.
+const BIG_POT = { x: panelX(2, 1350), y: paintY(775), r: 160 * PAINT.scale };
+
+export const LEVEL1 = {
+  start: { x: 700, y: 560 },
+
+  // The finish glows inside the big pot at the far right, plugged by a pile of
+  // sticks that only a strong charged dash can break.
+  finish: { x: BIG_POT.x, y: BIG_POT.y, radius: BIG_POT.r * 0.75 },
+  obstacle: { x: BIG_POT.x, y: BIG_POT.y, radius: BIG_POT.r },
+
+  // Pots the axolotl can hide in (all of them except the plugged one).
+  hideSpots: allPots().filter((pot) => Math.abs(pot.x - BIG_POT.x) > 5),
+
+  // Two baby snapping turtles, each paddling around its own part of the tank.
+  // They start well away from the start, so there's time to learn to swim first.
+  turtles: [
+    { x: 2300, y: 700, minX: 1750, maxX: 2900, minY: 480, maxY: 900 },
+    { x: 3700, y: 620, minX: 3300, maxX: 4150, minY: 450, maxY: 880 },
+  ],
+
+  // Good foods (bloodworms and earthworms) are plentiful; bad foods are few.
+  // Earthworms in the water slowly sink to the sand and wriggle there.
+  foods: [
+    // first copy of the painting: learning to swim and eat
+    { type: 'bloodworm', x: 560, y: 440 },
+    { type: 'earthworm', x: 820, y: 520 },
+    { type: 'bloodworm', x: 960, y: 380 },
+    { type: 'bloodworm', x: 1100, y: 640 },
+    { type: 'earthworm', x: 1250, y: 460 },
+    { type: 'bloodworm', x: 1400, y: 760 },
+    { type: 'bloodworm', x: 1520, y: 420 },
+    // second copy: the first turtle lives here
+    { type: 'earthworm', x: 1700, y: 560 },
+    { type: 'bloodworm', x: 1850, y: 380 },
+    { type: 'bloodworm', x: 2000, y: 720 },
+    { type: 'earthworm', x: 2150, y: 450 },
+    { type: 'bloodworm', x: 2320, y: 900 },
+    { type: 'bloodworm', x: 2480, y: 400 },
+    { type: 'earthworm', x: 2650, y: 600 },
+    { type: 'bloodworm', x: 2800, y: 780 },
+    { type: 'bloodworm', x: 2950, y: 460 },
+    // third copy: the second turtle, then the big pot
+    { type: 'earthworm', x: 3150, y: 520 },
+    { type: 'bloodworm', x: 3320, y: 380 },
+    { type: 'bloodworm', x: 3480, y: 700 },
+    { type: 'earthworm', x: 3650, y: 440 },
+    { type: 'bloodworm', x: 3820, y: 820 },
+    { type: 'bloodworm', x: 3980, y: 400 },
+    { type: 'earthworm', x: 4120, y: 600 },
+    { type: 'bloodworm', x: 4700, y: 520 },
+    { type: 'earthworm', x: 4800, y: 400 },
+
+    // bad foods: still slime blobs and sinking seed pods
+    { type: 'slime', x: 1180, y: 540 },
+    { type: 'slime', x: 2240, y: 560 },
+    { type: 'slime', x: 3560, y: 560 },
+    { type: 'slime', x: 4060, y: 720 },
+    { type: 'seedPod', x: 1650, y: 320 },
+    { type: 'seedPod', x: 2560, y: 330 },
+    { type: 'seedPod', x: 3050, y: 340 },
+    { type: 'seedPod', x: 3900, y: 330 },
+
+    // on the floating dock: earthworms and a shiny find, worth the trip
+    { type: 'earthworm', x: 110, y: 244 },
+    { type: 'earthworm', x: 230, y: 244 },
+    { type: 'shiny', x: 40, y: 238 },
+  ],
+};
+
+// For checking the layout: the level is this wide and tall.
+export const LEVEL_SIZE = { width: LEVEL.width, height: LEVEL.height };

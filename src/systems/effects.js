@@ -1,0 +1,107 @@
+// effects.js: little one-off visual effects (splashes, sparkles, puffs).
+// Each one adds a picture, animates it with a tween, then removes it.
+
+import Phaser from 'phaser';
+import { ART } from '../art/artList.js';
+import { sfx } from './sounds.js';
+
+export default class Effects {
+  constructor(scene) {
+    this.scene = scene;
+  }
+
+  // Add an image, animate it, and remove it when done.
+  burst(key, x, y, tween, depth = 30) {
+    const img = this.scene.add.image(x, y, key).setDepth(depth);
+    this.scene.tweens.add({
+      targets: img,
+      ...tween,
+      onComplete: () => img.destroy(),
+    });
+    return img;
+  }
+
+  splash(x, y) {
+    this.burst(ART.splash, x, y - 30, { scaleX: 1.3, scaleY: 1.2, alpha: 0, duration: 450 }).setScale(0.5);
+    sfx.splash();
+  }
+
+  trail(x, y, strong) {
+    const img = this.burst(ART.dashTrail, x, y, {
+      scale: strong ? 1.6 : 1.1,
+      alpha: 0,
+      duration: 350,
+    }, 19).setScale(0.5);
+    if (strong) img.setTint(0xffd23f);
+  }
+
+  sparkle(x, y) {
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2;
+      this.burst(ART.eatSparkle, x, y, {
+        x: x + Math.cos(angle) * 40,
+        y: y + Math.sin(angle) * 40,
+        angle: 90,
+        alpha: 0,
+        scale: 0.4,
+        duration: 400,
+      }).setScale(0.8);
+    }
+  }
+
+  spitPuff(x, y, facing) {
+    this.burst(ART.spitPuff, x + facing * 20, y, {
+      x: x + facing * 60,
+      scale: 1.2,
+      alpha: 0,
+      duration: 600,
+    }).setScale(0.5);
+  }
+
+  foodPop(x, y) {
+    this.burst(ART.foodPop, x, y, { scale: 1.4, alpha: 0, duration: 300 }, 14).setScale(0.3);
+    sfx.pop();
+  }
+
+  growBurst(x, y) {
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      this.burst(ART.eatSparkle, x, y, {
+        x: x + Math.cos(angle) * 110,
+        y: y + Math.sin(angle) * 110,
+        angle: 180,
+        alpha: 0,
+        duration: 800,
+      }).setTint(i % 2 ? 0xff9ec4 : 0xfff3a0);
+    }
+    sfx.grow();
+  }
+
+  // The log jam flies apart.
+  breakApart(x, y, height) {
+    for (let i = 0; i < 16; i++) {
+      const startY = y - height / 2 + Math.random() * height;
+      const piece = this.scene.add.image(x, startY, ART.breakPiece).setDepth(25);
+      piece.rotation = Math.random() * Math.PI;
+      this.scene.tweens.add({
+        targets: piece,
+        x: x + Phaser.Math.Between(60, 380),
+        y: startY + Phaser.Math.Between(-160, 220),
+        rotation: piece.rotation + Phaser.Math.FloatBetween(-6, 6),
+        alpha: 0,
+        duration: Phaser.Math.Between(700, 1300),
+        ease: 'Cubic.easeOut',
+        onComplete: () => piece.destroy(),
+      });
+    }
+  }
+
+  // A white burst when the axolotl gets a scare.
+  startle(x, y) {
+    const fx = this.scene.add.image(x, y, ART.startle).setDepth(26).setScale(0.4);
+    this.scene.tweens.add({
+      targets: fx, scale: 1.3, alpha: 0, duration: 450, ease: 'Cubic.easeOut',
+      onComplete: () => fx.destroy(),
+    });
+  }
+}

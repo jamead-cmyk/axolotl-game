@@ -1,193 +1,659 @@
-// PlayScene.js: a first test scene.
-// Move the mouse (or drag a finger) and the axolotl swims after it.
-// Click or tap to make it chomp. Food pellets near its mouth get eaten.
+// PlayScene.js: the first level, the aquarium.
 //
-// Everything here is drawn with simple shapes, so no art files are needed yet.
-// Later, swap the shapes for real sprites from public/assets/sprites.
+// How to play (shown with a cartoon hand, no reading needed):
+//   - Press and hold to guide the axolotl. Let go and it rests.
+//   - It eats food it touches. Red bloodworms and pink-brown earthworms are good.
+//     Yellow-green blobs and spiky purple pods are bad and cost a little energy.
+//   - A quick tap makes it dash toward that spot.
+//   - Guide it above the water to jump. Climb onto the floating dock (far left)
+//     for earthworms and a shiny find.
+//   - Baby snapping turtles paddle about. When one notices you it makes ripples
+//     and an "uh-oh" sound; swim away or hide in a flower pot. If it gets almost
+//     touching, the axolotl gets a scare and dashes off, losing a little energy.
+//   - Fill the energy bar past the flag, then press on the axolotl, pull back
+//     and let go (a slingshot) to smash the sticks plugging the big pot at the
+//     far right, and swim into the glow.
+//
+// The level is wider than the screen; the camera follows the axolotl
+// like a 2D Mario game. The screen can be any shape (see main.js).
 
 import Phaser from 'phaser';
-
-const WIDTH = 1280;
-const HEIGHT = 720;
+import { ART } from '../art/artList.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, GROWTH } from '../config.js';
+import { LEVEL1, floorAt } from '../levels/level1.js';
+import Axolotl from '../objects/Axolotl.js';
+import Turtle from '../objects/Turtle.js';
+import Foods from '../objects/Foods.js';
+import EnergyMeter from '../ui/EnergyMeter.js';
+import Hints from '../ui/Hints.js';
+import Effects from '../systems/effects.js';
+import { loadSave, writeSave } from '../systems/save.js';
+import { initSounds, sfx } from '../systems/sounds.js';
+import { onResize } from '../ui/layout.js';
 
 export default class PlayScene extends Phaser.Scene {
   constructor() {
     super('PlayScene');
   }
 
-  // preload() is where real art and sounds will be loaded later, for example:
-  //   this.load.image('axolotl', 'assets/sprites/axolotl.png');
-  //   this.load.tilemapTiledJSON('level1', 'assets/maps/level1.json');
-  preload() {}
-
   create() {
-    this.drawWater();
-    this.makePlaceholderTextures();
+    initSounds(this);
+    this.save = loadSave();
+    this.effects = new Effects(this);
 
-    // The axolotl starts in the middle of the screen.
-    this.axolotl = this.add.image(WIDTH / 2, HEIGHT / 2, 'axolotl');
-    this.target = new Phaser.Math.Vector2(WIDTH / 2, HEIGHT / 2);
+    // Level state
+    this.obstacleBroken = false;
+    this.finished = false;
+    this.elapsed = 0;
+    this.goodEaten = 0;
+    this.noInputTime = 0;
+    this.guideTime = 0;
+    this.slowMo = 1;
+    this.press = null;                       // the finger or mouse button being held
+    this.leadDir = new Phaser.Math.Vector2(1, 0);
 
-    // Food pellets that slowly sink.
-    this.foods = [];
-    this.time.addEvent({ delay: 1200, loop: true, callback: () => this.dropFood() });
+    // Energy
+    this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;
+    this.energy = ENERGY.start;
 
-    // Score text in the corner.
-    this.eaten = 0;
-    this.scoreText = this.add.text(20, 16, 'Snacks: 0', {
-      fontFamily: 'Arial, sans-serif',
-      fontSize: '32px',
-      color: '#ffffff',
-    });
+    this.buildWorld();
 
-    this.add.text(WIDTH / 2, HEIGHT - 30, 'Move to swim. Click or tap to eat.', {
-      fontFamily: 'Arial, sans-serif',
-      fontSize: '24px',
-      color: '#d8f3ff',
-    }).setOrigin(0.5);
+    this.axolotl = new Axolotl(this, LEVEL1.start.x, LEVEL1.start.y, this.save.growthStep);
+    this.foods = new Foods(this, LEVEL1.foods);
+    this.turtles = LEVEL1.turtles.map((cfg) => new Turtle(this, cfg));
+    this.hidden = false;
+    this.scares = 0;
 
-    // Pointer = mouse on a PC, finger on a phone.
-    this.input.on('pointermove', (pointer) => this.target.set(pointer.x, pointer.y));
-    this.input.on('pointerdown', (pointer) => {
-      this.target.set(pointer.x, pointer.y);
-      this.chomp();
-    });
+    this.buildHud();
+    this.hints = new Hints(this, this.axolotl);
+    this.setupInput();
+    this.playIntro();
   }
 
-  // update() runs about 60 times a second.
-  update(time, delta) {
-    // Swim a little of the way toward the target each frame, so it glides.
-    const ax = this.axolotl;
-    const dx = this.target.x - ax.x;
-    const dy = this.target.y - ax.y;
-    const ease = 1 - Math.pow(0.02, delta / 1000); // smooth, same speed on any device
-    ax.x += dx * ease;
-    ax.y += dy * ease;
+  // ---------- building the level ----------
 
-    // Face left or right depending on which way it is swimming.
-    if (Math.abs(dx) > 2) {
-      ax.setFlipX(dx < 0);
+  buildWorld() {
+    const W = LEVEL.width;
+    this.cameras.main.setBounds(0, 0, W, LEVEL.height);
+
+    // The room above the tank, with the tank's black rim along the bottom.
+    this.add.tileSprite(0, PAINT.top - 270, W, 300, ART.room).setOrigin(0).setDepth(0);
+
+    // The painted aquarium, repeated side by side; every other copy is flipped
+    // so the edges meet without a seam.
+    const panelW = PAINT.width * PAINT.scale;
+    const panelH = PAINT.height * PAINT.scale;
+    PAINT.panels.forEach((kind, i) => {
+      const cx = i * panelW + panelW / 2;
+      const cy = PAINT.top + panelH / 2;
+      if (this.textures.exists(ART.level1Painting)) {
+        this.add.image(cx, cy, ART.level1Painting)
+          .setDisplaySize(panelW, panelH).setFlipX(kind === 'flipped').setDepth(1);
+      } else {
+        // The painting didn't load: plain water and sand so the level still works.
+        const g = this.add.graphics().setDepth(1);
+        g.fillStyle(0x2f8fae, 1).fillRect(i * panelW, PAINT.top, panelW, panelH);
+      }
+    });
+    // A faint sand line where the ground is, in case the painting is missing or changes.
+    if (!this.textures.exists(ART.level1Painting)) {
+      const g = this.add.graphics().setDepth(2);
+      g.fillStyle(0xe8dcc0, 1);
+      g.beginPath();
+      g.moveTo(0, LEVEL.height);
+      for (let x = 0; x <= W; x += 20) g.lineTo(x, floorAt(x));
+      g.lineTo(W, LEVEL.height);
+      g.closePath();
+      g.fillPath();
     }
 
-    // A gentle wiggle so it looks alive.
-    ax.angle = Math.sin(time / 300) * 4;
+    // The floating dock on the far left: the "land" in this tank.
+    this.add.image(-10, LEVEL.bankTopY, ART.dock).setOrigin(0, 8 / 90).setDepth(12);
 
-    // Sink the food, and remove any that fall off the bottom.
-    for (const food of this.foods) {
-      food.y += 0.04 * delta;
-      food.x += Math.sin((time + food.wobble) / 400) * 0.3;
-    }
-    this.foods = this.foods.filter((food) => {
-      if (food.y > HEIGHT + 20) {
-        food.destroy();
-        return false;
-      }
-      return true;
-    });
-  }
-
-  dropFood() {
-    const x = Phaser.Math.Between(60, WIDTH - 60);
-    const food = this.add.image(x, -20, 'food');
-    food.wobble = Phaser.Math.Between(0, 1000);
-    this.foods.push(food);
-  }
-
-  chomp() {
-    // A quick squash-and-stretch so you can see the bite.
-    this.tweens.add({
-      targets: this.axolotl,
-      scaleX: 1.15,
-      scaleY: 0.85,
-      duration: 90,
-      yoyo: true,
-    });
-
-    // The mouth is at the front of the head (which side depends on facing).
-    const facingLeft = this.axolotl.flipX;
-    const mouthX = this.axolotl.x + (facingLeft ? -70 : 70);
-    const mouthY = this.axolotl.y;
-
-    this.foods = this.foods.filter((food) => {
-      const close = Phaser.Math.Distance.Between(mouthX, mouthY, food.x, food.y) < 60;
-      if (close) {
-        food.destroy();
-        this.eaten += 1;
-        this.scoreText.setText(`Snacks: ${this.eaten}`);
-      }
-      return !close;
-    });
-  }
-
-  drawWater() {
-    // A darker band at the bottom for the tank floor, and a few bubbles.
-    const g = this.add.graphics();
-    g.fillStyle(0x15586e, 1);
-    g.fillRect(0, HEIGHT - 90, WIDTH, 90);
-    g.fillStyle(0xc9b38a, 1);
-    g.fillRect(0, HEIGHT - 40, WIDTH, 40); // sand
-
-    for (let i = 0; i < 12; i++) {
-      const bubble = this.add.circle(
-        Phaser.Math.Between(0, WIDTH),
-        Phaser.Math.Between(HEIGHT, HEIGHT + 400),
-        Phaser.Math.Between(4, 10),
-        0xffffff,
-        0.35
-      );
+    // Bubbles drifting up
+    for (let i = 0; i < 26; i++) {
+      const x = Phaser.Math.Between(LEVEL.bankEndX + 40, W - 40);
+      const bubble = this.add.image(x, floorAt(x) - 10, ART.bubble)
+        .setDepth(8).setScale(Phaser.Math.FloatBetween(0.4, 1)).setAlpha(0.7);
       this.tweens.add({
         targets: bubble,
-        y: -20,
-        duration: Phaser.Math.Between(6000, 11000),
+        y: LEVEL.waterY + 10,
+        duration: Phaser.Math.Between(7000, 12000),
+        delay: Phaser.Math.Between(0, 6000),
         repeat: -1,
-        delay: Phaser.Math.Between(0, 5000),
       });
+    }
+
+    // The finish: a warm glow inside the big pot at the far right.
+    const f = LEVEL1.finish;
+    this.finishGlow = this.add.image(f.x, f.y, ART.chargeGlow).setDepth(9).setTint(0xfff2a0).setScale(1.1);
+    this.tweens.add({ targets: this.finishGlow, alpha: { from: 0.5, to: 1 }, scale: 1.3, duration: 900, yoyo: true, repeat: -1 });
+    this.finish = this.add.image(f.x, f.y, ART.finish).setDepth(10).setScale(0.8);
+
+    // A pile of sticks plugging the pot's mouth. It glows once there's enough energy.
+    const o = LEVEL1.obstacle;
+    this.obstacleReadyGlow = this.add.image(o.x, o.y, ART.chargeGlow)
+      .setDepth(17).setTint(0xffd23f).setDisplaySize(o.radius * 3.2, o.radius * 3.2).setAlpha(0);
+    this.obstacle = this.add.image(o.x, o.y, ART.logJam)
+      .setDisplaySize(o.radius * 2.1, o.radius * 2.1).setDepth(18);
+
+    // The water surface, drawn over everything underwater.
+    this.surface = this.add.tileSprite(0, LEVEL.waterY - 16, W, 32, ART.waterSurface).setOrigin(0).setDepth(22);
+  }
+
+  // The ground height at any x (the axolotl, foods and turtles ask for this).
+  floorAt(x) {
+    return floorAt(x);
+  }
+
+  buildHud() {
+    this.meter = new EnergyMeter(this);
+    this.meter.set(this.energy, this.maxEnergy);
+
+    // Shiny finds collected (all time), with a picture instead of words.
+    this.shinyIcon = this.add.image(44, 96, ART.shiny).setScrollFactor(0).setDepth(100).setScale(0.7);
+    this.shinyText = this.add.text(68, 96, '', {
+      fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 5,
+    }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
+    this.updateShinyCount();
+
+    // Pause button, top right.
+    this.pauseButton = this.add.image(this.scale.width - 60, 56, ART.pause)
+      .setScrollFactor(0).setDepth(100).setInteractive({ useHandCursor: true });
+    this.pauseButton.on('pointerdown', () => {
+      this.press = null;
+      this.axolotl.stopGuiding();
+      this.scene.launch('PauseScene');
+      this.scene.pause();
+    });
+
+    // An arrow at the right edge of the screen that points to the finish while it's off screen.
+    this.finishArrow = this.add.image(this.scale.width - 44, this.scale.height / 2, ART.finishArrow)
+      .setScrollFactor(0).setDepth(95);
+    this.arrowNudge = 0;
+
+    // The screen changed size (a phone was turned, a window resized): move the corner pieces.
+    onResize(this, (w) => this.pauseButton.setX(w - 60));
+
+    // Slingshot aim: a glow behind the axolotl and a dotted line.
+    this.chargeGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setVisible(false);
+    this.aimDots = [];
+    for (let i = 0; i < 7; i++) {
+      this.aimDots.push(this.add.image(0, 0, ART.chargeDot).setDepth(21).setVisible(false));
+    }
+
+    this.suctionFx = this.add.image(0, 0, ART.suction).setDepth(21).setVisible(false).setScale(0.6);
+  }
+
+  updateShinyCount() {
+    const n = this.save.shinyFinds;
+    this.shinyIcon.setVisible(n > 0);
+    this.shinyText.setText(n > 0 ? String(n) : '');
+  }
+
+  // At the start the camera shows the glowing finish, then glides back to the axolotl.
+  playIntro() {
+    const cam = this.cameras.main;
+    this.intro = true;
+    cam.centerOn(LEVEL1.finish.x, LEVEL1.finish.y);
+    this.introTimer = this.time.delayedCall(1300, () => {
+      cam.pan(LEVEL1.start.x, LEVEL1.start.y, 2400, 'Sine.easeInOut', false, (camera, progress) => {
+        if (progress === 1) this.endIntro();
+      });
+    });
+  }
+
+  endIntro() {
+    if (!this.intro) return;
+    this.intro = false;
+    this.introTimer.remove();
+    this.cameras.main.panEffect.reset();
+    // Follow the axolotl side to side (and up and down a little), like a 2D Mario game.
+    // The dead zone lets it move a bit before the camera slides.
+    const cam = this.cameras.main;
+    cam.startFollow(this.axolotl.sprite, true, 0.08, 0.06);
+    cam.setDeadzone(160, 160);
+    this.nextHint();
+  }
+
+  // ---------- input ----------
+
+  setupInput() {
+    this.input.on('pointerdown', (pointer, over) => {
+      if (over.length > 0 || this.finished) return; // pressed a button, not the game
+      this.noInputTime = 0;
+      if (this.intro) this.endIntro();
+      this.onPress(pointer);
+    });
+    this.input.on('pointermove', (pointer) => this.onMove(pointer));
+    this.input.on('pointerup', (pointer) => this.onRelease(pointer));
+    this.input.on('pointerupoutside', (pointer) => this.onRelease(pointer));
+    this.input.on('gameout', () => this.onLeave()); // pointer left the game area = let go
+  }
+
+  worldPoint(pointer) {
+    return this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+  }
+
+  onPress(pointer) {
+    const ax = this.axolotl;
+    const p = this.worldPoint(pointer);
+    this.press = {
+      pointer,
+      startTime: this.time.now,
+      startX: pointer.x,
+      startY: pointer.y,
+      charging: false,
+    };
+
+    // Pressed on the axolotl (a big invisible zone): start the slingshot.
+    const zone = MOVE.chargeZone * (ax.baseScale / 0.5);
+    if (ax.canCharge() && Phaser.Math.Distance.Between(p.x, p.y, ax.x, ax.y) < zone) {
+      this.press.charging = true;
+      ax.startCharge();
+      this.setSlowMo(MOVE.chargeSlowMo);
+      return;
+    }
+
+    // Otherwise start guiding. The lead point starts out past the finger, away from the axolotl.
+    this.leadDir.set(p.x - ax.x, p.y - ax.y).normalize();
+  }
+
+  onMove(pointer) {
+    const press = this.press;
+    if (!press || press.pointer.id !== pointer.id) return;
+    const ax = this.axolotl;
+
+    if (press.charging) {
+      const p = this.worldPoint(pointer);
+      const pullX = p.x - ax.x;
+      const pullY = p.y - ax.y;
+      // Dragged far away: they meant to guide, not to slingshot.
+      if (Math.hypot(pullX, pullY) > MOVE.chargeMaxPull * 2.2) {
+        this.cancelCharge();
+        return;
+      }
+      ax.setPull(pullX, pullY);
+      return;
+    }
+
+    // Remember which way the finger is moving, so the axolotl aims just ahead of it.
+    const dx = pointer.x - pointer.prevPosition.x;
+    const dy = pointer.y - pointer.prevPosition.y;
+    if (Math.hypot(dx, dy) > 2) {
+      const len = Math.hypot(dx, dy);
+      this.leadDir.x = Phaser.Math.Linear(this.leadDir.x, dx / len, 0.25);
+      this.leadDir.y = Phaser.Math.Linear(this.leadDir.y, dy / len, 0.25);
+      this.leadDir.normalize();
     }
   }
 
-  makePlaceholderTextures() {
-    // Draw a cartoon axolotl with shapes and save it as a texture called 'axolotl'.
-    // It faces right. The texture is 200 x 120 pixels.
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-    const pink = 0xf6a6c1;
-    const darkPink = 0xe07aa0;
+  onRelease(pointer) {
+    const press = this.press;
+    if (!press || press.pointer.id !== pointer.id) return;
+    this.press = null;
+    const ax = this.axolotl;
 
-    // Tail
-    g.fillStyle(darkPink, 1);
-    g.fillTriangle(10, 60, 70, 40, 70, 80);
-    // Body
-    g.fillStyle(pink, 1);
-    g.fillEllipse(95, 62, 110, 50);
-    // Legs
-    g.fillEllipse(80, 88, 16, 22);
-    g.fillEllipse(120, 88, 16, 22);
-    // Gills (three on top, three on the bottom)
-    g.fillStyle(darkPink, 1);
-    g.fillEllipse(140, 22, 14, 34);
-    g.fillEllipse(128, 26, 12, 30);
-    g.fillEllipse(152, 24, 12, 30);
-    g.fillEllipse(140, 100, 14, 30);
-    // Head
-    g.fillStyle(pink, 1);
-    g.fillCircle(150, 60, 34);
-    // Eyes
-    g.fillStyle(0x222222, 1);
-    g.fillCircle(162, 50, 5);
-    // Smile
-    g.lineStyle(3, 0x9b4a6a, 1);
-    g.beginPath();
-    g.arc(166, 66, 10, 0.2, 1.4);
-    g.strokePath();
-    g.generateTexture('axolotl', 200, 120);
-    g.destroy();
+    if (press.charging) {
+      this.setSlowMo(1);
+      if (ax.mode === 'charge' && ax.power > 0.15) {
+        ax.launch();
+        if (ax.strong) this.hints.learn('sling');
+      } else {
+        ax.cancelCharge();
+      }
+      return;
+    }
 
-    // A small round food pellet called 'food'.
-    const f = this.make.graphics({ x: 0, y: 0 }, false);
-    f.fillStyle(0x8a5a2b, 1);
-    f.fillCircle(10, 10, 9);
-    f.fillStyle(0xb07a45, 1);
-    f.fillCircle(7, 7, 3);
-    f.generateTexture('food', 20, 20);
-    f.destroy();
+    ax.stopGuiding();
+
+    // A quick tap: dash toward that spot.
+    const quick = this.time.now - press.startTime < MOVE.tapMaxTime;
+    const still = Phaser.Math.Distance.Between(pointer.x, pointer.y, press.startX, press.startY) < MOVE.tapMaxMove;
+    if (quick && still && ax.canDash()) {
+      const p = this.worldPoint(pointer);
+      ax.dash(p.x, p.y);
+      this.hints.learn('tap');
+    }
+  }
+
+  onLeave() {
+    if (!this.press) return;
+    if (this.press.charging) this.cancelCharge();
+    this.press = null;
+    this.axolotl.stopGuiding();
+  }
+
+  cancelCharge() {
+    this.axolotl.cancelCharge();
+    this.setSlowMo(1);
+    if (this.press) this.press.charging = false;
+  }
+
+  // The game runs slower while aiming the slingshot.
+  setSlowMo(factor) {
+    this.slowMo = factor;
+    this.tweens.timeScale = factor;
+  }
+
+  // ---------- energy (Axolotl calls these) ----------
+
+  spendEnergy(amount) {
+    if (this.energy < amount) return false;
+    this.setEnergy(this.energy - amount);
+    return true;
+  }
+
+  drainEnergy(amount) {
+    this.setEnergy(this.energy - amount);
+  }
+
+  setEnergy(value) {
+    const wasReady = this.energy >= ENERGY.finaleNeeded;
+    this.energy = Phaser.Math.Clamp(value, 0, this.maxEnergy);
+    this.meter.set(this.energy, this.maxEnergy);
+    if (!wasReady && this.energy >= ENERGY.finaleNeeded) this.nextHint();
+  }
+
+  // ---------- eating (Foods calls these) ----------
+
+  onGoodFood(item) {
+    const ax = this.axolotl;
+    const mouth = ax.mouth();
+    let gain = ENERGY.goodFood;
+    if (item.info.land || item.sprite.y < LEVEL.waterY) gain = ENERGY.landBug;
+    if (item.type === 'shiny') {
+      gain = ENERGY.shinyFind;
+      this.save.shinyFinds += 1;
+      this.updateShinyCount();
+      writeSave(this.save);
+    }
+    this.foods.eat(item, this.foods.goodRespawnTime());
+    this.setEnergy(this.energy + gain);
+    ax.showFace(ART.axolotlEat, 0.22);
+    this.effects.sparkle(mouth.x, mouth.y);
+    sfx.gulp();
+
+    if (item.type !== 'shiny') {
+      this.goodEaten += 1;
+      if (this.goodEaten === 3) this.nextHint();
+      this.growTick();
+    }
+  }
+
+  onBadFood(item) {
+    const ax = this.axolotl;
+    const mouth = ax.mouth();
+    this.foods.eat(item, EAT.badRespawn);
+    this.setEnergy(this.energy - ENERGY.badFood);
+    ax.showFace(ART.axolotlSour, 1.0);
+    // Spit it out: the bad food flies back out of the mouth with a puff.
+    this.effects.spitPuff(mouth.x, mouth.y, ax.facing);
+    this.effects.burst(item.info.key, mouth.x, mouth.y, {
+      x: mouth.x + ax.facing * 140,
+      y: mouth.y - 50,
+      angle: 360,
+      alpha: 0,
+      duration: 700,
+    });
+    sfx.sour();
+    sfx.spit();
+  }
+
+  // Small growth steps tied to good food eaten. Saved right away.
+  growTick() {
+    this.save.foodTowardNext += 1;
+    const lastStep = GROWTH.scales.length - 1;
+    if (this.save.foodTowardNext >= GROWTH.foodPerStep && this.save.growthStep < lastStep) {
+      this.save.foodTowardNext = 0;
+      this.save.growthStep += 1;
+      this.maxEnergy += ENERGY.maxPerGrowth;
+      this.axolotl.setGrowth(this.save.growthStep, true);
+      this.effects.growBurst(this.axolotl.x, this.axolotl.y);
+      this.meter.set(this.energy, this.maxEnergy);
+    }
+    writeSave(this.save);
+  }
+
+  // ---------- hints ----------
+
+  nextHint() {
+    if (this.intro || this.finished) return;
+    const h = this.hints;
+    if (this.energy >= ENERGY.finaleNeeded && !this.obstacleBroken && !h.learned.has('sling')) h.show('sling');
+    else if (!h.learned.has('guide')) h.show('guide');
+    else if (!h.learned.has('tap') && this.goodEaten >= 3) h.show('tap');
+  }
+
+  // ---------- the finale ----------
+
+  // The pot plug is round: it blocks the axolotl until a strong charged dash breaks it.
+  checkObstacle() {
+    if (this.obstacleBroken) return;
+    const ax = this.axolotl;
+    const o = LEVEL1.obstacle;
+    const reach = o.radius + ax.halfWidth * 0.45;
+    const dx = ax.x - o.x;
+    const dy = ax.y - o.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist >= reach) return;
+
+    if (ax.mode === 'launch' && ax.strong) {
+      this.obstacleBroken = true;
+      this.effects.breakApart(o.x, o.y, o.radius * 2);
+      this.obstacle.destroy();
+      this.obstacleReadyGlow.destroy();
+      this.cameras.main.shake(300, 0.01);
+      sfx.crash();
+      this.hints.learn('sling');
+      return;
+    }
+
+    // Push it back out to the edge of the plug.
+    const nx = dist > 0.1 ? dx / dist : -1;
+    const ny = dist > 0.1 ? dy / dist : 0;
+    ax.sprite.x = o.x + nx * reach;
+    ax.sprite.y = o.y + ny * reach;
+    if (ax.mode === 'launch' || ax.mode === 'dash') {
+      // Not enough power: a soft bonk, and the flag on the meter wiggles.
+      ax.bounceBack(nx, ny);
+      this.meter.flashMarker();
+      this.tweens.add({ targets: this.obstacle, x: o.x + 8, duration: 60, yoyo: true, repeat: 2 });
+    } else {
+      // Just swimming into it: stop the push inward.
+      const inward = ax.vel.x * nx + ax.vel.y * ny;
+      if (inward < 0) { ax.vel.x -= inward * nx; ax.vel.y -= inward * ny; }
+    }
+  }
+
+  // ---------- threats ----------
+
+  // Is the axolotl tucked inside a flower pot? Turtles can't see it there.
+  isHidden() {
+    const ax = this.axolotl;
+    if (ax.mode === 'land' || ax.mode === 'air' || ax.mode === 'flop') return false;
+    return LEVEL1.hideSpots.some((pot) =>
+      Phaser.Math.Distance.Between(ax.x, ax.y, pot.x, pot.y) < pot.r * 0.85);
+  }
+
+  // A turtle got almost touching: startle, then dash toward safe, open water.
+  onScare(turtle) {
+    const ax = this.axolotl;
+    if (this.press && this.press.charging) this.cancelCharge();
+    const dir = this.safeEscape(turtle);
+    ax.scare(dir.x, dir.y);
+    turtle.backOff(ax, 4);
+    this.effects.startle(ax.x, ax.y - ax.bottom);
+    sfx.startle();
+    this.scares += 1;
+  }
+
+  // Which way to escape: away from the turtle, but toward open water, so one scare
+  // doesn't lead to another (away from the sand, the surface, the dock, bad foods,
+  // the walls and any other turtle).
+  safeEscape(turtle) {
+    const ax = this.axolotl;
+    const dir = new Phaser.Math.Vector2(ax.x - turtle.x, ax.y - turtle.y).normalize().scale(1.5);
+    const away = (fromX, fromY, range, weight) => {
+      const dx = ax.x - fromX;
+      const dy = ax.y - fromY;
+      const d = Math.hypot(dx, dy);
+      if (d < range && d > 0.1) {
+        const push = (1 - d / range) * weight;
+        dir.x += (dx / d) * push;
+        dir.y += (dy / d) * push;
+      }
+    };
+    if (ax.y > this.floorAt(ax.x) - 140) dir.y -= 0.9;   // off the sand
+    if (ax.y < LEVEL.waterY + 90) dir.y += 0.8;           // not out of the water
+    if (ax.x < LEVEL.bankEndX + 260) dir.x += 0.9;        // away from the dock (land)
+    if (ax.x < 300) dir.x += 0.8;                         // away from the walls
+    if (ax.x > LEVEL.width - 300) dir.x -= 0.8;
+    for (const item of this.foods.items) {
+      if (item.alive && !item.info.good) away(item.sprite.x, item.sprite.y, 260, 1.2);
+    }
+    for (const other of this.turtles) {
+      if (other !== turtle) away(other.x, other.y, 500, 1.2);
+    }
+    if (!this.obstacleBroken) away(LEVEL1.obstacle.x, LEVEL1.obstacle.y, LEVEL1.obstacle.radius + 200, 1);
+    if (dir.length() < 0.1) dir.set(ax.facing, -0.3);
+    return dir.normalize();
+  }
+
+  checkFinish() {
+    const ax = this.axolotl;
+    const f = LEVEL1.finish;
+    if (!this.obstacleBroken || this.finished) return;
+    if (Phaser.Math.Distance.Between(ax.x, ax.y, f.x, f.y) > f.radius) return;
+
+    this.finished = true;
+    this.press = null;
+    ax.stopGuiding();
+    ax.setMode('flop'); // let the tween below move it
+    this.hints.hide();
+    this.tweens.add({ targets: ax.sprite, x: f.x, y: f.y + 10, scale: ax.baseScale * 0.7, duration: 700, ease: 'Sine.easeInOut' });
+    this.effects.growBurst(f.x, f.y);
+    sfx.win();
+
+    // Save: level done, best time, growth.
+    const seconds = Math.round(this.elapsed);
+    if (!this.save.levelsDone.includes(1)) this.save.levelsDone.push(1);
+    const best = this.save.bestTimes[1];
+    if (!best || seconds < best) this.save.bestTimes[1] = seconds;
+    writeSave(this.save);
+
+    this.time.delayedCall(1200, () => {
+      this.scene.launch('CompleteScene', { seconds, best: this.save.bestTimes[1] });
+      this.scene.pause();
+    });
+  }
+
+  // ---------- every frame ----------
+
+  update(time, delta) {
+    const realDt = Math.min(delta, 50) / 1000; // cap, so a slow frame doesn't teleport anything
+    const dt = realDt * this.slowMo;
+    const ax = this.axolotl;
+    const cam = this.cameras.main;
+
+    if (!this.finished) this.elapsed += realDt;
+    this.noInputTime += realDt;
+
+    // Guiding: aim at the finger (just ahead of it on touch), every frame,
+    // so holding still at the screen edge keeps it swimming as the camera moves.
+    const press = this.press;
+    if (press && !press.charging && !this.finished) {
+      const p = this.worldPoint(press.pointer);
+      if (press.pointer.wasTouch) {
+        p.x += this.leadDir.x * MOVE.touchLead;
+        p.y += this.leadDir.y * MOVE.touchLead;
+      }
+      ax.guide(p.x, p.y);
+      this.guideTime += realDt;
+      if (this.guideTime > 1.2) {
+        if (!this.hints.learned.has('guide')) {
+          this.hints.learn('guide');
+          this.nextHint();
+        }
+      }
+    }
+
+    // Pressed on the axolotl but didn't pull back: they want to guide, not slingshot.
+    if (press && press.charging && ax.power < 0.12 && this.time.now - press.startTime > 600) {
+      this.cancelCharge();
+    }
+    if (press && press.charging && ax.mode !== 'charge') this.cancelCharge();
+
+    ax.update(dt, time);
+    const sucking = this.foods.update(dt, time, ax);
+
+    // Turtles: they warn, chase, and give a scare if they get almost touching.
+    this.hidden = this.isHidden();
+    ax.sprite.setAlpha(this.hidden ? 0.75 : 1); // a little dimmer inside a pot
+    for (const turtle of this.turtles) {
+      const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished);
+      if (scared) this.onScare(turtle);
+    }
+
+    this.checkObstacle();
+    this.checkFinish();
+
+    // Suction swirl at the mouth.
+    const mouth = ax.mouth();
+    this.suctionFx.setVisible(sucking).setPosition(mouth.x, mouth.y);
+    this.suctionFx.rotation -= 6 * dt;
+
+    this.drawAim();
+
+    // Gentle hint nudge after a while with no input.
+    if (this.noInputTime > 10) {
+      this.noInputTime = 0;
+      this.nextHint();
+    }
+    if (this.hints.current === 'sling' && this.energy < ENERGY.finaleNeeded) this.hints.hide();
+    this.hints.update(realDt);
+
+    // The log jam glows once there's enough energy to break it.
+    if (!this.obstacleBroken) {
+      const ready = this.energy >= ENERGY.finaleNeeded;
+      this.obstacleReadyGlow.setAlpha(ready ? 0.35 + Math.sin(time / 250) * 0.2 : 0);
+    }
+
+    // Ripple the water surface.
+    this.surface.tilePositionX += 20 * dt;
+
+    // Point at the finish while it's off the right side of the screen,
+    // level with it (but kept on screen).
+    const view = cam.worldView;
+    const f = LEVEL1.finish;
+    const showArrow = !this.intro && f.x > view.right + 40;
+    this.finishArrow.setVisible(showArrow);
+    if (showArrow) {
+      this.arrowNudge += realDt;
+      const y = Phaser.Math.Clamp(f.y - view.y, 90, this.scale.height - 60);
+      this.finishArrow.setPosition(this.scale.width - 44 + Math.sin(this.arrowNudge * 6) * 8, y);
+    }
+    this.finishArrow.setTint(this.energy >= ENERGY.finaleNeeded ? 0xffffff : 0xbbbbbb);
+  }
+
+  drawAim() {
+    const ax = this.axolotl;
+    const charging = ax.mode === 'charge';
+    this.chargeGlow.setVisible(charging);
+    for (const dot of this.aimDots) dot.setVisible(charging);
+    if (!charging) return;
+
+    const strong = this.energy >= ENERGY.finaleNeeded && ax.power >= 0.6;
+    this.chargeGlow.setPosition(ax.x, ax.y)
+      .setScale(0.4 + ax.power * 0.8)
+      .setTint(strong ? 0xffd23f : 0xffffff);
+    // The dotted line gets longer with more power and more energy.
+    const reach = 60 + 300 * ax.power * Math.min(1, this.energy / ENERGY.baseMax);
+    this.aimDots.forEach((dot, i) => {
+      const t = (i + 1) / this.aimDots.length;
+      dot.setPosition(ax.x + ax.aim.x * reach * t, ax.y + ax.aim.y * reach * t)
+        .setAlpha(1 - t * 0.6)
+        .setTint(strong ? 0xffd23f : 0xffffff);
+    });
   }
 }
