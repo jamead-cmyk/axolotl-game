@@ -2,19 +2,32 @@
 // It sets up Phaser and lists the scenes (screens) the game uses.
 
 import Phaser from 'phaser';
+import { SCREEN_W, SCREEN_H } from './config.js';
+import BootScene from './scenes/BootScene.js';
+import TitleScene from './scenes/TitleScene.js';
 import PlayScene from './scenes/PlayScene.js';
+import PauseScene from './scenes/PauseScene.js';
+import CompleteScene from './scenes/CompleteScene.js';
 
 const config = {
   type: Phaser.AUTO,          // use WebGL if the device has it, otherwise Canvas
   parent: 'game',             // the <div id="game"> in index.html
   backgroundColor: '#1b6f8a', // water blue
-  width: 1280,                // the game is designed at 1280 x 720...
-  height: 720,
+  width: SCREEN_W,            // the game is designed around 1280 x 720...
+  height: SCREEN_H,
   scale: {
-    mode: Phaser.Scale.FIT,               // ...and shrinks or grows to fit any screen
+    // ...and EXPAND makes it fill the whole screen of any shape: it scales to
+    // fit, then shows more of the level on a wider or taller screen instead
+    // of adding black bars. The level camera follows the axolotl, so a wider
+    // phone simply sees further ahead.
+    mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [PlayScene],         // add new scenes to this list, e.g. [TitleScene, PlayScene]
+  input: {
+    activePointers: 2,        // a second finger won't confuse the first
+  },
+  // The first scene in the list starts first.
+  scene: [BootScene, TitleScene, PlayScene, PauseScene, CompleteScene],
 };
 
 new Phaser.Game(config);

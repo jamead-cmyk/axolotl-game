@@ -1,0 +1,105 @@
+// config.js: every number you might want to tweak while play-testing lives here.
+// Change a number, save, and the game picks it up. No other file needs to change.
+
+// The screen size the game is designed around. The game fills the whole
+// screen: on wider or taller screens you simply see more of the level
+// (see main.js), so nothing is squashed and there are no black bars.
+export const SCREEN_W = 1280;
+export const SCREEN_H = 720;
+
+// Level 1 is an aquarium built from the painting in
+// public/assets/backgrounds/Level01_Aquarium_BG_v01.jpg.
+// The painting is shown at PAINT.scale size and repeated side by side
+// (every other copy flipped, so the edges match) to make a long level
+// that scrolls like a 2D Mario game.
+export const PAINT = {
+  width: 1920,            // the painting's own size in pixels
+  height: 1080,
+  scale: 0.85,            // how big it is drawn in the level
+  top: 260,               // the room above the tank takes this much space
+  panels: ['normal', 'flipped', 'normal'], // left to right
+};
+
+const panelW = PAINT.width * PAINT.scale;
+
+// y grows downward.
+export const LEVEL = {
+  width: panelW * PAINT.panels.length,               // 4896: about four screens wide
+  height: PAINT.top + PAINT.height * PAINT.scale,    // 1178
+  waterY: 280,     // the waterline, near the top of the painting
+  bankEndX: 320,   // the floating dock ("land") runs from x = 0 to here...
+  bankTopY: 258,   // ...its top sits just above the water...
+  dockBottomY: 320, // ...and it floats down to here. You can swim under it.
+};
+
+// Energy: one meter powers dashes, jumps and walking on land.
+export const ENERGY = {
+  start: 15,             // energy at the start of the level
+  baseMax: 100,          // meter size when small; it grows with each growth step
+  maxPerGrowth: 10,      // how much bigger the meter gets per growth step
+  finaleNeeded: 70,      // the marker on the meter: energy needed to break the log jam
+  goodFood: 4,           // gained from a good food
+  landBug: 10,           // gained from an earthworm (or bug) found on land
+  shinyFind: 8,          // gained from a shiny find on land
+  badFood: 8,            // lost when a bad food is eaten (never below 0)
+  tapDash: 4,            // cost of a quick tap dash
+  jump: 3,               // cost of jumping out of the water
+  landWalkPerSec: 3,     // cost per second while walking on land
+  chargedDash: 15,       // cost of a charged (slingshot) dash
+  scare: 6,              // lost when a threat gives the axolotl a scare (never below 0)
+};
+
+// Movement speeds are in pixels per second.
+export const MOVE = {
+  swimSpeed: 330,        // top swimming speed while guided
+  swimLag: 4,            // how quickly it catches up (bigger = less lag)
+  sinkSpeed: 35,         // how fast it sinks when no one is guiding it
+  floorWalkSpeed: 170,   // walking on the pond floor
+  floorBuffer: 60,       // guide this far above the floor before it lifts off and swims
+  landWalkSpeed: 75,     // slow walking on land
+  touchLead: 70,         // on touch, it follows a point this far ahead of the finger
+  dashSpeed: 700,        // tap dash speed
+  dashTime: 0.28,        // tap dash length in seconds
+  tapMaxTime: 220,       // a press shorter than this (milliseconds) is a tap
+  tapMaxMove: 24,        // ...and it must move less than this many pixels
+  jumpMinHeight: 40,     // jump height with no energy
+  jumpMaxHeight: 230,    // jump height with a full meter
+  gravity: 1300,         // pulls it down when out of the water
+  chargeZone: 120,       // size of the invisible touch zone for the slingshot
+  chargeMaxPull: 170,    // pulling back further than this adds no more power
+  chargeSlowMo: 0.45,    // the game runs at this speed while you aim
+  launchMinSpeed: 450,   // charged dash speed with little energy
+  launchMaxSpeed: 1300,  // charged dash speed with a full meter
+  launchTime: 0.5,       // charged dash length in seconds
+};
+
+// Eating.
+export const EAT = {
+  mouthRadius: 30,       // food this close to the mouth gets eaten
+  suctionRadius: 85,     // good food this close gets pulled toward the mouth
+  suctionPull: 260,      // how hard suction pulls (pixels per second)
+  goodRespawnMin: 9,     // seconds before an eaten good food comes back...
+  goodRespawnMax: 15,
+  badRespawn: 8,         // seconds before a bad food comes back
+};
+
+// Threats: the baby snapping turtle.
+export const THREAT = {
+  noticeRadius: 380,     // it notices the axolotl this close (unless it's hiding in a pot)
+  warnTime: 0.9,         // seconds of warning (ripple and sound) before it swims over
+  patrolSpeed: 60,       // slow paddling while it looks around
+  chaseSpeed: 150,       // swimming toward the axolotl (much slower than the axolotl)
+  scareDistance: 25,     // "almost touching": the gap between them that sets off a scare
+  backOffTime: 4,        // seconds it swims away after a scare, so the player can recover
+  giveUpTime: 7,         // seconds of chasing before it loses interest
+  escapeSpeed: 820,      // the axolotl's own escape dash
+};
+
+// Growth: the axolotl gets a little bigger every few good foods.
+export const GROWTH = {
+  foodPerStep: 7,                         // good foods needed for each step
+  scales: [0.5, 0.57, 0.64, 0.71, 0.78],  // size at each step (the last is fully grown for now)
+};
+
+// Where progress is saved in the browser.
+export const SAVE_KEY = 'axolotlGame.save.v1';

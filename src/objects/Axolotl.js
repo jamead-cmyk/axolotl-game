@@ -1,0 +1,496 @@
+// Axolotl.js: the player's axolotl and how it moves.
+//
+// It is always in one "mode":
+//   water  - swimming, or sinking slowly when no one is guiding it
+//   floor  - walking on the pond floor
+//   air    - jumped out of the water and falling back
+//   land   - walking slowly on the floating dock (the "land" in the tank)
+//   flop   - out of energy on land, flopping back into the water
+//   dash   - a quick tap dash (or the escape dash after a scare)
+//   charge - being pulled back like a slingshot
+//   launch - the charged dash after letting go
+//
+// PlayScene tells it where to go (guide), and when to dash or charge.
+// It asks PlayScene for energy with scene.spendEnergy(amount).
+
+import Phaser from 'phaser';
+import { ART } from '../art/artList.js';
+import { LEVEL, MOVE, ENERGY, GROWTH, THREAT } from '../config.js';
+import { sfx } from '../systems/sounds.js';
+
+export default class Axolotl {
+  constructor(scene, x, y, growthStep) {
+    this.scene = scene;
+    this.sprite = scene.add.image(x, y, ART.axolotlSwim).setDepth(20);
+
+    this.mode = 'water';
+    this.vel = new Phaser.Math.Vector2(0, 0);
+    this.facing = 1;              // 1 = facing right, -1 = facing left
+    this.guiding = false;         // is the player holding to guide it?
+    this.target = new Phaser.Math.Vector2(x, y);
+
+    this.front = false;           // true when it has turned to face the player
+    this.turn = 1;                // 0..1, used to animate the turn to face you
+    this.idleTime = 0;            // seconds since it was last guided
+    this.faceKey = null;          // a short-lived face (gulp or sour)
+    this.faceTime = 0;
+    this.modeTime = 0;            // seconds in the current mode
+    this.jumpCooldown = 0;
+    this.trailTimer = 0;
+    this.aim = new Phaser.Math.Vector2(1, 0); // slingshot direction
+    this.power = 0;               // slingshot power, 0..1
+    this.strong = false;          // is this launch strong enough to break the pot plug?
+    this.wiggleTime = 0;          // a startled wiggle (scared with no energy left)
+
+    this.setGrowth(growthStep, false);
+  }
+
+  // ---------- size ----------
+
+  setGrowth(step, animate) {
+    const scales = GROWTH.scales;
+    this.baseScale = scales[Math.min(step, scales.length - 1)];
+    if (animate) {
+      this.popScale = 1.35; // a happy little puff when it grows
+    }
+  }
+
+  get halfWidth() { return 100 * this.baseScale; }
+  get bottom() { return 48 * this.baseScale; }       // from its middle down to its feet
+  get floorTop() { return this.scene.floorAt(this.x) - this.bottom; }
+  get landTop() { return LEVEL.bankTopY - this.bottom; }
+  get x() { return this.sprite.x; }
+  get y() { return this.sprite.y; }
+
+  // The highest its middle can be while swimming here: just under the waterline,
+  // or just under the floating dock.
+  get swimTop() {
+    if (this.x - this.halfWidth * 0.6 < LEVEL.bankEndX) return LEVEL.dockBottomY + this.bottom + 6;
+    return LEVEL.waterY + 18;
+  }
+
+  // Keep it under the water (and under the dock), easing in so it never jumps.
+  stayUnderwater(dt) {
+    const top = this.swimTop;
+    if (this.y < top) {
+      this.sprite.y += (top - this.y) * Math.min(1, 14 * dt);
+      if (this.y < top - 60) this.sprite.y = top - 60;
+      if (this.vel.y < 0) this.vel.y = 0;
+    }
+  }
+
+  // Where its mouth is right now, in the world.
+  mouth() {
+    const s = this.baseScale;
+    if (this.front && !this.faceKey) {
+      return new Phaser.Math.Vector2(this.x, this.y + 16 * s);
+    }
+    const lx = 104 * s * this.facing;
+    const ly = 10 * s;
+    const r = this.sprite.rotation;
+    return new Phaser.Math.Vector2(
+      this.x + lx * Math.cos(r) - ly * Math.sin(r),
+      this.y + lx * Math.sin(r) + ly * Math.cos(r)
+    );
+  }
+
+  // ---------- what PlayScene calls ----------
+
+  guide(x, y) {
+    this.guiding = true;
+    this.target.set(x, y);
+  }
+
+  stopGuiding() {
+    this.guiding = false;
+  }
+
+  canDash() {
+    return this.mode === 'water' || this.mode === 'floor';
+  }
+
+  // A quick dash toward a spot.
+  dash(x, y) {
+    if (!this.canDash()) return;
+    const dir = new Phaser.Math.Vector2(x - this.x, y - this.y);
+    if (dir.length() < 5) return;
+    dir.normalize();
+    // With no energy it still does a small, free dash, so it's never stuck.
+    const paid = this.scene.spendEnergy(ENERGY.tapDash);
+    const speed = paid ? MOVE.dashSpeed : MOVE.dashSpeed * 0.5;
+    this.vel.set(dir.x * speed, dir.y * speed);
+    if (Math.abs(dir.x) > 0.1) this.facing = Math.sign(dir.x);
+    this.setMode('dash');
+    sfx.dash();
+  }
+
+  canCharge() {
+    return this.mode === 'water' || this.mode === 'floor';
+  }
+
+  startCharge() {
+    this.setMode('charge');
+    this.power = 0;
+  }
+
+  // While charging: pull is the vector from the axolotl to the finger.
+  // It launches the opposite way, like a slingshot.
+  setPull(pullX, pullY) {
+    const length = Math.hypot(pullX, pullY);
+    this.power = Math.min(1, length / MOVE.chargeMaxPull);
+    if (length > 1) {
+      this.aim.set(-pullX / length, -pullY / length);
+      if (Math.abs(this.aim.x) > 0.1) this.facing = Math.sign(this.aim.x);
+    }
+  }
+
+  // Let go of the slingshot.
+  launch() {
+    const energyBefore = this.scene.energy;
+    const energyShare = Math.min(1, energyBefore / ENERGY.baseMax);
+    const speed = MOVE.launchMinSpeed +
+      (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare * this.power;
+    this.strong = energyBefore >= ENERGY.finaleNeeded && this.power >= 0.6;
+    this.scene.spendEnergy(Math.min(ENERGY.chargedDash, energyBefore));
+    this.vel.set(this.aim.x * speed, this.aim.y * speed);
+    this.setMode('launch');
+    sfx.launch();
+  }
+
+  cancelCharge() {
+    if (this.mode === 'charge') this.setMode('water');
+  }
+
+  // Bump into the pot plug without enough power: bounce off it.
+  bounceBack(dirX, dirY) {
+    this.vel.set(dirX * 340, dirY * 340);
+    this.setMode('water');
+    sfx.bonk();
+  }
+
+  // A threat got almost touching: startle and dash away on its own.
+  // (dirX, dirY) is the safe way to go. Costs a little energy, never below 0.
+  scare(dirX, dirY) {
+    this.showFace(ART.axolotlStartle, 0.9);
+    if (this.mode === 'land' || this.mode === 'air' || this.mode === 'flop') return;
+    this.strong = false;
+    if (this.scene.energy <= 0) {
+      // No energy: just a startled wiggle, no further loss.
+      this.wiggleTime = 0.7;
+      this.vel.scale(0.3);
+      if (this.mode === 'charge' || this.mode === 'launch' || this.mode === 'dash') this.setMode('water');
+      return;
+    }
+    this.scene.drainEnergy(Math.min(ENERGY.scare, this.scene.energy));
+    this.vel.set(dirX * THREAT.escapeSpeed, dirY * THREAT.escapeSpeed);
+    if (Math.abs(dirX) > 0.1) this.facing = Math.sign(dirX);
+    this.setMode('dash');
+    sfx.dash();
+  }
+
+  showFace(key, seconds) {
+    this.faceKey = key;
+    this.faceTime = seconds;
+  }
+
+  // ---------- every frame ----------
+
+  update(dt, time) {
+    this.modeTime += dt;
+    this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
+    this.wiggleTime = Math.max(0, this.wiggleTime - dt);
+    if (this.faceTime > 0) {
+      this.faceTime -= dt;
+      if (this.faceTime <= 0) this.faceKey = null;
+    }
+    this.idleTime = this.guiding ? 0 : this.idleTime + dt;
+
+    switch (this.mode) {
+      case 'water': this.updateWater(dt); break;
+      case 'floor': this.updateFloor(dt); break;
+      case 'air': this.updateAir(dt); break;
+      case 'land': this.updateLand(dt); break;
+      case 'flop': break; // a tween moves it; see startFlop()
+      case 'dash': this.updateDash(dt, MOVE.dashTime); break;
+      case 'launch': this.updateDash(dt, MOVE.launchTime); break;
+      case 'charge': this.vel.scale(Math.exp(-8 * dt)); this.move(dt); break;
+    }
+
+    this.keepInBounds(dt);
+    this.animate(dt, time);
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.modeTime = 0;
+  }
+
+  move(dt) {
+    this.sprite.x += this.vel.x * dt;
+    this.sprite.y += this.vel.y * dt;
+  }
+
+  // Swim toward the target, with a little lag, or sink slowly when let go.
+  swimToward(dt) {
+    const desired = new Phaser.Math.Vector2(this.target.x - this.x, this.target.y - this.y).scale(3);
+    if (desired.length() > MOVE.swimSpeed) desired.setLength(MOVE.swimSpeed);
+    const catchUp = Math.min(1, MOVE.swimLag * dt);
+    this.vel.x += (desired.x - this.vel.x) * catchUp;
+    this.vel.y += (desired.y - this.vel.y) * catchUp;
+  }
+
+  updateWater(dt) {
+    if (this.guiding) {
+      this.swimToward(dt);
+      if (Math.abs(this.vel.x) > 20) this.facing = Math.sign(this.vel.x);
+
+      // Next to the dock and guided onto it: climb out.
+      const nearSurface = this.y < LEVEL.waterY + 45;
+      if (nearSurface && this.target.x < LEVEL.bankEndX && this.x < LEVEL.bankEndX + this.halfWidth + 40) {
+        this.climbOntoBank();
+        return;
+      }
+      // Guided past the waterline near the surface: jump!
+      if (nearSurface && this.target.y < LEVEL.waterY - 20 && this.jumpCooldown === 0) {
+        this.jump();
+        return;
+      }
+    } else {
+      // Let go: slow down and sink gently. No harm.
+      this.vel.x *= Math.exp(-3 * dt);
+      this.vel.y += (MOVE.sinkSpeed - this.vel.y) * Math.min(1, 2 * dt);
+    }
+
+    this.move(dt);
+
+    // Stay just under the surface (and under the dock).
+    this.stayUnderwater(dt);
+    // Touching the floor: walk instead of swim.
+    if (this.y >= this.floorTop) {
+      this.sprite.y = this.floorTop;
+      this.vel.y = 0;
+      const wantsUp = this.guiding && this.target.y < this.floorTop - MOVE.floorBuffer;
+      if (!wantsUp) this.setMode('floor');
+    }
+  }
+
+  updateFloor(dt) {
+    // Follow the ground up and down the stone piles, smoothly.
+    this.sprite.y += (this.floorTop - this.y) * Math.min(1, 14 * dt);
+    if (this.guiding) {
+      // The buffer: only lift off when guided clearly above the floor,
+      // so it doesn't flicker between walking and swimming.
+      if (this.target.y < this.floorTop - MOVE.floorBuffer) {
+        this.vel.y = -90;
+        this.setMode('water');
+        return;
+      }
+      const dx = this.target.x - this.x;
+      const want = Phaser.Math.Clamp(dx * 3, -MOVE.floorWalkSpeed, MOVE.floorWalkSpeed);
+      this.vel.x += (want - this.vel.x) * Math.min(1, 6 * dt);
+      if (Math.abs(dx) > 8) this.facing = Math.sign(dx);
+    } else {
+      this.vel.x *= Math.exp(-6 * dt);
+    }
+    this.vel.y = 0;
+    this.move(dt);
+  }
+
+  jump() {
+    // How high depends on energy. With no energy it's a small, free hop.
+    const share = Math.min(1, this.scene.energy / ENERGY.baseMax);
+    const paid = this.scene.spendEnergy(ENERGY.jump);
+    const height = paid
+      ? MOVE.jumpMinHeight + (MOVE.jumpMaxHeight - MOVE.jumpMinHeight) * share
+      : MOVE.jumpMinHeight;
+    const startY = this.y;
+    const peakAboveStart = (startY - LEVEL.waterY) + height;
+    this.vel.y = -Math.sqrt(2 * MOVE.gravity * peakAboveStart);
+    this.vel.x = Phaser.Math.Clamp(this.vel.x, -260, 260);
+    this.setMode('air');
+    this.scene.effects.splash(this.x, LEVEL.waterY);
+  }
+
+  updateAir(dt) {
+    this.vel.y += MOVE.gravity * dt;
+    if (this.guiding) {
+      // A little steering in the air.
+      const dx = this.target.x - this.x;
+      this.vel.x += Phaser.Math.Clamp(dx, -300, 300) * dt;
+      if (Math.abs(this.vel.x) > 20) this.facing = Math.sign(this.vel.x);
+    }
+    this.move(dt);
+
+    // Landed on the dock?
+    if (this.vel.y > 0 && this.x < LEVEL.bankEndX && this.y >= this.landTop) {
+      this.sprite.y = this.landTop;
+      this.vel.set(0, 0);
+      this.setMode('land');
+      return;
+    }
+    // Back in the water?
+    if (this.vel.y > 0 && this.y > LEVEL.waterY + 10 && this.x >= LEVEL.bankEndX) {
+      this.vel.y *= 0.3;
+      this.jumpCooldown = 0.6;
+      this.setMode('water');
+      this.scene.effects.splash(this.x, LEVEL.waterY);
+    }
+  }
+
+  climbOntoBank() {
+    this.setMode('flop'); // borrow 'flop' so nothing else moves it during the hop
+    this.vel.set(0, 0);
+    this.facing = -1;
+    this.scene.tweens.add({
+      targets: this.sprite,
+      x: LEVEL.bankEndX - this.halfWidth * 0.8,
+      y: this.landTop,
+      duration: 380,
+      ease: 'Sine.easeOut',
+      onComplete: () => this.setMode('land'),
+    });
+    this.scene.effects.splash(LEVEL.bankEndX + 20, LEVEL.waterY);
+  }
+
+  updateLand(dt) {
+    this.sprite.y = this.landTop;
+    if (this.guiding) {
+      const dx = this.target.x - this.x;
+      if (Math.abs(dx) > 10) {
+        // Slow walking on land drains energy gently.
+        this.facing = Math.sign(dx);
+        this.vel.x = this.facing * MOVE.landWalkSpeed;
+        this.scene.drainEnergy(ENERGY.landWalkPerSec * dt);
+        if (this.scene.energy <= 0) {
+          this.startFlop();
+          return;
+        }
+      } else {
+        this.vel.x = 0;
+      }
+    } else {
+      this.vel.x = 0;
+    }
+    this.move(dt);
+
+    // Walked off the edge of the dock: drop back into the water.
+    if (this.x > LEVEL.bankEndX + 2) {
+      this.vel.set(120, -100);
+      this.setMode('air');
+    }
+  }
+
+  // Out of energy on land: flop back into the water on its own. No penalty.
+  startFlop() {
+    this.setMode('flop');
+    this.vel.set(0, 0);
+    this.facing = 1;
+    this.scene.tweens.add({
+      targets: this.sprite,
+      x: LEVEL.bankEndX - 10,
+      duration: 900,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        this.vel.set(140, -160);
+        this.setMode('air');
+      },
+    });
+  }
+
+  updateDash(dt, length) {
+    // Slow down toward the end of the dash.
+    const t = this.modeTime / length;
+    this.move(dt * (t < 0.6 ? 1 : 1 - (t - 0.6)));
+    this.trailTimer -= dt;
+    if (this.trailTimer <= 0) {
+      this.trailTimer = 0.04;
+      const tail = this.x - this.facing * this.halfWidth * 0.9;
+      this.scene.effects.trail(tail, this.y, this.mode === 'launch');
+    }
+    // Stay in the water.
+    this.stayUnderwater(dt);
+    if (this.y > this.floorTop) { this.sprite.y = this.floorTop; this.vel.y = 0; }
+    if (this.modeTime >= length) {
+      this.vel.scale(0.35);
+      this.strong = false;
+      this.setMode('water');
+    }
+  }
+
+  keepInBounds(dt) {
+    if (this.mode === 'flop') return; // a tween is moving it
+    const s = this.sprite;
+    const left = this.halfWidth;
+    const right = LEVEL.width - this.halfWidth;
+    if (s.x < left) { s.x = left; if (this.vel.x < 0) this.vel.x = 0; }
+    if (s.x > right) { s.x = right; if (this.vel.x > 0) this.vel.x = 0; }
+    // Never below the sand (it can happen for a moment on a steep stone pile).
+    if (this.mode !== 'air' && this.mode !== 'land' && s.y > this.floorTop + 2) {
+      s.y += (this.floorTop - s.y) * Math.min(1, 14 * dt);
+    }
+  }
+
+  // ---------- how it looks this frame ----------
+
+  animate(dt, time) {
+    const s = this.sprite;
+    const speed = this.vel.length();
+    let sx = 1;
+    let sy = 1;
+    let angle = 0;
+
+    // Turn to face the player after a moment of being let go.
+    const settled = !this.guiding && this.idleTime > 0.4 && speed < 60 &&
+      (this.mode === 'water' || this.mode === 'floor' || this.mode === 'land');
+    if (settled !== this.front) {
+      this.front = settled;
+      this.turn = 0; // replay the little turn
+    }
+    this.turn = Math.min(1, this.turn + dt * 6);
+
+    if (this.faceKey) {
+      s.setTexture(this.faceKey);
+    } else {
+      s.setTexture(this.front ? ART.axolotlIdle : ART.axolotlSwim);
+    }
+    s.setFlipX(!this.front && this.facing < 0);
+    if (this.faceKey) s.setFlipX(this.facing < 0);
+
+    if (this.front) {
+      // Breathing, gills waving.
+      sy = 1 + Math.sin(time / 400) * 0.03;
+    } else if (this.wiggleTime > 0) {
+      // Startled wiggle: a quick shiver in place.
+      angle = Math.sin(time / 25) * 0.12;
+      sx = 1 + Math.sin(time / 30) * 0.05;
+    } else if (this.mode === 'charge') {
+      // Squished and tense, shaking a little more as power grows.
+      sx = 1 - 0.2 * this.power;
+      sy = 1 + 0.15 * this.power;
+      angle = Math.sin(time / 30) * 0.04 * this.power;
+    } else if (this.mode === 'dash' || this.mode === 'launch') {
+      sx = 1.25;
+      sy = 0.85;
+      angle = Phaser.Math.Clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x) + 1), -0.9, 0.9) * this.facing;
+    } else if (this.mode === 'floor' || this.mode === 'land') {
+      // Walking: a little bob from the legs.
+      const walk = Math.abs(this.vel.x) > 10 ? 1 : 0;
+      sy = 1 + Math.sin(time / 90) * 0.04 * walk;
+      angle = Math.sin(time / 90) * 0.04 * walk;
+    } else {
+      // Swimming: body-and-tail wiggle, faster when swimming faster.
+      const tilt = Phaser.Math.Clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x) + 1), -0.6, 0.6);
+      angle = tilt * this.facing * 0.7 + Math.sin(time / (60 + 200 / (1 + speed / 60))) * 0.08;
+      sx = 1 + Math.sin(time / 120) * 0.03 * Math.min(1, speed / 150);
+    }
+
+    // The quick squash when it gulps, and the puff when it grows.
+    if (this.faceKey === ART.axolotlEat) { sx *= 1.08; sy *= 0.94; }
+    this.popScale = this.popScale ? Phaser.Math.Linear(this.popScale, 1, Math.min(1, dt * 4)) : 1;
+
+    const turnSquash = 0.3 + 0.7 * this.turn;
+    const scale = this.baseScale * this.popScale;
+    s.setScale(scale * sx * turnSquash, scale * sy);
+    s.rotation = this.front ? 0 : angle;
+  }
+}
