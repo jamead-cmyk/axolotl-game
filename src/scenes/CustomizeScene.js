@@ -45,7 +45,7 @@ export default class CustomizeScene extends Phaser.Scene {
   create(data = {}) {
     initSounds(this);
     music.play('menu');
-    this.next = data.next || 'PlayScene';
+    this.next = data.next || 'LevelStartScene';
     this.first = Boolean(data.first);
     const saved = loadSave().look;
     this.look = normalizeLook(data.look || saved || DEFAULT_LOOK);

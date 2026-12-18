@@ -1,6 +1,6 @@
 // PlayScene.js: the first level, the aquarium.
 //
-// How to play (shown with a cartoon hand, no reading needed):
+// How to play (taught by Learn to play on level 1's start screen; see LearnToPlay.js):
 //   - Press and hold to guide the axolotl. Let go and it rests.
 //   - It eats food it touches. Red bloodworms and pink-brown earthworms are good.
 //     Yellow-green blobs and spiky purple pods are bad and cost a little energy.
@@ -16,6 +16,11 @@
 //
 // The level is wider than the screen; the camera follows the axolotl
 // like a 2D Mario game. The screen can be any shape (see main.js).
+//
+// Learn to play: started with { learn: true }, the same level becomes a
+// practice tank. There are no turtles and no look at the finish, nothing
+// eaten counts toward growing or gets saved, and a cartoon hand shows each
+// move before 10 seconds of practice. Then the level restarts for real.
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
@@ -25,7 +30,7 @@ import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
 import Foods from '../objects/Foods.js';
 import EnergyMeter from '../ui/EnergyMeter.js';
-import Hints from '../ui/Hints.js';
+import LearnToPlay from '../ui/LearnToPlay.js';
 import Effects from '../systems/effects.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
@@ -40,7 +45,8 @@ export default class PlayScene extends Phaser.Scene {
     super('PlayScene');
   }
 
-  create() {
+  create(data = {}) {
+    this.learnMode = Boolean(data.learn);
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -57,8 +63,8 @@ export default class PlayScene extends Phaser.Scene {
     this.finished = false;
     this.elapsed = 0;
     this.goodEaten = 0;
-    this.noInputTime = 0;
     this.guideTime = 0;
+    this.leaving = false;
     this.slowMo = 1;
     this.press = null;                       // the finger or mouse button being held
     this.leadDir = new Phaser.Math.Vector2(1, 0);
@@ -66,19 +72,45 @@ export default class PlayScene extends Phaser.Scene {
     // Energy
     this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;
     this.energy = ENERGY.start;
+    // In Learn to play the bar starts past the flag, so every move works.
+    if (this.learnMode) this.energy = Math.min(this.maxEnergy, ENERGY.finaleNeeded + 10);
 
     this.buildWorld();
 
     this.axolotl = new Axolotl(this, LEVEL1.start.x, LEVEL1.start.y, this.save.growthStep);
     this.foods = new Foods(this, LEVEL1.foods);
-    this.turtles = LEVEL1.turtles.map((cfg) => new Turtle(this, cfg));
+    // The turtles stay away while learning to play.
+    this.turtles = this.learnMode ? [] : LEVEL1.turtles.map((cfg) => new Turtle(this, cfg));
     this.hidden = false;
     this.scares = 0;
 
     this.buildHud();
-    this.hints = new Hints(this, this.axolotl);
     this.setupInput();
-    this.playIntro();
+    if (this.learnMode) {
+      this.intro = false;
+      this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
+      this.followAxolotl();
+      this.coach = new LearnToPlay(this);
+    } else {
+      this.coach = null;
+      this.playIntro();
+    }
+  }
+
+  // Learn to play is over (or skipped): start the real level from the beginning.
+  endLearn(finished) {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.press = null;
+    this.axolotl.stopGuiding();
+    this.setSlowMo(1);
+    if (finished) {
+      const save = loadSave();
+      save.learnedToPlay = true;
+      writeSave(save);
+    }
+    this.cameras.main.fadeOut(400, 11, 42, 58);
+    this.time.delayedCall(420, () => this.scene.restart({}));
   }
 
   // ---------- building the level ----------
@@ -170,9 +202,17 @@ export default class PlayScene extends Phaser.Scene {
 
     // Pause button, top right.
     // The pause button sits left of the full-screen button, which has the top-right corner.
-    this.pauseButton = this.add.image(this.scale.width - PAUSE_FROM_RIGHT, 56, ART.pause)
+    // In Learn to play, a skip (fast-forward) button takes its place and starts the level.
+    this.pauseButton = this.add.image(this.scale.width - PAUSE_FROM_RIGHT, 56,
+      this.learnMode ? ART.buttonSkip : ART.pause)
       .setScrollFactor(0).setDepth(100).setInteractive({ useHandCursor: true });
+    if (this.learnMode) this.pauseButton.setScale(0.7);
     this.pauseButton.on('pointerdown', () => {
+      if (this.learnMode) {
+        sfx.tap();
+        this.endLearn(false);
+        return;
+      }
       this.press = null;
       this.axolotl.stopGuiding();
       sfx.chargeStop();
@@ -223,21 +263,24 @@ export default class PlayScene extends Phaser.Scene {
     this.intro = false;
     this.introTimer.remove();
     this.cameras.main.panEffect.reset();
+    this.followAxolotl();
+  }
+
+  followAxolotl() {
     // Follow the axolotl side to side (and up and down a little), like a 2D Mario game.
     // The dead zone lets it move a bit before the camera slides.
     const cam = this.cameras.main;
     // No pixel rounding, so the axolotl and the painting glide instead of stepping.
     cam.startFollow(this.axolotl.sprite, false, 0.08, 0.06);
     cam.setDeadzone(160, 160);
-    this.nextHint();
   }
 
   // ---------- input ----------
 
   setupInput() {
     this.input.on('pointerdown', (pointer, over) => {
-      if (over.length > 0 || this.finished) return; // pressed a button, not the game
-      this.noInputTime = 0;
+      if (over.length > 0 || this.finished || this.leaving) return; // pressed a button, not the game
+      if (this.coach && this.coach.demo) return; // the hand is showing a move: watch first
       if (this.intro) this.endIntro();
       this.onPress(pointer);
     });
@@ -314,7 +357,6 @@ export default class PlayScene extends Phaser.Scene {
       this.setSlowMo(1);
       if (ax.mode === 'charge' && ax.power > 0.15) {
         ax.launch();
-        if (ax.strong) this.hints.learn('sling');
       } else {
         ax.cancelCharge();
       }
@@ -329,7 +371,6 @@ export default class PlayScene extends Phaser.Scene {
     if (quick && still && ax.canDash()) {
       const p = this.worldPoint(pointer);
       ax.dash(p.x, p.y);
-      this.hints.learn('tap');
     }
   }
 
@@ -365,10 +406,8 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   setEnergy(value) {
-    const wasReady = this.energy >= ENERGY.finaleNeeded;
     this.energy = Phaser.Math.Clamp(value, 0, this.maxEnergy);
     this.meter.set(this.energy, this.maxEnergy);
-    if (!wasReady && this.energy >= ENERGY.finaleNeeded) this.nextHint();
   }
 
   // ---------- eating (Foods calls these) ----------
@@ -380,9 +419,12 @@ export default class PlayScene extends Phaser.Scene {
     if (item.info.land || item.sprite.y < LEVEL.waterY) gain = ENERGY.landBug;
     if (item.type === 'shiny') {
       gain = ENERGY.shinyFind;
-      this.save.shinyFinds += 1;
-      this.updateShinyCount();
-      writeSave(this.save);
+      // Practice finds don't count.
+      if (!this.learnMode) {
+        this.save.shinyFinds += 1;
+        this.updateShinyCount();
+        writeSave(this.save);
+      }
     }
     // The big gulp: the food is sucked into the wide-open mouth.
     const s = item.sprite;
@@ -395,9 +437,8 @@ export default class PlayScene extends Phaser.Scene {
     sfx.gulp();
     sfx.yum(item.type === 'shiny' ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
-    if (item.type !== 'shiny') {
+    if (item.type !== 'shiny' && !this.learnMode) {
       this.goodEaten += 1;
-      if (this.goodEaten === 3) this.nextHint();
       this.growTick();
     }
   }
@@ -436,16 +477,6 @@ export default class PlayScene extends Phaser.Scene {
     writeSave(this.save);
   }
 
-  // ---------- hints ----------
-
-  nextHint() {
-    if (this.intro || this.finished) return;
-    const h = this.hints;
-    if (this.energy >= ENERGY.finaleNeeded && !this.obstacleBroken && !h.learned.has('sling')) h.show('sling');
-    else if (!h.learned.has('guide')) h.show('guide');
-    else if (!h.learned.has('tap') && this.goodEaten >= 3) h.show('tap');
-  }
-
   // ---------- the finale ----------
 
   // The pot plug is round: it blocks the axolotl until a strong charged dash breaks it.
@@ -466,7 +497,6 @@ export default class PlayScene extends Phaser.Scene {
       this.obstacleReadyGlow.destroy();
       this.cameras.main.shake(300, 0.01);
       sfx.crash();
-      this.hints.learn('sling');
       return;
     }
 
@@ -544,14 +574,13 @@ export default class PlayScene extends Phaser.Scene {
   checkFinish() {
     const ax = this.axolotl;
     const f = LEVEL1.finish;
-    if (!this.obstacleBroken || this.finished) return;
+    if (!this.obstacleBroken || this.finished || this.learnMode) return;
     if (Phaser.Math.Distance.Between(ax.x, ax.y, f.x, f.y) > f.radius) return;
 
     this.finished = true;
     this.press = null;
     ax.stopGuiding();
     ax.setMode('flop'); // let the tween below move it
-    this.hints.hide();
     this.tweens.add({ targets: ax.sprite, x: f.x, y: f.y + 10, scale: ax.baseScale * 0.7, duration: 700, ease: 'Sine.easeInOut' });
     this.effects.growBurst(f.x, f.y);
     sfx.win();
@@ -581,7 +610,9 @@ export default class PlayScene extends Phaser.Scene {
     cam.setLerp(1 - Math.pow(1 - 0.08, frames), 1 - Math.pow(1 - 0.06, frames));
 
     if (!this.finished) this.elapsed += realDt;
-    this.noInputTime += realDt;
+
+    // Learn to play: the hand moves the axolotl (before it moves this frame).
+    if (this.coach) this.coach.update(realDt);
 
     // Guiding: aim at the finger (just ahead of it on touch), every frame,
     // so holding still at the screen edge keeps it swimming as the camera moves.
@@ -594,12 +625,6 @@ export default class PlayScene extends Phaser.Scene {
       }
       ax.guide(p.x, p.y);
       this.guideTime += realDt;
-      if (this.guideTime > 1.2) {
-        if (!this.hints.learned.has('guide')) {
-          this.hints.learn('guide');
-          this.nextHint();
-        }
-      }
     }
 
     // Pressed on the axolotl but didn't pull back: they want to guide, not slingshot.
@@ -638,14 +663,6 @@ export default class PlayScene extends Phaser.Scene {
 
     this.drawAim();
 
-    // Gentle hint nudge after a while with no input.
-    if (this.noInputTime > 10) {
-      this.noInputTime = 0;
-      this.nextHint();
-    }
-    if (this.hints.current === 'sling' && this.energy < ENERGY.finaleNeeded) this.hints.hide();
-    this.hints.update(realDt);
-
     // The log jam glows once there's enough energy to break it.
     if (!this.obstacleBroken) {
       const ready = this.energy >= ENERGY.finaleNeeded;
@@ -659,7 +676,7 @@ export default class PlayScene extends Phaser.Scene {
     // level with it (but kept on screen).
     const view = cam.worldView;
     const f = LEVEL1.finish;
-    const showArrow = !this.intro && f.x > view.right + 40;
+    const showArrow = !this.intro && !this.learnMode && f.x > view.right + 40;
     this.finishArrow.setVisible(showArrow);
     if (showArrow) {
       this.arrowNudge += realDt;

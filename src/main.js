@@ -9,6 +9,7 @@ import PlayScene from './scenes/PlayScene.js';
 import PauseScene from './scenes/PauseScene.js';
 import CompleteScene from './scenes/CompleteScene.js';
 import CustomizeScene from './scenes/CustomizeScene.js';
+import LevelStartScene from './scenes/LevelStartScene.js';
 import { setupFullscreen } from './ui/fullscreen.js';
 
 const config = {
@@ -29,7 +30,7 @@ const config = {
     activePointers: 2,        // a second finger won't confuse the first
   },
   // The first scene in the list starts first.
-  scene: [BootScene, TitleScene, CustomizeScene, PlayScene, PauseScene, CompleteScene],
+  scene: [BootScene, TitleScene, CustomizeScene, LevelStartScene, PlayScene, PauseScene, CompleteScene],
 };
 
 const game = new Phaser.Game(config);

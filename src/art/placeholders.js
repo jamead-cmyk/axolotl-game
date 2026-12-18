@@ -365,6 +365,34 @@ export function makePlaceholders(scene) {
   make(ART.hintGuide, 128, 128, (g) => drawHand(g));
   make(ART.hintTap, 128, 128, (g) => drawHand(g));
   make(ART.hintSlingshot, 128, 128, (g) => drawHand(g));
+  // A mouse pointer; its tip is at (14, 8).
+  make(ART.hintMouse, 96, 96, (g) => {
+    const arrow = [[14, 8], [14, 74], [31, 59], [43, 86], [56, 80], [44, 54], [66, 54]]
+      .map(([x, y]) => ({ x, y }));
+    g.fillStyle(0xffffff, 1);
+    g.fillPoints(arrow, true);
+    g.lineStyle(4, 0x2b4a5a, 1);
+    g.strokePoints(arrow, true, true);
+  });
+  // "Not this one": a red ring with a slash, laid over a bad food.
+  make(ART.hintNo, 96, 96, (g) => {
+    g.lineStyle(9, 0xff5a5a, 1);
+    g.strokeCircle(48, 48, 38);
+    g.lineBetween(22, 22, 74, 74);
+  });
+  // Learn to play: a hand tapping, with two little tap ripples.
+  make(ART.buttonLearn, 128, 128, (g) => drawButton(g, 0xf08a3c, (b) => {
+    b.fillRoundedRect(58, 40, 16, 34, 8);            // finger
+    b.fillRoundedRect(44, 64, 42, 34, 12);           // palm
+    b.fillEllipse(43, 80, 14, 22);                   // thumb
+    b.lineStyle(5, 0xffffff, 1);
+    b.beginPath();
+    b.arc(66, 36, 14, Math.PI * 1.15, Math.PI * 1.85);
+    b.strokePath();
+    b.beginPath();
+    b.arc(66, 36, 24, Math.PI * 1.2, Math.PI * 1.8);
+    b.strokePath();
+  }));
   make(ART.buttonPlay, 128, 128, (g) => drawButton(g, 0x3cb371, (b) => {
     b.fillTriangle(48, 34, 48, 90, 94, 62);
   }));

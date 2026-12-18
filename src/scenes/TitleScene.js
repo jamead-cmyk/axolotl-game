@@ -65,8 +65,9 @@ export default class TitleScene extends Phaser.Scene {
     // A new game opens the customizing screen first (it has a skip button).
     play.on('pointerdown', () => {
       sfx.start();
-      if (save.look) this.scene.start('PlayScene');
-      else this.scene.start('CustomizeScene', { next: 'PlayScene', first: true });
+      // Level 1's start screen comes next, with Play and Learn to play.
+      if (save.look) this.scene.start('LevelStartScene');
+      else this.scene.start('CustomizeScene', { next: 'LevelStartScene', first: true });
     });
 
     // The paintbrush reopens the customizing screen to change the look.

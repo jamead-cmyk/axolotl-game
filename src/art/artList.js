@@ -66,9 +66,13 @@ export const ART = {
   // UI
   energyMarker: 'UI_EnergyMarker',
   energyGlow: 'UI_EnergyGlow_01',
-  hintGuide: 'UI_Hint_Guide_01',
+  // The hand that shows each move in Learn to play (design doc, section 2).
+  hintGuide: 'UI_Hint_Guide_01',          // a pointing finger (phones and tablets)
   hintTap: 'UI_Hint_Tap_01',
   hintSlingshot: 'UI_Hint_Slingshot_01',
+  hintMouse: 'UI_Hint_Mouse_01',          // a mouse pointer (computers)
+  hintNo: 'UI_Hint_No_01',                // a red circle with a slash, over a bad food
+  buttonLearn: 'UI_Button_Learn',         // a hand: Learn to play, on level 1's start screen
   buttonPlay: 'UI_Button_Play',
   buttonRestart: 'UI_Button_Restart',
   buttonHome: 'UI_Button_Home',

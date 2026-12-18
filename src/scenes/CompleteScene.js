@@ -32,7 +32,7 @@ export default class CompleteScene extends Phaser.Scene {
     again.on('pointerdown', () => {
       sfx.tap();
       this.scene.stop();
-      this.scene.get('PlayScene').scene.restart();
+      this.scene.get('PlayScene').scene.restart({}); // the real level, not Learn to play
     });
     const home = this.add.image(-90, 150, ART.buttonHome).setScale(0.8).setInteractive({ useHandCursor: true });
     home.on('pointerdown', () => {

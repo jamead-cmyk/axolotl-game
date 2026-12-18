@@ -10,6 +10,7 @@ const EMPTY = {
   bestTimes: {},       // best finish time per level, in seconds
   shinyFinds: 0,       // shiny things found on land, all time
   look: null,          // the axolotl's look from the customizing screen (null = not chosen yet)
+  learnedToPlay: false, // been through Learn to play once (then the play button bounces instead)
 };
 
 export function loadSave() {

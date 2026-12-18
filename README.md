@@ -32,7 +32,7 @@ npm run preview  # opens that finished website to check it
 
 ## How to play level 1
 
-No reading needed: a cartoon hand shows each move the first time.
+After Play (and dressing up the first time), level 1's start screen has two buttons: **Learn to play** (a hand) and **Play**. Learn to play shows each move with a cartoon hand (a finger on phones, a mouse pointer on computers), gives you 10 seconds to try them, then starts the level. The fast-forward button at the top right skips straight to the level. The level itself has no hand hints.
 
 - **Dress up first:** the first time you press Play, you pick your axolotl's look: a color morph (leucistic, wild type, golden albino and more), gill shape and size, spots, tail and eyes, or tap the dice for a surprise. Done saves it; Skip uses the pink one. The paintbrush on the title screen opens it again.
 - **Full screen:** the button at the top right fills the screen, and the same corner gets you out again. iPhones don't let web pages do this, so the button hides there; add the game to the Home Screen instead.
@@ -87,10 +87,11 @@ index.html              the web page that holds the game (and the "turn your pho
 src/
   main.js               game settings and the list of scenes
   config.js             all the numbers to tweak
-  scenes/               one file per screen: Boot (loading), Title, Customize (dress up), Play (level 1), Pause, Complete
+  scenes/               one file per screen: Boot (loading), Title, Customize (dress up), LevelStart (Play or
+                        Learn to play), Play (level 1, and its Learn to play mode), Pause, Complete
   objects/              the axolotl, the foods and the turtle
   levels/level1.js      where things go in level 1
-  ui/                   the energy bar, the hand hints, screen-size helpers, the full-screen,
+  ui/                   the energy bar, Learn to play, screen-size helpers, the full-screen,
                         music and sound buttons
   systems/              saving, music and sound effects (made in code), little visual effects
   art/                  picture names and the stand-in drawings
