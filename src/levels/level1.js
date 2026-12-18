@@ -124,15 +124,28 @@ export const LEVEL1 = {
     { type: 'bloodworm', x: 4700, y: 520 },
     { type: 'earthworm', x: 4800, y: 400 },
 
-    // bad foods: still slime blobs and sinking seed pods
-    { type: 'slime', x: 1180, y: 540 },
-    { type: 'slime', x: 2240, y: 560 },
-    { type: 'slime', x: 3560, y: 560 },
-    { type: 'slime', x: 4060, y: 720 },
-    { type: 'seedPod', x: 1650, y: 320 },
-    { type: 'seedPod', x: 2560, y: 330 },
-    { type: 'seedPod', x: 3050, y: 340 },
-    { type: 'seedPod', x: 3900, y: 330 },
+    // Bad foods (design doc, section 4, "Hydra, bottle caps and pebbles").
+    // Hydra stand on the sand (the y doesn't matter: they're placed on it),
+    // outside the pots so a hiding axolotl never bumps one.
+    // (The first one is past the sand that Learn to play walks along, x 990 to 1250.)
+    { type: 'hydra', x: 1440, y: 2000 },
+    { type: 'hydra', x: 2300, y: 2000 },
+    { type: 'hydra', x: 3000, y: 2000 },
+    { type: 'hydra', x: 3560, y: 2000 },
+    { type: 'hydra', x: 3960, y: 2000 },
+    // Bottle caps are rare: two of them, drifting down now and then from the top.
+    { type: 'bottleCap', x: 2560, y: 0 },
+    { type: 'bottleCap', x: 3900, y: 0 },
+    // Pebbles lie on the sand beside some of the earthworms and the cherry
+    // shrimps' walks. They're swallowed only by accident: when the axolotl gulps
+    // a food with its mouth right next to them.
+    { type: 'pebbles', x: 1286, y: 2000 },
+    { type: 'pebbles', x: 2114, y: 2000 },
+    { type: 'pebbles', x: 2490, y: 2000 },
+    { type: 'pebbles', x: 2686, y: 2000 },
+    { type: 'pebbles', x: 3614, y: 2000 },
+    { type: 'pebbles', x: 3800, y: 2000 },
+    { type: 'pebbles', x: 4156, y: 2000 },
 
     // shrimp (design doc, section 4): from the second copy on, after the
     // player has learned to swim and eat. A y deep in the sand means "walks on

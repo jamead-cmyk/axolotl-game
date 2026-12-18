@@ -412,7 +412,8 @@ export default class PlayScene extends Phaser.Scene {
 
   // ---------- eating (Foods calls these) ----------
 
-  onGoodFood(item) {
+  // gritty: a pebble was swallowed along with it (Foods then calls onPebble).
+  onGoodFood(item, gritty = false) {
     const ax = this.axolotl;
     const mouth = ax.mouth();
     let gain = item.info.energy ?? ENERGY.goodFood;
@@ -436,7 +437,8 @@ export default class PlayScene extends Phaser.Scene {
     // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
     sfx.gulp();
     if (item.info.dart) sfx.crunch();
-    sfx.yum(item.type === 'shiny' ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
+    // (With a pebble in it, the happy chime gives way to the pebble's crunch.)
+    if (!gritty) sfx.yum(item.type === 'shiny' ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
     if (item.type !== 'shiny' && !this.learnMode) {
       this.goodEaten += 1;
@@ -459,9 +461,36 @@ export default class PlayScene extends Phaser.Scene {
       alpha: 0,
       duration: 700,
     });
+    // Each bad food's own little sound, then the "wah-wahh" and the "ptoo".
     if (item.info.dart) sfx.prickle();
+    else if (item.type === 'hydra') sfx.sting();
+    else if (item.type === 'bottleCap') sfx.clink();
     sfx.sour();
     sfx.spit();
+  }
+
+  // A pebble swallowed by accident with a food (design doc, section 4): the
+  // food still counts, but the pebble costs a little energy and is spat out.
+  onPebble(item) {
+    const ax = this.axolotl;
+    this.foods.eat(item, EAT.badRespawn);
+    this.setEnergy(this.energy - ENERGY.pebble);
+    sfx.grit();
+    // A moment later, after the gulp: the sour face and spitting the pebble out.
+    this.time.delayedCall(340, () => {
+      const mouth = ax.mouth();
+      ax.showFace(ART.axolotlSour, 1.0);
+      this.effects.spitPuff(mouth.x, mouth.y, ax.facing);
+      this.effects.burst(item.info.key, mouth.x, mouth.y, {
+        x: mouth.x + ax.facing * 110,
+        y: mouth.y - 30,
+        angle: 200,
+        alpha: 0,
+        duration: 600,
+      });
+      sfx.sour();
+      sfx.spit();
+    });
   }
 
   // Small growth steps tied to good food eaten. Saved right away.
@@ -563,7 +592,7 @@ export default class PlayScene extends Phaser.Scene {
     if (ax.x < 300) dir.x += 0.8;                         // away from the walls
     if (ax.x > LEVEL.width - 300) dir.x -= 0.8;
     for (const item of this.foods.items) {
-      if (item.alive && !item.info.good) away(item.sprite.x, item.sprite.y, 260, 1.2);
+      if (item.alive && !item.info.good && !item.info.accidental) away(item.sprite.x, item.sprite.y, 260, 1.2);
     }
     for (const other of this.turtles) {
       if (other !== turtle) away(other.x, other.y, 500, 1.2);

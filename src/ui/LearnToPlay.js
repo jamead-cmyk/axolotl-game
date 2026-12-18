@@ -10,7 +10,7 @@
 //   swim   - hold and move
 //   rest   - let go
 //   floor  - guide it down to walk on the sand
-//   eat    - swim into worms; skip slime and spiky pods
+//   eat    - swim into worms; skip hydra and bottle caps; eat away from pebbles
 //   dash   - a quick tap
 //   jump   - guide it up past the water
 //   land   - onto the dock, walk, and flop back when energy runs out
@@ -65,9 +65,9 @@ const STEPS = [
     mouse: 'Guide it down to the sand to walk.',
   },
   {
-    id: 'eat', icons: [ART.bloodworm, ART.earthworm, ART.slime, ART.seedPod], bad: [false, false, true, true],
-    touch: 'Swim into worms to eat them. Skip the slime and spiky pods.',
-    mouse: 'Swim into worms to eat them. Skip the slime and spiky pods.',
+    id: 'eat', icons: [ART.bloodworm, ART.hydra, ART.bottleCap, ART.pebbles], bad: [false, true, true, true],
+    touch: 'Swim into worms to eat them. Skip hydra and caps, and eat away from pebbles.',
+    mouse: 'Swim into worms to eat them. Skip hydra and caps, and eat away from pebbles.',
   },
   {
     id: 'dash', icons: [ART.dashTrail],
@@ -320,9 +320,14 @@ export default class LearnToPlay {
   *eat() {
     const ax = this.ax;
     const items = this.scene.foods.items;
+    // A worm lying next to pebbles is left out, so the example never swallows one.
+    const byPebbles = (it) => items.some((p) => p.alive && p.info.accidental
+      && Phaser.Math.Distance.Between(p.pos.x, p.pos.y, it.sprite.x, it.sprite.y) < 90);
     const near = (good) => items
-      // (Shrimp are left out: they dart away from a hand that comes at them head-on.)
-      .filter((it) => it.alive && it.info.good === good && !it.info.dart && it.type !== 'shiny' && it.sprite.y > LEVEL.waterY + 60)
+      // (Shrimp are left out: they dart away from a hand that comes at them head-on.
+      // Pebbles are left out of the "not this one" sign: they're only a danger next to food.)
+      .filter((it) => it.alive && it.info.good === good && !it.info.dart && !it.info.accidental
+        && it.type !== 'shiny' && it.sprite.y > LEVEL.waterY + 60 && !(good && byPebbles(it)))
       .map((it) => ({ it, d: Phaser.Math.Distance.Between(ax.x, ax.y, it.sprite.x, it.sprite.y) }))
       .filter((o) => o.d < 1000)
       .sort((a, b) => a.d - b.d)[0];

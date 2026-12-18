@@ -10,7 +10,7 @@
 //                          long sweeping feelers, darker overall
 //   spiny shrimp  (bad)  - LIGHT gray with a thick dark outline, dark stripes,
 //                          a row of sharp spines on its back, a long spiky horn
-//                          and spiky tail (spiky means "don't eat", like the seed pod)
+//                          and spiky tail (prickly means "don't eat", like the hydra's bumpy arms)
 //
 // These functions only call Graphics drawing methods, so they don't need Phaser.
 

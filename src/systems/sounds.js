@@ -364,6 +364,32 @@ export const sfx = {
     });
   }),
 
+  // A hydra: a gentle, fizzy little sting, before the "wah-wahh".
+  sting: () => play('sting', 0.2, (t) => {
+    [0, 0.028, 0.056, 0.084, 0.112].forEach((at, i) => {
+      hiss(t + at, 0.03, 0.05 - i * 0.007, { kind: 'bandpass', q: 9, from: 5200 + i * 260, echo: 0.3 });
+    });
+    tone(hz(93), hz(88), t, 0.2, 0.018, { type: 'triangle', echo: 0.5, vibrato: { rate: 30, depth: 40 } });
+  }),
+
+  // A bottle cap: a hollow plastic "tok", and a smaller one as it rattles.
+  clink: () => play('clink', 0.2, (t) => {
+    [{ at: 0, v: 1 }, { at: 0.085, v: 0.55 }].forEach(({ at, v }) => {
+      tone(hz(86), hz(86) * 0.92, t + at, 0.06, 0.06 * v, { type: 'triangle', echo: 0.4 });
+      tone(hz(93), hz(93) * 0.96, t + at, 0.035, 0.025 * v, { type: 'sine', echo: 0.3 });
+      hiss(t + at, 0.02, 0.04 * v, { kind: 'bandpass', q: 3, from: 2600, echo: 0.2 });
+    });
+  }),
+
+  // A pebble swallowed by accident: a gritty, grinding crunch after the gulp.
+  grit: () => play('grit', 0.2, (t) => {
+    const at = t + 0.2;
+    [0, 0.03, 0.07, 0.095, 0.13, 0.16].forEach((dt, i) => {
+      hiss(at + dt, 0.03, 0.06 - i * 0.006, { kind: 'bandpass', q: 3, from: 900 + ((i * 370) % 900), echo: 0.2 });
+    });
+    tone(150, 95, at, 0.08, 0.035, { type: 'triangle', echo: 0.3 });
+  }),
+
   // A shrimp darting away: a tiny, quiet "flick" and a whisk of water.
   shrimpFlick: () => play('shrimpFlick', 0.15, (t) => {
     hiss(t, 0.02, 0.04, { kind: 'bandpass', q: 5, from: 3500, echo: 0.1 });

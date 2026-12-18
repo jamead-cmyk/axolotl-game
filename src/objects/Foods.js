@@ -11,15 +11,21 @@
 //                     (sneak up from behind). See shrimpBrain.js.
 //   spiny shrimp  (bad)  LIGHT gray with a dark outline, dark stripes and spines;
 //                     darts away head-on just like the cherry shrimp
-//   slime     (bad)   lumpy yellow-green blob, wobbles in place, never swims
-//   seedPod   (bad)   dark spiky star, spins slowly as it sinks
+//   hydra     (bad)   green stalk standing on the sand, bumpy stinging arms that
+//                     sway; it never swims (design doc, section 4)
+//   bottleCap (bad, rare) blue plastic cap that tumbles down from the top, lies on
+//                     the sand a few seconds, then is gone for a long while
+//   pebbles   (bad by accident) gray gravel lying still on the sand. Never sucked
+//                     in, never eaten by swimming into it: swallowed only when the
+//                     axolotl gulps a food with its mouth right next to it
 //   cricket   (good)  a bug that hops about on land (not in level 1)
 //   shiny             a shiny marble on land (found once)
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, EAT, ENERGY, SHRIMP } from '../config.js';
+import { LEVEL, EAT, ENERGY, SHRIMP, BAD } from '../config.js';
 import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
+import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
 
 const TYPES = {
@@ -28,8 +34,11 @@ const TYPES = {
   shrimp: { key: ART.shrimp, good: true, scale: 0.9 },
   cricket: { key: ART.cricket, good: true, scale: 0.9, land: true },
   shiny: { key: ART.shiny, good: true, scale: 0.8, land: true, once: true },
-  slime: { key: ART.slime, good: false, scale: 1 },
-  seedPod: { key: ART.seedPod, good: false, scale: 0.9 },
+  // onSand: placed on the sand, its middle this many pixels above it (before scaling).
+  hydra: { key: ART.hydra, good: false, scale: 0.9, onSand: HYDRA_H / 2 - 2 },
+  bottleCap: { key: ART.bottleCap, good: false, scale: 0.85 },
+  // accidental: only swallowed along with a good food (see update()).
+  pebbles: { key: ART.pebbles, good: false, scale: 0.9, onSand: 7, accidental: true },
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
   spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
@@ -46,6 +55,7 @@ export default class Foods {
 
   add(type, x, y) {
     const info = TYPES[type];
+    if (info.onSand) y = this.scene.floorAt(x) - info.onSand * info.scale;
     const sprite = this.scene.add.image(x, y, info.key).setScale(info.scale).setDepth(15);
     const item = {
       type,
@@ -63,6 +73,18 @@ export default class Foods {
     if (info.dart) {
       initShrimp(item, this.scene.floorAt(x));
       sprite.setPosition(item.pos.x, item.pos.y);
+    }
+    if (type === 'hydra') {
+      // Each hydra sways on its own beat; the pictures it can use:
+      item.frames = HYDRA_SWAY.map((_, i) => hydraFrameKey(info.key, i))
+        .filter((key) => this.scene.textures.exists(key));
+    }
+    if (type === 'bottleCap') {
+      // Rare: it first drifts down a while into the level, from the top.
+      item.alive = false;
+      sprite.setVisible(false);
+      item.respawnIn = Phaser.Math.FloatBetween(...BAD.capFirstDelay);
+      item.spotX = x; // it drifts down near here each time
     }
     this.items.push(item);
     return item;
@@ -108,6 +130,13 @@ export default class Foods {
 
       if (item.info.dart) this.moveShrimp(item, dt, time, shrimpEnv);
       else this.moveItem(item, dt, time);
+      if (!item.alive) continue; // (a bottle cap can leave the sand this frame)
+
+      // Pebbles are never sucked in or bitten on their own (see swallowPebble).
+      if (item.info.accidental) {
+        item.sprite.setPosition(item.pos.x, item.pos.y);
+        continue;
+      }
 
       // Suction: near misses on GOOD foods get pulled into the mouth.
       const fx = item.pos.x + item.pull.x;
@@ -128,11 +157,32 @@ export default class Foods {
 
       // Eaten on contact with the mouth.
       if (canEat && dist < mouthR) {
-        if (item.info.good) this.scene.onGoodFood(item);
-        else this.scene.onBadFood(item);
+        if (item.info.good) {
+          // Gulping a food right next to pebbles swallows one by accident.
+          const pebble = this.pebbleNear(mouth, EAT.pebbleReach * sizeBoost);
+          this.scene.onGoodFood(item, Boolean(pebble));
+          if (pebble) this.scene.onPebble(pebble);
+        } else {
+          this.scene.onBadFood(item);
+        }
       }
     }
     return sucking;
+  }
+
+  // The pebbles nearest the mouth, if any are within reach.
+  pebbleNear(mouth, reach) {
+    let best = null;
+    let bestD = reach;
+    for (const item of this.items) {
+      if (!item.alive || !item.info.accidental) continue;
+      const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x, item.pos.y);
+      if (d < bestD) {
+        best = item;
+        bestD = d;
+      }
+    }
+    return best;
   }
 
   // The two shrimp: shrimpBrain.js moves them; this draws them.
@@ -206,19 +256,39 @@ export default class Foods {
         item.pos.y += item.dartVel.y * dt;
         item.dartVel.scale(Math.exp(-4 * dt));
         break;
-      case 'slime':
-        // Wobbles in place like jelly. It never swims.
+      case 'hydra': {
+        // Stuck to the sand: it never moves, but its arms sway slowly.
         item.pos.copy(item.home);
-        s.setScale(base * (1 + Math.sin(t * 5) * 0.12), base * (1 - Math.sin(t * 5) * 0.12));
-        break;
-      case 'seedPod':
-        // Spins slowly as it sinks, then fades on the floor and starts again at the top.
-        item.pos.y += 32 * dt;
-        item.pos.x = item.home.x + Math.sin(t * 1.3) * 12;
-        s.rotation += 1.2 * dt;
-        if (item.pos.y > this.scene.floorAt(item.pos.x) - 18) {
-          this.eat(item, 3);
+        const n = item.frames.length;
+        if (n > 1) {
+          const sway = Math.sin(t * BAD.hydraSway * Math.PI * 2 * 0.5); // -1..1
+          const key = item.frames[Math.round((sway + 1) / 2 * (n - 1))];
+          if (s.texture.key !== key) s.setTexture(key);
         }
+        s.rotation = Math.sin(t * 0.9) * 0.03;
+        break;
+      }
+      case 'bottleCap': {
+        // Tumbles slowly as it drifts down, lies on the sand a few seconds, then is gone.
+        const rest = this.scene.floorAt(item.pos.x) - 9;
+        if (item.pos.y < rest) {
+          item.pos.y = Math.min(rest, item.pos.y + BAD.capSinkSpeed * dt);
+          item.pos.x = item.home.x + Math.sin(t * 0.8) * 22;
+          s.rotation += BAD.capTumble * Math.PI * 2 * dt * (0.6 + 0.4 * Math.sin(t * 1.7));
+          item.restLeft = BAD.capRestTime;
+        } else {
+          // Settle flat on its side on the sand.
+          s.rotation += (Phaser.Math.Angle.Wrap(0.25 - s.rotation)) * Math.min(1, 6 * dt);
+          item.restLeft -= dt;
+          if (item.restLeft <= 0) {
+            this.eat(item, Phaser.Math.FloatBetween(...BAD.capRespawn));
+            this.scene.effects.foodPop(item.pos.x, item.pos.y);
+          }
+        }
+        break;
+      }
+      case 'pebbles':
+        item.pos.copy(item.home); // they lie still
         break;
       case 'cricket':
         // Hops along the land bank now and then.
@@ -242,7 +312,12 @@ export default class Foods {
     item.alive = true;
     item.pull.set(0, 0);
     item.pos.copy(item.home);
-    if (item.type === 'seedPod') item.pos.y = LEVEL.waterY + 30;
+    if (item.type === 'bottleCap') {
+      // Drifts down again from the top of the water, somewhere near its spot.
+      item.home.x = Phaser.Math.Clamp(item.spotX + Phaser.Math.Between(-120, 120), 400, LEVEL.width - 400);
+      item.pos.set(item.home.x, LEVEL.waterY + 20);
+      item.restLeft = BAD.capRestTime;
+    }
     if (item.info.dart) resetShrimp(item, this.scene.floorAt(item.home.x));
     item.sprite.setPosition(item.pos.x, item.pos.y).setVisible(true);
     this.scene.effects.foodPop(item.pos.x, item.pos.y);

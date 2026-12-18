@@ -6,6 +6,10 @@
 import Phaser from 'phaser';
 import { ART } from './artList.js';
 import { drawCherryShrimp, drawSpinyShrimp, SHRIMP_W, SHRIMP_H } from './drawShrimp.js';
+import {
+  drawHydra, drawBottleCap, drawPebbles, hydraFrameKey, HYDRA_SWAY,
+  HYDRA_W, HYDRA_H, CAP_W, CAP_H, PEBBLES_W, PEBBLES_H,
+} from './drawBadFoods.js';
 
 // Colors used across the placeholders.
 const INK = 0x3a2430;
@@ -154,27 +158,12 @@ export function makePlaceholders(scene) {
     g.fillPoints(starPoints(38, 10, 4, 8, 2), true);
   });
 
-  // ---------- Bad foods (cold or murky colors, bumpy or spiky shapes) ----------
-  make(ART.slime, 48, 48, (g) => {
-    g.fillStyle(0xb5c437, 1);
-    g.fillCircle(24, 28, 15);
-    g.fillCircle(14, 22, 9);
-    g.fillCircle(33, 19, 10);
-    g.fillCircle(22, 14, 8);
-    g.fillCircle(36, 33, 8);
-    g.fillStyle(0x7f8c1e, 1);
-    g.fillCircle(18, 30, 3);
-    g.fillCircle(30, 24, 4);
-    g.fillCircle(27, 36, 2.5);
+  // ---------- Bad foods: hydra, bottle caps and pebbles (see drawBadFoods.js) ----------
+  HYDRA_SWAY.forEach((sway, i) => {
+    make(hydraFrameKey(ART.hydra, i), HYDRA_W, HYDRA_H, (g) => drawHydra(g, sway));
   });
-  make(ART.seedPod, 48, 48, (g) => {
-    g.fillStyle(0x4a1f5c, 1);
-    g.fillPoints(starPoints(24, 24, 9, 23, 11), true);
-    g.fillStyle(0x6e3487, 1);
-    g.fillCircle(24, 24, 10);
-    g.lineStyle(2, 0x2a0f36, 1);
-    g.strokeCircle(24, 24, 10);
-  });
+  make(ART.bottleCap, CAP_W, CAP_H, (g) => drawBottleCap(g));
+  make(ART.pebbles, PEBBLES_W, PEBBLES_H, (g) => drawPebbles(g));
 
   // ---------- Level pieces ----------
   make(ART.bgSky, 1280, 260, (g, w) => {
