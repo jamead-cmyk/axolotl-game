@@ -7,8 +7,8 @@ import Phaser from 'phaser';
 import { ART } from './artList.js';
 import { drawCherryShrimp, drawSpinyShrimp, SHRIMP_W, SHRIMP_H } from './drawShrimp.js';
 import {
-  drawHydra, drawBottleCap, drawPebbles, hydraFrameKey, HYDRA_SWAY,
-  HYDRA_W, HYDRA_H, CAP_W, CAP_H, PEBBLES_W, PEBBLES_H,
+  drawHydra, drawBottleCap, hydraFrameKey, HYDRA_SWAY,
+  HYDRA_W, HYDRA_H, CAP_W, CAP_H,
 } from './drawBadFoods.js';
 
 // Colors used across the placeholders.
@@ -158,12 +158,11 @@ export function makePlaceholders(scene) {
     g.fillPoints(starPoints(38, 10, 4, 8, 2), true);
   });
 
-  // ---------- Bad foods: hydra, bottle caps and pebbles (see drawBadFoods.js) ----------
+  // ---------- Bad foods: hydra and bottle caps (see drawBadFoods.js) ----------
   HYDRA_SWAY.forEach((sway, i) => {
     make(hydraFrameKey(ART.hydra, i), HYDRA_W, HYDRA_H, (g) => drawHydra(g, sway));
   });
   make(ART.bottleCap, CAP_W, CAP_H, (g) => drawBottleCap(g));
-  make(ART.pebbles, PEBBLES_W, PEBBLES_H, (g) => drawPebbles(g));
 
   // ---------- Level pieces ----------
   make(ART.bgSky, 1280, 260, (g, w) => {

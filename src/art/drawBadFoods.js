@@ -1,5 +1,5 @@
 // drawBadFoods.js: stand-in pictures for the tank's bad foods
-// (design doc, section 4, "Hydra, bottle caps and pebbles").
+// (design doc, section 4, "Hydra and bottle caps").
 //
 // Each is told apart from the good foods by shape and movement, not just color,
 // so color-blind players can too:
@@ -10,8 +10,6 @@
 //                It never swims; its arms sway (five pictures, see HYDRA_SWAY).
 //   bottle cap - a bright blue plastic cap with ridges around its side, seen at
 //                a slant. It tumbles as it sinks.
-//   pebbles    - three speckled gray stones in a little pile, outlined in near-black
-//                with a pale rim and a shadow. They lie still.
 //
 // These functions only call Graphics drawing methods, so they don't need Phaser.
 
@@ -27,8 +25,6 @@ export function hydraFrameKey(base, i) {
 
 export const CAP_W = 36;
 export const CAP_H = 36;
-export const PEBBLES_W = 44;
-export const PEBBLES_H = 30;
 
 // ---------- hydra ----------
 
@@ -165,39 +161,4 @@ export function drawBottleCap(g) {
   g.lineBetween(cx - w / 2 + 2.5, topY + 4, cx - w / 2 + 2.5, bottomY - 1);
   g.fillStyle(0xffffff, 0.9);
   g.fillEllipse(cx - 5, topY - 1.5, 6, 2);
-}
-
-// ---------- pebbles ----------
-
-// Speckled gray stones with a near-black outline, a pale rim and a shadow on the
-// sand, so they stand out from both the pale sand and the painting's dark rocks.
-export function drawPebbles(g) {
-  const EDGE = 0x17181b;
-  const HALO = 0xfff8e6;
-  const stones = [
-    { x: 13, y: 18, w: 17, h: 12, color: 0x8e9197 },
-    { x: 30, y: 18, w: 19, h: 13, color: 0x6c7077 },
-    { x: 21, y: 10, w: 14, h: 11, color: 0xb3afa5 },
-  ];
-  // A soft shadow on the sand under the pile.
-  g.fillStyle(0x000000, 0.32);
-  g.fillEllipse(22, 25, 40, 7);
-  // A pale rim around each stone, so the outline pops on dark ground too.
-  g.lineStyle(4, HALO, 0.8);
-  for (const s of stones) g.strokeEllipse(s.x, s.y, s.w, s.h);
-  for (const [i, s] of stones.entries()) {
-    g.fillStyle(s.color, 1);
-    g.fillEllipse(s.x, s.y, s.w, s.h);
-    // Speckles, like granite gravel.
-    const dots = [[-0.25, 0.1], [0.2, -0.15], [0.05, 0.25], [0.3, 0.2], [-0.1, -0.2]];
-    dots.forEach(([dx, dy], j) => {
-      g.fillStyle((i + j) % 2 ? 0x2b2c30 : 0xf2efe6, 1);
-      g.fillCircle(s.x + dx * s.w, s.y + dy * s.h, 1.1);
-    });
-    g.lineStyle(2, EDGE, 1);
-    g.strokeEllipse(s.x, s.y, s.w, s.h);
-    // A dull shine on top.
-    g.fillStyle(0xffffff, 0.55);
-    g.fillEllipse(s.x - s.w * 0.15, s.y - s.h * 0.22, s.w * 0.35, s.h * 0.2);
-  }
 }

@@ -381,15 +381,6 @@ export const sfx = {
     });
   }),
 
-  // A pebble swallowed by accident: a gritty, grinding crunch after the gulp.
-  grit: () => play('grit', 0.2, (t) => {
-    const at = t + 0.2;
-    [0, 0.03, 0.07, 0.095, 0.13, 0.16].forEach((dt, i) => {
-      hiss(at + dt, 0.03, 0.06 - i * 0.006, { kind: 'bandpass', q: 3, from: 900 + ((i * 370) % 900), echo: 0.2 });
-    });
-    tone(150, 95, at, 0.08, 0.035, { type: 'triangle', echo: 0.3 });
-  }),
-
   // A shrimp darting away: a tiny, quiet "flick" and a whisk of water.
   shrimpFlick: () => play('shrimpFlick', 0.15, (t) => {
     hiss(t, 0.02, 0.04, { kind: 'bandpass', q: 5, from: 3500, echo: 0.1 });

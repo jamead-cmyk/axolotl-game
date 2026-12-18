@@ -43,7 +43,6 @@ export const ENERGY = {
   landBug: 10,           // gained from an earthworm (or bug) found on land
   shinyFind: 8,          // gained from a shiny find on land
   badFood: 8,            // lost when a bad food is eaten (never below 0)
-  pebble: 6,             // lost when a pebble is swallowed by accident with a food (the food still counts)
   tapDash: 4,            // cost of a quick tap dash
   jump: 3,               // cost of jumping out of the water
   landWalkPerSec: 3,     // cost per second while walking on land
@@ -84,10 +83,9 @@ export const EAT = {
   goodRespawnMin: 9,     // seconds before an eaten good food comes back...
   goodRespawnMax: 15,
   badRespawn: 8,         // seconds before a bad food comes back
-  pebbleReach: 30,       // a pebble this close to the mouth when it gulps a food is swallowed too
 };
 
-// The tank's bad foods (design doc, section 4, "Hydra, bottle caps and pebbles").
+// The tank's bad foods (design doc, section 4, "Hydra and bottle caps").
 export const BAD = {
   hydraSway: 1.3,        // how fast a hydra's arms sway (back-and-forth per second, roughly)
   capFirstDelay: [12, 30], // seconds before each bottle cap first drifts down

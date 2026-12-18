@@ -15,9 +15,6 @@
 //                     sway; it never swims (design doc, section 4)
 //   bottleCap (bad, rare) blue plastic cap that tumbles down from the top, lies on
 //                     the sand a few seconds, then is gone for a long while
-//   pebbles   (bad by accident) gray gravel lying still on the sand. Never sucked
-//                     in, never eaten by swimming into it: swallowed only when the
-//                     axolotl gulps a food with its mouth right next to it
 //   cricket   (good)  a bug that hops about on land (not in level 1)
 //   shiny             a shiny marble on land (found once)
 
@@ -37,8 +34,6 @@ const TYPES = {
   // onSand: placed on the sand, its middle this many pixels above it (before scaling).
   hydra: { key: ART.hydra, good: false, scale: 1, onSand: HYDRA_H / 2 - 3 },
   bottleCap: { key: ART.bottleCap, good: false, scale: 0.85 },
-  // accidental: only swallowed along with a good food (see update()).
-  pebbles: { key: ART.pebbles, good: false, scale: 1, onSand: 9, accidental: true },
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
   spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
@@ -132,12 +127,6 @@ export default class Foods {
       else this.moveItem(item, dt, time);
       if (!item.alive) continue; // (a bottle cap can leave the sand this frame)
 
-      // Pebbles are never sucked in or bitten on their own (see swallowPebble).
-      if (item.info.accidental) {
-        item.sprite.setPosition(item.pos.x, item.pos.y);
-        continue;
-      }
-
       // Suction: near misses on GOOD foods get pulled into the mouth.
       const fx = item.pos.x + item.pull.x;
       const fy = item.pos.y + item.pull.y;
@@ -157,32 +146,11 @@ export default class Foods {
 
       // Eaten on contact with the mouth.
       if (canEat && dist < mouthR) {
-        if (item.info.good) {
-          // Gulping a food right next to pebbles swallows one by accident.
-          const pebble = this.pebbleNear(mouth, EAT.pebbleReach * sizeBoost);
-          this.scene.onGoodFood(item, Boolean(pebble));
-          if (pebble) this.scene.onPebble(pebble);
-        } else {
-          this.scene.onBadFood(item);
-        }
+        if (item.info.good) this.scene.onGoodFood(item);
+        else this.scene.onBadFood(item);
       }
     }
     return sucking;
-  }
-
-  // The pebbles nearest the mouth, if any are within reach.
-  pebbleNear(mouth, reach) {
-    let best = null;
-    let bestD = reach;
-    for (const item of this.items) {
-      if (!item.alive || !item.info.accidental) continue;
-      const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x, item.pos.y);
-      if (d < bestD) {
-        best = item;
-        bestD = d;
-      }
-    }
-    return best;
   }
 
   // The two shrimp: shrimpBrain.js moves them; this draws them.
@@ -287,9 +255,6 @@ export default class Foods {
         }
         break;
       }
-      case 'pebbles':
-        item.pos.copy(item.home); // they lie still
-        break;
       case 'cricket':
         // Hops along the land bank now and then.
         item.dartTimer -= dt;
