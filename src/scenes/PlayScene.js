@@ -226,7 +226,8 @@ export default class PlayScene extends Phaser.Scene {
     // Follow the axolotl side to side (and up and down a little), like a 2D Mario game.
     // The dead zone lets it move a bit before the camera slides.
     const cam = this.cameras.main;
-    cam.startFollow(this.axolotl.sprite, true, 0.08, 0.06);
+    // No pixel rounding, so the axolotl and the painting glide instead of stepping.
+    cam.startFollow(this.axolotl.sprite, false, 0.08, 0.06);
     cam.setDeadzone(160, 160);
     this.nextHint();
   }
@@ -575,6 +576,9 @@ export default class PlayScene extends Phaser.Scene {
     const dt = realDt * this.slowMo;
     const ax = this.axolotl;
     const cam = this.cameras.main;
+    // The camera catches up the same amount each second at any frame rate.
+    const frames = realDt * 60;
+    cam.setLerp(1 - Math.pow(1 - 0.08, frames), 1 - Math.pow(1 - 0.06, frames));
 
     if (!this.finished) this.elapsed += realDt;
     this.noInputTime += realDt;

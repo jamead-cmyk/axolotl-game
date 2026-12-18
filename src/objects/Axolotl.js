@@ -21,6 +21,12 @@ import { RESTING, restingKey } from '../art/drawAxolotl.js';
 
 // The big gulp (design doc, section 4): how long it lasts, in seconds.
 const GULP_TIME = 0.6;
+const TURN_TIME = 0.3;  // seconds to turn between swimming and resting
+const FLIP_TIME = 0.2;  // seconds to turn around left and right
+
+// How much of the way to close in one frame, for a smoothing rate per second.
+// The same feel at 30, 60 or 120 frames a second.
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 export default class Axolotl {
   constructor(scene, x, y, growthStep) {
@@ -31,10 +37,15 @@ export default class Axolotl {
     this.vel = new Phaser.Math.Vector2(0, 0);
     this.facing = 1;              // 1 = facing right, -1 = facing left
     this.guiding = false;         // is the player holding to guide it?
-    this.target = new Phaser.Math.Vector2(x, y);
+    this.target = new Phaser.Math.Vector2(x, y);     // where it swims to (smoothed)
+    this.rawTarget = new Phaser.Math.Vector2(x, y);  // the finger or mouse itself
 
     this.front = false;           // true when it has turned to face the player
     this.turn = 1;                // 0..1, used to animate the turn to face you
+    this.prevFront = false;       // the pose it is turning from
+    this.faceShown = 1;           // facing as drawn: slides from 1 to -1 so turns aren't instant
+    this.shapeX = 1;              // body stretch as drawn, eased toward each mode's shape
+    this.shapeY = 1;
     this.idleTime = 0;            // seconds since it was last guided
     this.faceKey = null;          // a short-lived face (gulp or sour)
     this.faceTime = 0;
@@ -109,8 +120,17 @@ export default class Axolotl {
   // ---------- what PlayScene calls ----------
 
   guide(x, y) {
+    // A new press starts right at the finger; after that the aim point glides
+    // after it, so a jumpy finger or mouse doesn't make a jumpy axolotl.
+    if (!this.guiding) this.target.set(x, y);
     this.guiding = true;
-    this.target.set(x, y);
+    this.rawTarget.set(x, y);
+  }
+
+  // Turn around only when clearly heading the other way, so it doesn't
+  // flicker left and right when swimming nearly straight up or down.
+  faceToward(dx, threshold) {
+    if (Math.abs(dx) > threshold && Math.sign(dx) !== this.facing) this.facing = Math.sign(dx);
   }
 
   stopGuiding() {
@@ -228,6 +248,11 @@ export default class Axolotl {
       if (this.faceTime <= 0) this.faceKey = null;
     }
     this.idleTime = this.guiding ? 0 : this.idleTime + dt;
+    if (this.guiding) {
+      const k = ease(MOVE.aimSmoothing, dt);
+      this.target.x += (this.rawTarget.x - this.target.x) * k;
+      this.target.y += (this.rawTarget.y - this.target.y) * k;
+    }
 
     switch (this.mode) {
       case 'water': this.updateWater(dt); break;
@@ -281,7 +306,7 @@ export default class Axolotl {
   swimToward(dt) {
     const desired = new Phaser.Math.Vector2(this.target.x - this.x, this.target.y - this.y).scale(3);
     if (desired.length() > MOVE.swimSpeed) desired.setLength(MOVE.swimSpeed);
-    const catchUp = Math.min(1, MOVE.swimLag * dt);
+    const catchUp = ease(MOVE.swimLag, dt);
     this.vel.x += (desired.x - this.vel.x) * catchUp;
     this.vel.y += (desired.y - this.vel.y) * catchUp;
   }
@@ -289,7 +314,7 @@ export default class Axolotl {
   updateWater(dt) {
     if (this.guiding) {
       this.swimToward(dt);
-      if (Math.abs(this.vel.x) > 20) this.facing = Math.sign(this.vel.x);
+      this.faceToward(this.vel.x, 45);
 
       // Next to the dock and guided onto it: climb out.
       const nearSurface = this.y < LEVEL.waterY + 45;
@@ -305,7 +330,7 @@ export default class Axolotl {
     } else {
       // Let go: slow down and sink gently. No harm.
       this.vel.x *= Math.exp(-3 * dt);
-      this.vel.y += (MOVE.sinkSpeed - this.vel.y) * Math.min(1, 2 * dt);
+      this.vel.y += (MOVE.sinkSpeed - this.vel.y) * ease(2, dt);
     }
 
     this.move(dt);
@@ -323,7 +348,7 @@ export default class Axolotl {
 
   updateFloor(dt) {
     // Follow the ground up and down the stone piles, smoothly.
-    this.sprite.y += (this.floorTop - this.y) * Math.min(1, 14 * dt);
+    this.sprite.y += (this.floorTop - this.y) * ease(14, dt);
     if (this.guiding) {
       // The buffer: only lift off when guided clearly above the floor,
       // so it doesn't flicker between walking and swimming.
@@ -334,8 +359,8 @@ export default class Axolotl {
       }
       const dx = this.target.x - this.x;
       const want = Phaser.Math.Clamp(dx * 3, -MOVE.floorWalkSpeed, MOVE.floorWalkSpeed);
-      this.vel.x += (want - this.vel.x) * Math.min(1, 6 * dt);
-      if (Math.abs(dx) > 8) this.facing = Math.sign(dx);
+      this.vel.x += (want - this.vel.x) * ease(6, dt);
+      this.faceToward(dx, 20);
     } else {
       this.vel.x *= Math.exp(-6 * dt);
     }
@@ -365,7 +390,7 @@ export default class Axolotl {
       // A little steering in the air.
       const dx = this.target.x - this.x;
       this.vel.x += Phaser.Math.Clamp(dx, -300, 300) * dt;
-      if (Math.abs(this.vel.x) > 20) this.facing = Math.sign(this.vel.x);
+      this.faceToward(this.vel.x, 45);
     }
     this.move(dt);
 
@@ -410,18 +435,18 @@ export default class Axolotl {
       const dx = this.target.x - this.x;
       if (Math.abs(dx) > 10) {
         // Slow walking on land drains energy gently.
-        this.facing = Math.sign(dx);
-        this.vel.x = this.facing * MOVE.landWalkSpeed;
+        this.faceToward(dx, 10);
+        this.vel.x += (this.facing * MOVE.landWalkSpeed - this.vel.x) * ease(8, dt);
         this.scene.drainEnergy(ENERGY.landWalkPerSec * dt);
         if (this.scene.energy <= 0) {
           this.startFlop();
           return;
         }
       } else {
-        this.vel.x = 0;
+        this.vel.x *= Math.exp(-10 * dt);
       }
     } else {
-      this.vel.x = 0;
+      this.vel.x *= Math.exp(-10 * dt);
     }
     this.move(dt);
 
@@ -451,9 +476,11 @@ export default class Axolotl {
   }
 
   updateDash(dt, length) {
-    // Slow down toward the end of the dash.
+    // Ease off toward the end of the dash, down to about a third of the speed,
+    // so it glides back into swimming instead of braking all at once.
     const t = this.modeTime / length;
-    this.move(dt * (t < 0.6 ? 1 : 1 - (t - 0.6)));
+    if (t > 0.55) this.vel.scale(Math.exp(-Math.log(1 / 0.35) / (0.45 * length) * dt));
+    this.move(dt);
     this.trailTimer -= dt;
     if (this.trailTimer <= 0) {
       this.trailTimer = 0.04;
@@ -464,7 +491,6 @@ export default class Axolotl {
     this.stayUnderwater(dt);
     if (this.y > this.floorTop) { this.sprite.y = this.floorTop; this.vel.y = 0; }
     if (this.modeTime >= length) {
-      this.vel.scale(0.35);
       this.strong = false;
       this.setMode('water');
     }
@@ -479,7 +505,7 @@ export default class Axolotl {
     if (s.x > right) { s.x = right; if (this.vel.x > 0) this.vel.x = 0; }
     // Never below the sand (it can happen for a moment on a steep stone pile).
     if (this.mode !== 'air' && this.mode !== 'land' && s.y > this.floorTop + 2) {
-      s.y += (this.floorTop - s.y) * Math.min(1, 14 * dt);
+      s.y += (this.floorTop - s.y) * ease(14, dt);
     }
   }
 
@@ -496,24 +522,39 @@ export default class Axolotl {
     const settled = !this.guiding && this.idleTime > 0.4 && speed < 60 &&
       (this.mode === 'water' || this.mode === 'floor' || this.mode === 'land');
     if (settled !== this.front) {
+      // Turning between swimming and resting: the old pose narrows, then the
+      // new one widens, so the pictures never swap with a snap.
+      // If it was partway through a turn, carry on from there.
+      this.prevFront = this.turn < 0.5 ? this.prevFront : this.front;
       this.front = settled;
       if (settled) sfx.settle();
-      this.turn = 0; // replay the little turn
+      this.turn = 1 - this.turn;
     }
-    this.turn = Math.min(1, this.turn + dt * 6);
+    this.turn = Math.min(1, this.turn + dt / TURN_TIME);
+    const showFront = this.turn < 0.5 ? this.prevFront : this.front;
+    // 1 when fully showing a pose, down to 0.35 halfway through the turn.
+    const half = this.turn < 0.5 ? this.turn / 0.5 : (1 - this.turn) / 0.5;
+    const turnSquash = 1 - 0.65 * Math.sin(Math.min(1, half) * Math.PI / 2);
 
     if (this.faceKey) {
       s.setTexture(this.faceKey);
     } else {
-      s.setTexture(this.front ? restingKey(time, this.scene) : ART.axolotlSwim);
+      s.setTexture(showFront ? restingKey(time, this.scene) : ART.axolotlSwim);
     }
-    // Facing left: flip the picture.
-    s.setFlipX(this.facing < 0);
     // The resting picture is taller; line its feet up with the side view's.
-    const resting = this.front && !this.faceKey;
+    const resting = showFront && !this.faceKey;
     s.setOrigin(0.5, resting ? RESTING.originY : 0.5);
 
-    if (this.front) {
+    // Turning around left and right: the picture narrows through the middle
+    // and widens the other way, over about a fifth of a second.
+    s.setFlipX(false);
+    const toward = this.facing;
+    const step = dt / FLIP_TIME * 2;
+    if (Math.abs(toward - this.faceShown) <= step) this.faceShown = toward;
+    else this.faceShown += Math.sign(toward - this.faceShown) * step;
+    const facingScale = Math.sign(this.faceShown || toward) * Math.max(0.12, Math.abs(this.faceShown));
+
+    if (showFront) {
       // Breathing, gills waving.
       sy = 1 + Math.sin(time / 400) * 0.03;
     } else if (this.wiggleTime > 0) {
@@ -541,6 +582,14 @@ export default class Axolotl {
       sx = 1 + Math.sin(time / 120) * 0.03 * Math.min(1, speed / 150);
     }
 
+    // Ease the body's stretch toward this mode's shape, so going from a dash
+    // back to swimming (or any change of mode) doesn't pop.
+    const shapeK = ease(14, dt);
+    this.shapeX += (sx - this.shapeX) * shapeK;
+    this.shapeY += (sy - this.shapeY) * shapeK;
+    sx = this.shapeX;
+    sy = this.shapeY;
+
     // The big gulp: puff up while sucking in, squash to swallow, then settle.
     if (this.gulpTime > 0) {
       const p = 1 - this.gulpTime / GULP_TIME; // 0 to 1
@@ -553,12 +602,13 @@ export default class Axolotl {
     } else if (this.faceKey === ART.axolotlEat) {
       sx *= 1.06; sy *= 1.08; // mouth open, sucking
     }
-    this.popScale = this.popScale ? Phaser.Math.Linear(this.popScale, 1, Math.min(1, dt * 4)) : 1;
+    this.popScale = this.popScale ? Phaser.Math.Linear(this.popScale, 1, ease(4, dt)) : 1;
 
-    const turnSquash = 0.3 + 0.7 * this.turn;
     const scale = this.baseScale * this.popScale;
-    s.setScale(scale * sx * turnSquash, scale * sy);
-    s.rotation = this.front ? 0 : angle;
+    s.setScale(scale * sx * turnSquash * facingScale, scale * sy);
+    // Lean and wobble ease toward their new angle rather than jumping to it.
+    const wantAngle = showFront ? 0 : angle;
+    s.rotation += Phaser.Math.Angle.Wrap(wantAngle - s.rotation) * ease(16, dt);
 
     this.updateBulge(scale);
   }

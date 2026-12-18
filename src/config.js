@@ -53,6 +53,7 @@ export const ENERGY = {
 export const MOVE = {
   swimSpeed: 330,        // top swimming speed while guided
   swimLag: 4,            // how quickly it catches up (bigger = less lag)
+  aimSmoothing: 12,      // how quickly the aim point glides after the finger (bigger = snappier)
   sinkSpeed: 35,         // how fast it sinks when no one is guiding it
   floorWalkSpeed: 170,   // walking on the pond floor
   floorBuffer: 60,       // guide this far above the floor before it lifts off and swims
@@ -76,7 +77,7 @@ export const MOVE = {
 // Eating.
 export const EAT = {
   mouthRadius: 30,       // food this close to the mouth gets eaten
-  suctionRadius: 115,    // good food this close gets sucked toward the mouth
+  suctionRadius: 58,     // good food this close gets sucked toward the mouth
   suctionPull: 420,      // how hard suction pulls (pixels per second)
   goodRespawnMin: 9,     // seconds before an eaten good food comes back...
   goodRespawnMax: 15,
