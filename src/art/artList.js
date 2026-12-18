@@ -45,7 +45,7 @@ export const ART = {
   // The hydra also has four arm-sway pictures, "_Sway0", "_Sway1", "_Sway3" and
   // "_Sway4" (see drawBadFoods.js); its own name is the middle one.
   hydra: 'Food_Bad_Hydra_01',         // bad: green stalk on the sand, bumpy stinging arms sway
-  bottleCap: 'Food_Bad_BottleCap_01', // bad, rare: blue plastic cap, tumbles as it sinks
+  bottleCap: 'Food_Bad_BottleCap_01', // bad, rare: red plastic cap, tumbles as it sinks
   cricket: 'Food_Cricket_01',       // good: a bug on land (not used in level 1)
   shiny: 'Shiny_Marble_01',         // a shiny find on land
 

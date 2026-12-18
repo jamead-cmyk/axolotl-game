@@ -8,8 +8,8 @@
 //                ringed in black (its stinging cells).
 //                The bumpy arms read as prickly, like the spiny shrimp's spines.
 //                It never swims; its arms sway (five pictures, see HYDRA_SWAY).
-//   bottle cap - a bright blue plastic cap with ridges around its side, seen at
-//                a slant. It tumbles as it sinks.
+//   bottle cap - a bright red plastic cap with ridges around its side and a white
+//                shine, seen at a slant, outlined in near-black. It tumbles as it sinks.
 //
 // These functions only call Graphics drawing methods, so they don't need Phaser.
 
@@ -123,11 +123,14 @@ export function drawHydra(g, sway = 0) {
 // ---------- bottle cap ----------
 
 export function drawBottleCap(g) {
-  const SIDE = 0x2f7fe0;   // bright plastic blue
-  const RIDGE = 0x1b56a8;
-  const TOP = 0x74b4f7;
-  const RING = 0x4a92e6;
-  const EDGE = 0x10325f;
+  // Red, like a soda cap. The red cherry shrimp is a good food, so the cap is told
+  // apart by shape (a flat, round cylinder with a ridged edge), a near-black
+  // outline and a white plastic shine, not by color.
+  const SIDE = 0xe2342c;   // bright plastic red
+  const RIDGE = 0x8e1712;
+  const TOP = 0xf47a6c;
+  const RING = 0xc4241d;
+  const EDGE = 0x240807;   // near-black outline
   const cx = 18;
   const topY = 13;
   const bottomY = 26;

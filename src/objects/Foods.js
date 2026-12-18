@@ -13,7 +13,7 @@
 //                     darts away head-on just like the cherry shrimp
 //   hydra     (bad)   green stalk standing on the sand, bumpy stinging arms that
 //                     sway; it never swims (design doc, section 4)
-//   bottleCap (bad, rare) blue plastic cap that tumbles down from the top, lies on
+//   bottleCap (bad, rare) red plastic cap that tumbles down from the top, lies on
 //                     the sand a few seconds, then is gone for a long while
 //   cricket   (good)  a bug that hops about on land (not in level 1)
 //   shiny             a shiny marble on land (found once)
@@ -33,7 +33,7 @@ const TYPES = {
   shiny: { key: ART.shiny, good: true, scale: 0.8, land: true, once: true },
   // onSand: placed on the sand, its middle this many pixels above it (before scaling).
   hydra: { key: ART.hydra, good: false, scale: 1, onSand: HYDRA_H / 2 - 3 },
-  bottleCap: { key: ART.bottleCap, good: false, scale: 0.85 },
+  bottleCap: { key: ART.bottleCap, good: false, scale: 1.19 }, // 40% bigger than at first (0.85)
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
   spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
@@ -238,7 +238,7 @@ export default class Foods {
       }
       case 'bottleCap': {
         // Tumbles slowly as it drifts down, lies on the sand a few seconds, then is gone.
-        const rest = this.scene.floorAt(item.pos.x) - 9;
+        const rest = this.scene.floorAt(item.pos.x) - 14;
         if (item.pos.y < rest) {
           item.pos.y = Math.min(rest, item.pos.y + BAD.capSinkSpeed * dt);
           item.pos.x = item.home.x + Math.sin(t * 0.8) * 22;
