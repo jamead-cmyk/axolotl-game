@@ -79,6 +79,9 @@ export const ART = {
   buttonSkip: 'UI_Button_Skip',           // fast-forward: start with the default look
   buttonDone: 'UI_Button_Done',           // a check mark: keep this look
   buttonCustomize: 'UI_Button_Customize', // a paintbrush, on the title screen
+  buttonMusic: 'UI_Button_Music',         // a music note: music on or off
+  buttonSound: 'UI_Button_Sound',         // a speaker: sound effects on or off
+  buttonOff: 'UI_Button_Off',             // a slash laid over either one when it's off
   tabMorph: 'UI_Tab_Morph',
   tabGills: 'UI_Tab_Gills',
   tabPattern: 'UI_Tab_Pattern',

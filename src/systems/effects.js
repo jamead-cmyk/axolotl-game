@@ -92,7 +92,7 @@ export default class Effects {
 
   foodPop(x, y) {
     this.burst(ART.foodPop, x, y, { scale: 1.4, alpha: 0, duration: 300 }, 14).setScale(0.3);
-    sfx.pop();
+    sfx.respawn();
   }
 
   growBurst(x, y) {

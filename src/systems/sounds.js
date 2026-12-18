@@ -1,90 +1,556 @@
-// sounds.js: placeholder sound effects made with the browser's built-in
-// synthesizer (Web Audio), so no sound files are needed yet.
-// Later, real sounds can be loaded with this.load.audio(...) and played instead.
+// sounds.js: every sound effect in the game (design doc, section 11, "Action sounds").
+//
+// All sounds are made right here with the browser's built-in synthesizer
+// (Web Audio), so there are no sound files and nothing copyrighted.
+// Later, a recorded sound can replace any of these: load it with
+// this.load.audio(...) in BootScene and play it from the matching sfx entry.
+//
+// How the sound is wired:
+//   each sound -> sfx bus ----------------\
+//   music (music.js) -> music bus ---------+-> master -> gentle limiter -> speakers
+//   a little underwater echo (reverb) ----/
+// The sfx and music buses each have an on/off switch (the sound buttons on the
+// title and pause screens), saved in the browser.
+//
+// Loudness (design doc, "Volume and sound buttons"): sounds that happen often
+// (swimming, steps, food coming back) are barely there; rarer, important ones
+// (food, the turtle's warning, the finale) are a little louder. Every note is
+// picked from the music's key (C major pentatonic: C D E G A) so it blends in.
+
+import { SOUND_KEY } from '../config.js';
 
 let ctx = null;
+let offline = false;     // true only in tests that render sound to a file
+const bus = {};          // the audio wiring, built once
+let noiseBuffer = null;  // two seconds of hiss, shared by every noisy sound
+const lastPlayed = {};   // to keep a sound from stacking up when it fires a lot
 
-// Phaser unlocks audio after the first tap or click; we borrow its audio context.
+// ---------- settings (the sound buttons) ----------
+
+export const settings = loadSettings();
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(SOUND_KEY) || '{}');
+    return { music: saved.music !== false, sfx: saved.sfx !== false };
+  } catch (err) {
+    return { music: true, sfx: true };
+  }
+}
+
+function saveSettings() {
+  try {
+    window.localStorage.setItem(SOUND_KEY, JSON.stringify(settings));
+  } catch (err) {
+    // The browser won't save: the buttons still work until the page closes.
+  }
+}
+
+export function setMusicOn(on) {
+  settings.music = on;
+  saveSettings();
+  if (bus.musicSwitch) fadeTo(bus.musicSwitch.gain, on ? 1 : 0, 0.4);
+}
+
+export function setSfxOn(on) {
+  settings.sfx = on;
+  saveSettings();
+  if (bus.sfxSwitch) fadeTo(bus.sfxSwitch.gain, on ? 1 : 0, 0.1);
+}
+
+// ---------- starting up ----------
+
+// Phaser makes the audio context and unlocks it after the first tap or click
+// (browsers, phones especially, allow sound only after one). Every scene calls
+// this in create(); only the first call does anything.
 export function initSounds(scene) {
-  if (scene.sound && scene.sound.context) ctx = scene.sound.context;
+  if (ctx) return;
+  const c = scene.sound && scene.sound.context;
+  if (!c) return; // no Web Audio here (very old browser): the game stays silent
+  attachContext(c, false);
+  listenForFirstTap();
 }
 
-// One short beep that slides from one pitch to another.
-function tone(fromHz, toHz, seconds, type = 'sine', volume = 0.15) {
-  if (!ctx || ctx.state !== 'running') return;
+// Build the wiring on an audio context. Tests pass an offline context.
+export function attachContext(c, isOffline) {
+  ctx = c;
+  offline = Boolean(isOffline);
+  for (const name of Object.keys(lastPlayed)) delete lastPlayed[name];
+  hum.osc = null;
+
+  // Gentle limiter, so many sounds at once never get harsh or loud.
+  bus.limiter = ctx.createDynamicsCompressor();
+  bus.limiter.threshold.value = -14;
+  bus.limiter.knee.value = 12;
+  bus.limiter.ratio.value = 4;
+  bus.limiter.attack.value = 0.005;
+  bus.limiter.release.value = 0.25;
+  bus.limiter.connect(ctx.destination);
+
+  bus.master = gain(0.9, bus.limiter);
+
+  // A soft "underwater room" echo, made from a burst of fading hiss.
+  bus.reverb = ctx.createConvolver();
+  bus.reverb.buffer = makeReverb(2.2);
+  bus.reverbReturn = gain(0.55, bus.master);
+  bus.reverb.connect(bus.reverbReturn);
+
+  bus.sfxSwitch = gain(settings.sfx ? 1 : 0, bus.master);
+  bus.sfx = gain(0.7, bus.sfxSwitch);
+  bus.sfxEcho = gain(0.18, bus.reverb); // how much of each sound goes into the echo
+
+  bus.musicSwitch = gain(settings.music ? 1 : 0, bus.master);
+  bus.music = gain(1, bus.musicSwitch); // music.js connects here (and sets its own volume)
+
+  noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+}
+
+// A backup for Phaser's own unlock: wake the sound on any tap, click or key,
+// which also brings it back after an iPhone call or alarm interrupts it.
+let wokeAt = -1e9;
+function listenForFirstTap() {
+  const wake = () => {
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) {
+      wokeAt = performance.now();
+      ctx.resume().catch(() => {});
+    }
+  };
+  for (const type of ['pointerdown', 'touchend', 'keydown']) {
+    document.addEventListener(type, wake, { capture: true, passive: true });
+  }
+}
+
+export function audioContext() { return ctx; }
+export function musicOut() { return bus.music; }
+export function echoIn() { return bus.reverb; }
+
+// Can sounds play right now? Also yes during the tap that is waking the
+// sound up, so the very first button tap is heard once the sound starts.
+export function canPlay() {
+  if (!ctx) return false;
+  if (offline || ctx.state === 'running') return true;
+  return ctx.state === 'suspended' && performance.now() - wokeAt < 300;
+}
+
+// ---------- building blocks ----------
+
+function gain(value, to) {
+  const g = ctx.createGain();
+  g.gain.value = value;
+  if (to) g.connect(to);
+  return g;
+}
+
+function fadeTo(param, value, seconds) {
+  if (!ctx) return;
   const now = ctx.currentTime;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(param.value, now);
+  param.linearRampToValueAtTime(value, now + seconds);
+}
+
+function makeReverb(seconds) {
+  const length = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buffer.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      const fade = Math.pow(1 - i / length, 3);
+      d[i] = (Math.random() * 2 - 1) * fade * 0.5;
+    }
+  }
+  return buffer;
+}
+
+// Musical note number (60 = middle C) to pitch in Hz.
+export function hz(note) {
+  return 440 * Math.pow(2, (note - 69) / 12);
+}
+
+// The music's key, C major pentatonic, from C5 up. Good-food chimes climb it.
+const SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
+
+// Where a sound should go: the sfx bus, plus a little into the echo.
+function out(node, echo = 1) {
+  node.connect(bus.sfx);
+  if (echo > 0) {
+    const send = gain(echo, bus.sfxEcho);
+    node.connect(send);
+  }
+}
+
+// One tone that slides from one pitch to another, with a quick fade-in and a
+// smooth fade-out.
+//   opts: type ('sine', 'triangle', 'square', 'sawtooth'), attack, echo,
+//         filter (low-pass Hz, softens buzzy tones), vibrato {rate, depth}
+function tone(fromHz, toHz, at, seconds, volume, opts = {}) {
   const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(fromHz, now);
-  osc.frequency.exponentialRampToValueAtTime(toHz, now + seconds);
-  gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + seconds);
+  osc.type = opts.type || 'sine';
+  osc.frequency.setValueAtTime(fromHz, at);
+  if (toHz !== fromHz) osc.frequency.exponentialRampToValueAtTime(toHz, at + seconds);
+  if (opts.vibrato) {
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = opts.vibrato.rate;
+    const depth = gain(opts.vibrato.depth);
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(at);
+    lfo.stop(at + seconds + 0.05);
+  }
+  const env = envelope(at, seconds, volume, opts.attack || 0.008);
+  let head = osc;
+  if (opts.filter) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = opts.filter;
+    head.connect(f);
+    head = f;
+  }
+  head.connect(env);
+  out(env, opts.echo ?? 1);
+  osc.start(at);
+  osc.stop(at + seconds + 0.05);
+  return osc;
 }
 
-// A puff of noise, for splashes and whooshes.
-function noise(seconds, volume = 0.12, filterHz = 1200) {
-  if (!ctx || ctx.state !== 'running') return;
-  const now = ctx.currentTime;
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = filterHz;
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
-  src.connect(filter).connect(gain).connect(ctx.destination);
-  src.start(now);
+function envelope(at, seconds, volume, attack) {
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.linearRampToValueAtTime(volume, at + attack);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+  return env;
 }
 
-// A slurp: noise whose pitch rises, like water rushing into a mouth.
-function slurp(seconds, volume = 0.14) {
-  if (!ctx || ctx.state !== 'running') return;
-  const now = ctx.currentTime;
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+// A puff of filtered hiss, for splashes, whooshes and clacks.
+//   opts: kind ('lowpass', 'bandpass', 'highpass'), from/to (filter Hz, sliding),
+//         q, attack, echo
+function hiss(at, seconds, volume, opts = {}) {
   const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.Q.value = 4;
-  filter.frequency.setValueAtTime(350, now);
-  filter.frequency.exponentialRampToValueAtTime(2200, now + seconds);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + seconds * 0.6);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
-  src.connect(filter).connect(gain).connect(ctx.destination);
-  src.start(now);
+  src.buffer = noiseBuffer;
+  const f = ctx.createBiquadFilter();
+  f.type = opts.kind || 'lowpass';
+  f.Q.value = opts.q ?? 1;
+  const from = opts.from || 1200;
+  f.frequency.setValueAtTime(from, at);
+  if (opts.to && opts.to !== from) f.frequency.exponentialRampToValueAtTime(opts.to, at + seconds);
+  const env = envelope(at, seconds, volume, opts.attack || 0.005);
+  src.connect(f).connect(env);
+  out(env, opts.echo ?? 1);
+  src.start(at, Math.random() * 1.5);
+  src.stop(at + seconds + 0.05);
 }
+
+// A soft plucked note, like a kalimba or a glass marimba.
+function pluck(note, at, volume, ring = 0.9) {
+  const f = hz(note);
+  tone(f, f, at, ring, volume, { attack: 0.004, echo: 1.6 });
+  tone(f * 2, f * 2, at, ring * 0.45, volume * 0.25, { attack: 0.004, echo: 1.6 });
+  tone(f * 5.4, f * 5.4, at, 0.08, volume * 0.08, { attack: 0.001, echo: 0 }); // the "tink"
+}
+
+// A single bubble: a tiny tone that pops upward.
+function bubble(at, volume, low = 500, high = 1100) {
+  const f = low + Math.random() * (high - low);
+  tone(f, f * 1.9, at, 0.07, volume, { attack: 0.004, echo: 0.6 });
+}
+
+// Play a sound, unless sound is off or it just played (some fire very often).
+function play(name, gap, fn) {
+  if (!canPlay() || !settings.sfx) return;
+  const now = ctx.currentTime;
+  if (gap && lastPlayed[name] !== undefined && now - lastPlayed[name] < gap) return;
+  lastPlayed[name] = now;
+  fn(now + 0.005);
+}
+
+// ---------- the slingshot's stretchy hum (it lasts while you pull back) ----------
+
+const hum = { osc: null, lfo: null, depth: null, env: null, strong: false };
+
+function startHum() {
+  if (!canPlay() || !settings.sfx || hum.osc) return;
+  const now = ctx.currentTime;
+  hum.osc = ctx.createOscillator();
+  hum.osc.type = 'triangle';
+  hum.osc.frequency.value = 130;
+  hum.lfo = ctx.createOscillator();
+  hum.lfo.frequency.value = 5;
+  hum.depth = gain(6);
+  hum.lfo.connect(hum.depth).connect(hum.osc.frequency);
+  const soft = ctx.createBiquadFilter();
+  soft.type = 'lowpass';
+  soft.frequency.value = 900;
+  hum.env = gain(0);
+  hum.env.gain.setValueAtTime(0, now);
+  hum.env.gain.linearRampToValueAtTime(0.02, now + 0.08);
+  hum.osc.connect(soft).connect(hum.env);
+  out(hum.env, 0.6);
+  hum.osc.start(now);
+  hum.lfo.start(now);
+  hum.strong = false;
+}
+
+// power: 0..1, how far back it's pulled. strong: enough to break the sticks.
+function updateHum(power, strong) {
+  if (!hum.osc) return;
+  const now = ctx.currentTime;
+  hum.osc.frequency.setTargetAtTime(130 + 230 * power, now, 0.05);
+  hum.lfo.frequency.setTargetAtTime(5 + 7 * power, now, 0.05);
+  hum.env.gain.setTargetAtTime(0.02 + 0.03 * power, now, 0.05);
+  if (strong && !hum.strong) {
+    // A tiny chime the moment the aim turns gold.
+    pluck(81, now + 0.005, 0.05, 0.5);
+    pluck(88, now + 0.06, 0.04, 0.6);
+  }
+  hum.strong = strong;
+}
+
+function stopHum() {
+  if (!hum.osc) return;
+  const now = ctx.currentTime;
+  hum.env.gain.cancelScheduledValues(now);
+  hum.env.gain.setValueAtTime(hum.env.gain.value, now);
+  hum.env.gain.linearRampToValueAtTime(0, now + 0.06);
+  hum.osc.stop(now + 0.1);
+  hum.lfo.stop(now + 0.1);
+  hum.osc = null;
+}
+
+// ---------- good-food chimes climb the scale when eaten close together ----------
+
+let streak = 0;
+let lastYum = -10;
+
+// ---------- every sound in the game ----------
 
 export const sfx = {
-  // The big gulp: a slurp as the food is sucked in, then a deep "gulp".
-  gulp: () => {
-    slurp(0.2);
-    setTimeout(() => { tone(260, 70, 0.22, 'sine', 0.22); tone(700, 300, 0.05, 'sine', 0.06); }, 170);
-  },
-  sour: () => { tone(180, 120, 0.3, 'square', 0.06); },
-  spit: () => noise(0.12, 0.1, 2500),
-  dash: () => noise(0.18, 0.08, 900),
-  launch: () => { noise(0.3, 0.12, 700); tone(200, 500, 0.25, 'triangle', 0.08); },
-  splash: () => noise(0.35, 0.12, 1500),
-  bonk: () => tone(140, 90, 0.18, 'triangle', 0.15),
-  crash: () => { noise(0.6, 0.2, 600); tone(120, 50, 0.5, 'triangle', 0.15); },
-  pop: () => tone(900, 1300, 0.06, 'sine', 0.05),
-  grow: () => { tone(400, 800, 0.2); setTimeout(() => tone(600, 1200, 0.25), 150); },
-  ready: () => { tone(660, 660, 0.12); setTimeout(() => tone(880, 880, 0.18), 130); },
-  // A threat's warning: two low, bubbly "uh-oh" notes, before it comes close.
-  warn: () => { tone(300, 260, 0.18, 'triangle', 0.12); setTimeout(() => tone(240, 190, 0.25, 'triangle', 0.12), 200); },
-  // The axolotl's startle: a quick squeak.
-  startle: () => { tone(900, 1500, 0.08, 'sine', 0.1); noise(0.15, 0.06, 2000); },
-  win: () => [523, 659, 784, 1046].forEach((hz, i) => setTimeout(() => tone(hz, hz, 0.25, 'triangle', 0.12), i * 140)),
+  // ----- eating -----
+
+  // The big gulp (design doc, section 4): a slurp as the food is sucked in,
+  // then a deep "gulp".
+  gulp: () => play('gulp', 0.05, (t) => {
+    hiss(t, 0.2, 0.12, { kind: 'bandpass', q: 4, from: 350, to: 2200, attack: 0.12, echo: 0.5 });
+    tone(260, 70, t + 0.17, 0.22, 0.2);
+    tone(700, 300, t + 0.17, 0.05, 0.05);
+  }),
+
+  // Right after the gulp of a good food: a bright little chime. Several in a
+  // row climb a happy scale. kind: 'water' (worms), 'land' (bugs), 'shiny'.
+  yum: (kind = 'water') => play('yum', 0.05, (t) => {
+    const now = ctx.currentTime;
+    streak = now - lastYum < 3 ? Math.min(streak + 1, SCALE.length - 3) : 0;
+    lastYum = now;
+    const note = SCALE[streak];
+    const at = t + 0.3;
+    pluck(note, at, 0.1);
+    pluck(note + 12, at + 0.02, 0.03, 0.6);
+    if (kind === 'land') pluck(SCALE[streak + 2], at + 0.09, 0.07);
+    if (kind === 'shiny') {
+      [0, 1, 2].forEach((k) => pluck(SCALE[streak + k] + 12, at + 0.08 + k * 0.07, 0.05, 0.7));
+    }
+  }),
+
+  // A bad food, part 1: "ptoo!" as it's spat right back out.
+  spit: () => play('spit', 0.05, (t) => {
+    tone(420, 240, t, 0.05, 0.06, { type: 'triangle' });
+    hiss(t + 0.02, 0.12, 0.07, { kind: 'bandpass', q: 2, from: 2400, to: 1200 });
+  }),
+
+  // A bad food, part 2: a droopy "wah-wahh" that slides down, like
+  // "oops, that was a mistake". A muted, trombone-like sound.
+  sour: () => play('sour', 0.3, (t) => {
+    const at = t + 0.14;
+    const notes = [
+      { from: 233, to: 226, start: 0, len: 0.2 },    // wah
+      { from: 220, to: 212, start: 0.22, len: 0.2 }, // wah
+      { from: 208, to: 178, start: 0.44, len: 0.62, wobble: true }, // wahhh (sliding down)
+    ];
+    for (const n of notes) {
+      const s = at + n.start;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(n.from, s);
+      osc.frequency.exponentialRampToValueAtTime(n.to, s + n.len);
+      if (n.wobble) {
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 6;
+        const depth = gain(5);
+        lfo.connect(depth).connect(osc.frequency);
+        lfo.start(s);
+        lfo.stop(s + n.len + 0.05);
+      }
+      // The "wah": a muffle that opens and closes on each note, like a mute in a horn.
+      const wah = ctx.createBiquadFilter();
+      wah.type = 'lowpass';
+      wah.Q.value = 3;
+      wah.frequency.setValueAtTime(300, s);
+      wah.frequency.linearRampToValueAtTime(1100, s + n.len * 0.35);
+      wah.frequency.linearRampToValueAtTime(380, s + n.len);
+      const env = envelope(s, n.len, 0.1, 0.03);
+      osc.connect(wah).connect(env);
+      out(env, 0.7);
+      osc.start(s);
+      osc.stop(s + n.len + 0.05);
+    }
+  }),
+
+  // ----- moving -----
+
+  // A tiny bubble blip now and then while swimming.
+  swim: () => play('swim', 0.25, (t) => bubble(t, 0.035)),
+
+  // Let go: a soft two-bubble "blub" as it turns to face you.
+  settle: () => play('settle', 0.6, (t) => {
+    tone(520, 820, t, 0.09, 0.04, { echo: 0.8 });
+    tone(390, 640, t + 0.13, 0.11, 0.035, { echo: 0.8 });
+  }),
+
+  // A faint bubble now and then while it sinks.
+  sinkBubble: () => play('sinkBubble', 0.6, (t) => bubble(t, 0.02, 700, 1300)),
+
+  // One soft step. ground: 'sand' (the tank floor) or 'dock' (wet little pats).
+  step: (ground = 'sand') => play('step', 0.12, (t) => {
+    if (ground === 'dock') {
+      hiss(t, 0.07, 0.12, { kind: 'bandpass', q: 3, from: 900, to: 500, echo: 0.3 });
+    } else {
+      hiss(t, 0.06, 0.13, { kind: 'lowpass', from: 450, to: 250, echo: 0.2 });
+    }
+  }),
+
+  // Jumping out of the water: a small rising "whoop" (the splash plays too).
+  whoop: () => play('whoop', 0.2, (t) => tone(330, 700, t, 0.2, 0.04, { type: 'sine', attack: 0.03 })),
+
+  // A splash, in or out of the water: a soft whoosh of water and two bubbles.
+  splash: () => play('splash', 0.15, (t) => {
+    hiss(t, 0.32, 0.08, { kind: 'bandpass', q: 0.8, from: 1800, to: 500, attack: 0.01 });
+    bubble(t + 0.12, 0.03);
+    bubble(t + 0.2, 0.025);
+  }),
+
+  // Landing on the dock, or flopping back toward the water: a soft, wet "flop".
+  flop: () => play('flop', 0.15, (t) => {
+    tone(150, 80, t, 0.12, 0.08);
+    hiss(t, 0.1, 0.06, { kind: 'lowpass', from: 700, to: 300, echo: 0.4 });
+  }),
+
+  // Tap dash: a short swoosh.
+  dash: () => play('dash', 0.08, (t) => {
+    hiss(t, 0.22, 0.12, { kind: 'bandpass', q: 1.5, from: 600, to: 1800, attack: 0.03 });
+  }),
+
+  // The slingshot: a hum while pulling back (with a tiny chime when it turns
+  // gold), then a "fwoomp" on release.
+  chargeStart: () => startHum(),
+  chargeUpdate: (power, strong) => updateHum(power, strong),
+  chargeStop: () => stopHum(),
+  launch: () => play('launch', 0.1, (t) => {
+    tone(90, 200, t, 0.12, 0.12, { attack: 0.01 });
+    tone(200, 70, t + 0.12, 0.25, 0.08);
+    hiss(t, 0.35, 0.08, { kind: 'bandpass', q: 1.2, from: 400, to: 2500, attack: 0.02 });
+    tone(220, 330, t, 0.14, 0.03, { type: 'triangle' }); // the rubber-band "twang"
+  }),
+
+  // Not enough power at the sticks: a soft "boing".
+  bonk: () => play('bonk', 0.2, (t) => {
+    tone(260, 150, t, 0.3, 0.08, { vibrato: { rate: 14, depth: 25 } });
+  }),
+
+  // Breaking the sticks: woody clacks and a low thump.
+  crash: () => play('crash', 0.5, (t) => {
+    tone(110, 40, t, 0.45, 0.22, { echo: 1.2 });
+    for (let i = 0; i < 7; i++) {
+      const at = t + i * 0.045 + Math.random() * 0.03;
+      hiss(at, 0.05, 0.09 - i * 0.008, { kind: 'bandpass', q: 9, from: 900 + Math.random() * 1100, echo: 1 });
+    }
+  }),
+
+  // ----- growing and the finale -----
+
+  // Growing a step: a rising sparkle.
+  grow: () => play('grow', 0.3, (t) => {
+    [72, 76, 79, 84, 88].forEach((n, i) => pluck(n, t + i * 0.07, 0.07, 0.7));
+  }),
+
+  // Enough energy for the finale (and the dress-up check mark): a two-note chime.
+  ready: () => play('ready', 0.3, (t) => {
+    pluck(79, t, 0.09);
+    pluck(84, t + 0.14, 0.1, 1.2);
+  }),
+
+  // Finishing the level: a short, happy tune.
+  win: () => play('win', 1, (t) => {
+    const tune = [[72, 0], [76, 0.14], [79, 0.28], [81, 0.42], [79, 0.6], [84, 0.78]];
+    tune.forEach(([n, at], i) => pluck(n, t + at, i === tune.length - 1 ? 0.12 : 0.09, i === tune.length - 1 ? 1.6 : 0.8));
+    pluck(60, t + 0.78, 0.06, 1.6);
+    pluck(67, t + 0.78, 0.05, 1.6);
+  }),
+
+  // ----- turtles and scares -----
+
+  // A turtle's warning: two low, bubbly "uh-oh" notes, before it comes close.
+  warn: () => play('warn', 0.5, (t) => {
+    tone(300, 270, t, 0.2, 0.1, { type: 'triangle', filter: 900, vibrato: { rate: 18, depth: 8 } });
+    tone(240, 196, t + 0.22, 0.3, 0.1, { type: 'triangle', filter: 900, vibrato: { rate: 18, depth: 8 } });
+  }),
+
+  // While a turtle chases: one soft paddle stroke. closeness: 0 (far) to 1 (near).
+  paddle: (closeness) => play('paddle', 0.3, (t) => {
+    const v = 0.012 + 0.05 * Math.max(0, Math.min(1, closeness));
+    tone(95, 65, t, 0.2, v, { attack: 0.03, echo: 0.6 });
+    hiss(t, 0.15, v * 0.5, { kind: 'lowpass', from: 500, to: 250, attack: 0.03, echo: 0.3 });
+  }),
+
+  // The scare: a quick squeak, and a whoosh as it darts away.
+  startle: () => play('startle', 0.3, (t) => {
+    tone(900, 1500, t, 0.09, 0.07);
+    hiss(t + 0.04, 0.25, 0.06, { kind: 'bandpass', q: 1.5, from: 700, to: 2200, attack: 0.02 });
+  }),
+
+  // A scare with no energy left: a small, shaky squeak.
+  wiggle: () => play('wiggle', 0.3, (t) => {
+    tone(800, 950, t, 0.3, 0.04, { vibrato: { rate: 22, depth: 40 } });
+  }),
+
+  // Hiding in a pot: a hollow "thoonk" going in...
+  hideIn: () => play('hideIn', 0.4, (t) => {
+    tone(196, 165, t, 0.35, 0.07, { echo: 1.5 });
+    hiss(t, 0.3, 0.05, { kind: 'bandpass', q: 14, from: 330, to: 300, echo: 1.5 });
+  }),
+  // ...and a little pop coming out.
+  hideOut: () => play('hideOut', 0.4, (t) => tone(600, 1000, t, 0.07, 0.035)),
+
+  // A food coming back: a very faint pop.
+  respawn: () => play('respawn', 0.2, (t) => tone(900, 1300, t, 0.06, 0.018, { echo: 0.5 })),
+
+  // ----- buttons and the dress-up screen -----
+
+  // Any button: a soft, bubbly tap.
+  tap: () => play('tap', 0.05, (t) => tone(480, 820, t, 0.08, 0.06, { echo: 0.6 })),
+
+  // The play button: a bubble that rises.
+  start: () => play('start', 0.2, (t) => {
+    tone(420, 760, t, 0.09, 0.06);
+    tone(560, 1050, t + 0.1, 0.1, 0.06);
+  }),
+
+  // Picking an option on the dress-up screen: each one a slightly different bubble note.
+  pick: (i = 0) => play('pick', 0.04, (t) => {
+    const note = SCALE[Math.abs(i) % 6];
+    pluck(note, t, 0.06, 0.5);
+    bubble(t, 0.02);
+  }),
+
+  // "Surprise me": a little dice rattle and a sparkle.
+  dice: () => play('dice', 0.2, (t) => {
+    for (let i = 0; i < 5; i++) {
+      hiss(t + i * 0.05 + Math.random() * 0.02, 0.03, 0.05, { kind: 'bandpass', q: 6, from: 2500 + Math.random() * 1500, echo: 0.3 });
+    }
+    pluck(84, t + 0.3, 0.05, 0.6);
+    pluck(88, t + 0.36, 0.05, 0.6);
+    pluck(91, t + 0.42, 0.05, 0.8);
+  }),
+
+  // Older name for the soft tap (kept so nothing breaks).
+  pop: () => sfx.tap(),
 };

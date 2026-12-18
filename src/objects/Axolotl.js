@@ -46,6 +46,7 @@ export default class Axolotl {
     this.strong = false;          // is this launch strong enough to break the pot plug?
     this.wiggleTime = 0;          // a startled wiggle (scared with no energy left)
     this.gulpTime = 0;            // counts down during a big gulp
+    this.soundTimer = 0;          // counts down to the next swim blip, step or bubble
 
     // The lump that slides down its throat after a gulp.
     this.bulge = scene.add.image(x, y, ART.gulpBulge).setDepth(21).setVisible(false);
@@ -142,6 +143,7 @@ export default class Axolotl {
   startCharge() {
     this.setMode('charge');
     this.power = 0;
+    sfx.chargeStart();
   }
 
   // While charging: pull is the vector from the axolotl to the finger.
@@ -153,6 +155,8 @@ export default class Axolotl {
       this.aim.set(-pullX / length, -pullY / length);
       if (Math.abs(this.aim.x) > 0.1) this.facing = Math.sign(this.aim.x);
     }
+    // The same "strong" test that turns the aim gold.
+    sfx.chargeUpdate(this.power, this.scene.energy >= ENERGY.finaleNeeded && this.power >= 0.6);
   }
 
   // Let go of the slingshot.
@@ -189,6 +193,7 @@ export default class Axolotl {
       // No energy: just a startled wiggle, no further loss.
       this.wiggleTime = 0.7;
       this.vel.scale(0.3);
+      sfx.wiggle();
       if (this.mode === 'charge' || this.mode === 'launch' || this.mode === 'dash') this.setMode('water');
       return;
     }
@@ -237,11 +242,34 @@ export default class Axolotl {
 
     this.keepInBounds(dt);
     this.animate(dt, time);
+    this.movementSounds(dt);
+  }
+
+  // Quiet sounds that come with moving: a bubble blip now and then while
+  // swimming, soft steps on the floor or the dock, bubbles while sinking.
+  movementSounds(dt) {
+    this.soundTimer -= dt;
+    if (this.soundTimer > 0) return;
+    const speed = this.vel.length();
+    if (this.mode === 'water' && this.guiding && speed > 120) {
+      sfx.swim();
+      this.soundTimer = Phaser.Math.FloatBetween(0.5, 1.0);
+    } else if (this.mode === 'water' && !this.guiding && this.vel.y > 10) {
+      sfx.sinkBubble();
+      this.soundTimer = Phaser.Math.FloatBetween(1.2, 2.0);
+    } else if ((this.mode === 'floor' || this.mode === 'land') && Math.abs(this.vel.x) > 30) {
+      sfx.step(this.mode === 'land' ? 'dock' : 'sand');
+      this.soundTimer = this.mode === 'land' ? 0.36 : 0.28;
+    } else {
+      this.soundTimer = 0.1;
+    }
   }
 
   setMode(mode) {
+    if (this.mode === 'charge' && mode !== 'charge') sfx.chargeStop();
     this.mode = mode;
     this.modeTime = 0;
+    this.soundTimer = 0;
   }
 
   move(dt) {
@@ -328,6 +356,7 @@ export default class Axolotl {
     this.vel.x = Phaser.Math.Clamp(this.vel.x, -260, 260);
     this.setMode('air');
     this.scene.effects.splash(this.x, LEVEL.waterY);
+    sfx.whoop();
   }
 
   updateAir(dt) {
@@ -345,6 +374,7 @@ export default class Axolotl {
       this.sprite.y = this.landTop;
       this.vel.set(0, 0);
       this.setMode('land');
+      sfx.flop();
       return;
     }
     // Back in the water?
@@ -366,7 +396,10 @@ export default class Axolotl {
       y: this.landTop,
       duration: 380,
       ease: 'Sine.easeOut',
-      onComplete: () => this.setMode('land'),
+      onComplete: () => {
+        this.setMode('land');
+        sfx.flop();
+      },
     });
     this.scene.effects.splash(LEVEL.bankEndX + 20, LEVEL.waterY);
   }
@@ -404,6 +437,7 @@ export default class Axolotl {
     this.setMode('flop');
     this.vel.set(0, 0);
     this.facing = 1;
+    sfx.flop();
     this.scene.tweens.add({
       targets: this.sprite,
       x: LEVEL.bankEndX - 10,
@@ -463,6 +497,7 @@ export default class Axolotl {
       (this.mode === 'water' || this.mode === 'floor' || this.mode === 'land');
     if (settled !== this.front) {
       this.front = settled;
+      if (settled) sfx.settle();
       this.turn = 0; // replay the little turn
     }
     this.turn = Math.min(1, this.turn + dt * 6);

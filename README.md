@@ -90,8 +90,9 @@ src/
   scenes/               one file per screen: Boot (loading), Title, Customize (dress up), Play (level 1), Pause, Complete
   objects/              the axolotl, the foods and the turtle
   levels/level1.js      where things go in level 1
-  ui/                   the energy bar, the hand hints, screen-size helpers, the full-screen button
-  systems/              saving, sound effects, little visual effects
+  ui/                   the energy bar, the hand hints, screen-size helpers, the full-screen,
+                        music and sound buttons
+  systems/              saving, music and sound effects (made in code), little visual effects
   art/                  picture names and the stand-in drawings
 public/assets/          art, maps and sounds the game loads
   backgrounds/          level paintings
@@ -114,8 +115,9 @@ Naming and file types:
 
 ## Not built yet
 
-Free play, the food book, bonus stars, a save code, music,
-real animations and sounds, and levels made in Tiled. Sounds are simple beeps made by the browser for now.
+Free play, the food book, bonus stars, a save code, real animations, recorded
+sounds, and levels made in Tiled. The music and sound effects are made in code
+by the browser (Web Audio) for now; the design doc has the plan for each sound.
 
 ## How it gets published
 

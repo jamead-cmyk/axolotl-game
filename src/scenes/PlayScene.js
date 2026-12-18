@@ -29,6 +29,7 @@ import Hints from '../ui/Hints.js';
 import Effects from '../systems/effects.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
+import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
 
 // How far the pause button is from the right edge (the full-screen button is in the corner).
@@ -41,6 +42,13 @@ export default class PlayScene extends Phaser.Scene {
 
   create() {
     initSounds(this);
+    music.play('level');
+    // Leaving the level (restart, home, finish): stop the slingshot hum and
+    // take away the "hiding in a pot" muffle.
+    this.events.once('shutdown', () => {
+      sfx.chargeStop();
+      music.muffle('hide', false);
+    });
     this.save = loadSave();
     this.effects = new Effects(this);
 
@@ -167,6 +175,9 @@ export default class PlayScene extends Phaser.Scene {
     this.pauseButton.on('pointerdown', () => {
       this.press = null;
       this.axolotl.stopGuiding();
+      sfx.chargeStop();
+      sfx.tap();
+      music.muffle('pause', true);
       this.scene.launch('PauseScene');
       this.scene.pause();
     });
@@ -379,7 +390,9 @@ export default class PlayScene extends Phaser.Scene {
     this.setEnergy(this.energy + gain);
     ax.gulp();
     this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
+    // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
     sfx.gulp();
+    sfx.yum(item.type === 'shiny' ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
     if (item.type !== 'shiny') {
       this.goodEaten += 1;
@@ -595,7 +608,13 @@ export default class PlayScene extends Phaser.Scene {
     const sucking = this.foods.update(dt, time, ax);
 
     // Turtles: they warn, chase, and give a scare if they get almost touching.
+    const wasHidden = this.hidden;
     this.hidden = this.isHidden();
+    if (this.hidden !== wasHidden) {
+      if (this.hidden) sfx.hideIn();
+      else sfx.hideOut();
+      music.muffle('hide', this.hidden);
+    }
     ax.sprite.setAlpha(this.hidden ? 0.75 : 1); // a little dimmer inside a pot
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished);

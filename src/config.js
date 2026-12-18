@@ -103,3 +103,6 @@ export const GROWTH = {
 
 // Where progress is saved in the browser.
 export const SAVE_KEY = 'axolotlGame.save.v1';
+
+// Where the sound buttons' choices (music on or off, sounds on or off) are saved.
+export const SOUND_KEY = 'axolotlGame.sound.v1';

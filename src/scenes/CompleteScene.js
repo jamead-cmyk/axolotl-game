@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { keepCentered } from '../ui/layout.js';
+import { sfx } from '../systems/sounds.js';
 
 function clock(seconds) {
   const m = Math.floor(seconds / 60);
@@ -29,11 +30,13 @@ export default class CompleteScene extends Phaser.Scene {
 
     const again = this.add.image(90, 150, ART.buttonRestart).setScale(0.8).setInteractive({ useHandCursor: true });
     again.on('pointerdown', () => {
+      sfx.tap();
       this.scene.stop();
       this.scene.get('PlayScene').scene.restart();
     });
     const home = this.add.image(-90, 150, ART.buttonHome).setScale(0.8).setInteractive({ useHandCursor: true });
     home.on('pointerdown', () => {
+      sfx.tap();
       this.scene.stop('PlayScene');
       this.scene.start('TitleScene');
     });

@@ -6,6 +6,9 @@ import { ART } from '../art/artList.js';
 import { GROWTH } from '../config.js';
 import { onResize } from '../ui/layout.js';
 import { loadSave } from '../systems/save.js';
+import { initSounds, sfx } from '../systems/sounds.js';
+import { music } from '../systems/music.js';
+import { addSoundButtons } from '../ui/soundButtons.js';
 
 export default class TitleScene extends Phaser.Scene {
   constructor() {
@@ -13,6 +16,8 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    initSounds(this);
+    music.play('menu');
     const save = loadSave();
     const W = this.scale.width;
     const H = this.scale.height;
@@ -56,6 +61,7 @@ export default class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: play, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     // A new game opens the customizing screen first (it has a skip button).
     play.on('pointerdown', () => {
+      sfx.start();
       if (save.look) this.scene.start('PlayScene');
       else this.scene.start('CustomizeScene', { next: 'PlayScene', first: true });
     });
@@ -63,7 +69,13 @@ export default class TitleScene extends Phaser.Scene {
     // The paintbrush reopens the customizing screen to change the look.
     const brush = this.add.image(cx + 190, top + 610, ART.buttonCustomize).setScale(0.7)
       .setInteractive({ useHandCursor: true });
-    brush.on('pointerdown', () => this.scene.start('CustomizeScene', { next: 'TitleScene' }));
+    brush.on('pointerdown', () => {
+      sfx.tap();
+      this.scene.start('CustomizeScene', { next: 'TitleScene' });
+    });
+
+    // Music and sound on or off, bottom left.
+    addSoundButtons(this);
 
     // The screen changed size (a phone was turned): lay it out again.
     onResize(this, () => this.scene.restart());

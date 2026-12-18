@@ -100,6 +100,12 @@ export default class Turtle {
 
       case 'chase':
         this.swimTo(ax.x, ax.y, THREAT.chaseSpeed, dt);
+        // A soft paddling pulse that gets louder as it gets closer.
+        this.paddleTimer = (this.paddleTimer || 0) - dt;
+        if (this.paddleTimer <= 0) {
+          this.paddleTimer = 0.5;
+          sfx.paddle(Phaser.Math.Clamp(1 - dist / (THREAT.noticeRadius * 1.5), 0, 1));
+        }
         // Gives up if the axolotl hides, gets away, or after a while.
         if (!sees || dist > THREAT.noticeRadius * 1.5 || this.timer <= 0) {
           this.backOff(ax, 2.5);

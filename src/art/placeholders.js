@@ -415,6 +415,33 @@ export function makePlaceholders(scene) {
     b.fillCircle(50, 78, 13);
     b.fillTriangle(38, 84, 46, 98, 58, 86);
   }));
+  // ---------- Music and sound buttons (title and pause screens) ----------
+  make(ART.buttonMusic, 128, 128, (g) => drawButton(g, 0x2b8f8a, (b) => {
+    b.fillEllipse(48, 84, 26, 20);                    // a music note
+    b.fillEllipse(84, 76, 26, 20);
+    b.fillRect(57, 36, 7, 48);
+    b.fillRect(93, 28, 7, 48);
+    b.fillTriangle(57, 36, 100, 26, 100, 40);
+    b.fillTriangle(57, 36, 57, 48, 100, 40);
+  }));
+  make(ART.buttonSound, 128, 128, (g) => drawButton(g, 0x2b8f8a, (b) => {
+    b.fillRect(32, 50, 18, 24);                       // a speaker...
+    b.fillTriangle(48, 50, 70, 30, 70, 94);
+    b.fillTriangle(48, 74, 70, 94, 48, 50);
+    b.lineStyle(6, 0xffffff, 1);                      // ...and two sound waves
+    b.beginPath();
+    b.arc(72, 62, 14, -0.8, 0.8);
+    b.strokePath();
+    b.beginPath();
+    b.arc(72, 62, 26, -0.8, 0.8);
+    b.strokePath();
+  }));
+  make(ART.buttonOff, 128, 128, (g) => {
+    g.lineStyle(16, 0x2b8f8a, 1);                     // a slash, with an edge
+    g.lineBetween(28, 26, 100, 98);
+    g.lineStyle(9, 0xff6b6b, 1);
+    g.lineBetween(28, 26, 100, 98);
+  });
   const tab = (key, drawIcon) => make(key, 96, 96, (g) => {
     g.fillStyle(0xffffff, 0.9);
     g.fillCircle(48, 48, 44);

@@ -9,6 +9,8 @@
 //   - iPhones: Safari doesn't let web pages go full screen, so the button hides.
 //     Adding the game to the Home Screen opens it without the browser bars instead.
 
+import { sfx } from '../systems/sounds.js';
+
 const ENTER_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>';
 const EXIT_ICON =
@@ -75,6 +77,7 @@ export function setupFullscreen() {
   button.addEventListener('touchstart', stop, { passive: true });
   button.addEventListener('click', (e) => {
     e.stopPropagation();
+    sfx.tap();
     if (isFullscreen()) exit(); else enter();
   });
 

@@ -4,6 +4,9 @@
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { keepCentered } from '../ui/layout.js';
+import { sfx } from '../systems/sounds.js';
+import { music } from '../systems/music.js';
+import { addSoundButtons } from '../ui/soundButtons.js';
 
 export default class PauseScene extends Phaser.Scene {
   constructor() {
@@ -18,7 +21,11 @@ export default class PauseScene extends Phaser.Scene {
 
     const button = (x, key, action) => {
       const b = this.add.image(x, 0, key).setInteractive({ useHandCursor: true });
-      b.on('pointerdown', action);
+      b.on('pointerdown', () => {
+        sfx.tap();
+        music.muffle('pause', false); // the music comes back up as the pause screen closes
+        action();
+      });
       box.add(b);
       return b;
     };
@@ -37,5 +44,6 @@ export default class PauseScene extends Phaser.Scene {
     });
 
     keepCentered(this, box);
+    addSoundButtons(this);
   }
 }

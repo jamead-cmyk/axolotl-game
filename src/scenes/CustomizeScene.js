@@ -22,6 +22,7 @@ import {
 import { makeLookTexture, makeAxolotlTextures, VIEWS } from '../art/drawAxolotl.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
+import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
 
 const TABS = [
@@ -43,6 +44,7 @@ export default class CustomizeScene extends Phaser.Scene {
   // data.next: the scene to open afterwards. data.first: true for a new game.
   create(data = {}) {
     initSounds(this);
+    music.play('menu');
     this.next = data.next || 'PlayScene';
     this.first = Boolean(data.first);
     const saved = loadSave().look;
@@ -84,7 +86,7 @@ export default class CustomizeScene extends Phaser.Scene {
       icon.on('pointerdown', () => {
         if (this.tab === t.id) return;
         this.tab = t.id;
-        sfx.pop();
+        sfx.tap();
         this.showTab();
       });
       return { id: t.id, ring, icon };
@@ -95,7 +97,7 @@ export default class CustomizeScene extends Phaser.Scene {
     const surprise = this.add.image(px0 + 70, by, ART.buttonSurprise).setScale(0.85)
       .setInteractive({ useHandCursor: true });
     surprise.on('pointerdown', () => {
-      this.setLook(randomLook());
+      this.setLook(randomLook(), 'dice');
       this.tweens.add({ targets: surprise, angle: surprise.angle + 360, duration: 400, ease: 'Cubic.easeOut' });
     });
 
@@ -106,7 +108,10 @@ export default class CustomizeScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     leave.on('pointerdown', () => {
       if (this.first) this.finish(DEFAULT_LOOK);
-      else this.scene.start('TitleScene');
+      else {
+        sfx.tap();
+        this.scene.start('TitleScene');
+      }
     });
 
     const done = this.add.image(W - 110, by, ART.buttonDone).setScale(1.05)
@@ -130,9 +135,11 @@ export default class CustomizeScene extends Phaser.Scene {
 
   // ---------- the look ----------
 
-  setLook(look) {
+  // sound: the choice's place in its row (each plays a different note), or 'dice'.
+  setLook(look, sound = 0) {
     this.look = normalizeLook(look);
-    sfx.pop();
+    if (sound === 'dice') sfx.dice();
+    else sfx.pick(sound);
     this.drawPreview();
     this.showTab();
     // A happy little hop so the change is easy to see.
@@ -262,7 +269,8 @@ export default class CustomizeScene extends Phaser.Scene {
     const img = this.add.image(cx, cy, key).setScale(fit);
     if (zoom > 1) img.setCrop(size.width * 0.1, size.height * 0.1, size.width * 0.8, size.height * 0.8);
     const hit = this.add.zone(cx, cy, w, h).setInteractive({ useHandCursor: true });
-    hit.on('pointerdown', () => { if (!opt.selected) this.setLook(opt.look); });
+    const index = this.optionItems.length;
+    hit.on('pointerdown', () => { if (!opt.selected) this.setLook(opt.look, index); });
     this.optionItems.push({ key, objects: [g, img, hit] });
   }
 
@@ -291,7 +299,7 @@ export default class CustomizeScene extends Phaser.Scene {
         const dot = this.add.circle(x, cy, radius, color).setStrokeStyle(3, 0xffffff, 0.9)
           .setInteractive({ useHandCursor: true });
         dot.on('pointerdown', () => {
-          if (!chosen) this.setLook({ ...this.look, [row.part]: color, morph: null });
+          if (!chosen) this.setLook({ ...this.look, [row.part]: color, morph: null }, i);
         });
         objects.push(dot);
       });
