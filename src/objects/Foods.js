@@ -6,6 +6,11 @@
 //   earthworm (good)  long, chunky, pink-brown; sinks slowly and wriggles on the
 //                     sand (in the water) or creeps about (on the dock)
 //   shrimp    (good)  pale, curled, darts in short bursts (not in level 1)
+//   cherry shrimp (good) bright red, smooth, long feelers; walks on the sand or
+//                     hovers, and shoots backward if you come at it head-on
+//                     (sneak up from behind). See shrimpBrain.js.
+//   spiny shrimp  (bad)  LIGHT gray with a dark outline, dark stripes and spines;
+//                     darts away head-on just like the cherry shrimp
 //   slime     (bad)   lumpy yellow-green blob, wobbles in place, never swims
 //   seedPod   (bad)   dark spiky star, spins slowly as it sinks
 //   cricket   (good)  a bug that hops about on land (not in level 1)
@@ -13,7 +18,9 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, EAT } from '../config.js';
+import { LEVEL, EAT, ENERGY, SHRIMP } from '../config.js';
+import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
+import { sfx } from '../systems/sounds.js';
 
 const TYPES = {
   bloodworm: { key: ART.bloodworm, good: true, scale: 0.9 },
@@ -23,6 +30,9 @@ const TYPES = {
   shiny: { key: ART.shiny, good: true, scale: 0.8, land: true, once: true },
   slime: { key: ART.slime, good: false, scale: 1 },
   seedPod: { key: ART.seedPod, good: false, scale: 0.9 },
+  // dart: shoots backward when approached head-on (flick: its tail-flick picture)
+  cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
+  spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
 };
 
 export default class Foods {
@@ -50,6 +60,10 @@ export default class Foods {
       dartTimer: Math.random() * 2,
       dartVel: new Phaser.Math.Vector2(0, 0),
     };
+    if (info.dart) {
+      initShrimp(item, this.scene.floorAt(x));
+      sprite.setPosition(item.pos.x, item.pos.y);
+    }
     this.items.push(item);
     return item;
   }
@@ -74,6 +88,16 @@ export default class Foods {
     const suctionR = EAT.suctionRadius * sizeBoost;
     const mouthR = EAT.mouthRadius * sizeBoost;
     const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
+    // What the shrimp see: the mouth, and which way the axolotl is moving.
+    const shrimpEnv = {
+      mouth,
+      axVel: axolotl.vel,
+      reach: Math.sqrt(sizeBoost),
+      floorAt: (x) => this.scene.floorAt(x),
+      waterY: LEVEL.waterY,
+      minX: 40,
+      maxX: LEVEL.width - 40,
+    };
 
     for (const item of this.items) {
       if (!item.alive) {
@@ -82,13 +106,16 @@ export default class Foods {
         continue;
       }
 
-      this.moveItem(item, dt, time);
+      if (item.info.dart) this.moveShrimp(item, dt, time, shrimpEnv);
+      else this.moveItem(item, dt, time);
 
       // Suction: near misses on GOOD foods get pulled into the mouth.
       const fx = item.pos.x + item.pull.x;
       const fy = item.pos.y + item.pull.y;
       const dist = Phaser.Math.Distance.Between(mouth.x, mouth.y, fx, fy);
-      if (item.info.good && canEat && dist < suctionR) {
+      // (A shrimp mid-dart is too quick to be sucked in.)
+      const darting = item.info.dart && item.dartLeft > 0;
+      if (item.info.good && canEat && !darting && dist < suctionR) {
         const pullDir = new Phaser.Math.Vector2(mouth.x - fx, mouth.y - fy).normalize();
         item.pull.x += pullDir.x * EAT.suctionPull * dt;
         item.pull.y += pullDir.y * EAT.suctionPull * dt;
@@ -106,6 +133,35 @@ export default class Foods {
       }
     }
     return sucking;
+  }
+
+  // The two shrimp: shrimpBrain.js moves them; this draws them.
+  moveShrimp(item, dt, time, env) {
+    const t = time / 1000 + item.phase;
+    if (updateShrimp(item, dt, time / 1000, env)) {
+      item.pull.set(0, 0);
+      if (this.onScreen(item.pos.x, item.pos.y)) {
+        sfx.shrimpFlick();
+        this.scene.effects.shrimpFlick(item.pos.x, item.pos.y, item.dir);
+      }
+    }
+    const s = item.sprite;
+    const base = item.info.scale;
+    const flicking = item.dartLeft > SHRIMP.dartTime * 0.45;
+    const key = flicking ? item.info.flick : item.info.key;
+    if (s.texture.key !== key) s.setTexture(key);
+    // Turning around squeezes it thin for a moment instead of snapping.
+    const face = Math.sign(item.dirShown || item.dir) * Math.max(0.2, Math.abs(item.dirShown));
+    // Little steps (on the sand) or a gentle paddle (hovering).
+    const busy = item.dartLeft > 0 ? 0 : 1;
+    const wobble = item.walker ? Math.sin(t * 14) * 0.03 : Math.sin(t * 3) * 0.05;
+    s.rotation = item.tilt + wobble * busy;
+    s.setScale(base * face * (1 + Math.sin(t * 9) * 0.03 * busy), base);
+  }
+
+  onScreen(x, y) {
+    const view = this.scene.cameras.main.worldView;
+    return view.contains(x, y);
   }
 
   moveItem(item, dt, time) {
@@ -187,6 +243,7 @@ export default class Foods {
     item.pull.set(0, 0);
     item.pos.copy(item.home);
     if (item.type === 'seedPod') item.pos.y = LEVEL.waterY + 30;
+    if (item.info.dart) resetShrimp(item, this.scene.floorAt(item.home.x));
     item.sprite.setPosition(item.pos.x, item.pos.y).setVisible(true);
     this.scene.effects.foodPop(item.pos.x, item.pos.y);
   }

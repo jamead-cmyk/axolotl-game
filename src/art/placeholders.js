@@ -5,6 +5,7 @@
 
 import Phaser from 'phaser';
 import { ART } from './artList.js';
+import { drawCherryShrimp, drawSpinyShrimp, SHRIMP_W, SHRIMP_H } from './drawShrimp.js';
 
 // Colors used across the placeholders.
 const INK = 0x3a2430;
@@ -125,6 +126,11 @@ export function makePlaceholders(scene) {
     g.fillStyle(INK, 1);
     g.fillCircle(11, 23, 2);
   });
+  // The two shrimp: see drawShrimp.js.
+  make(ART.cherryShrimp, SHRIMP_W, SHRIMP_H, (g) => drawCherryShrimp(g, false));
+  make(ART.cherryShrimpFlick, SHRIMP_W, SHRIMP_H, (g) => drawCherryShrimp(g, true));
+  make(ART.spinyShrimp, SHRIMP_W, SHRIMP_H, (g) => drawSpinyShrimp(g, false));
+  make(ART.spinyShrimpFlick, SHRIMP_W, SHRIMP_H, (g) => drawSpinyShrimp(g, true));
   make(ART.cricket, 48, 48, (g) => {
     g.lineStyle(3, 0x4f3a1c, 1);
     g.lineBetween(14, 30, 6, 42);  // legs

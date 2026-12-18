@@ -321,7 +321,8 @@ export default class LearnToPlay {
     const ax = this.ax;
     const items = this.scene.foods.items;
     const near = (good) => items
-      .filter((it) => it.alive && it.info.good === good && it.type !== 'shiny' && it.sprite.y > LEVEL.waterY + 60)
+      // (Shrimp are left out: they dart away from a hand that comes at them head-on.)
+      .filter((it) => it.alive && it.info.good === good && !it.info.dart && it.type !== 'shiny' && it.sprite.y > LEVEL.waterY + 60)
       .map((it) => ({ it, d: Phaser.Math.Distance.Between(ax.x, ax.y, it.sprite.x, it.sprite.y) }))
       .filter((o) => o.d < 1000)
       .sort((a, b) => a.d - b.d)[0];

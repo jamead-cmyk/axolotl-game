@@ -34,6 +34,12 @@ export const ART = {
   // Foods
   bloodworm: 'Food_Bloodworm_01',   // good: red, wiggly, drifts
   shrimp: 'Food_Shrimp_01',         // good: pale, darts in short bursts (not used in level 1)
+  // The two shrimp (design doc, section 4). Each also has a "_Flick" picture
+  // (tail curled under) for the moment it shoots backward. Drawn facing right.
+  cherryShrimp: 'Food_CherryShrimp_01',     // good: bright red, smooth, long feelers
+  cherryShrimpFlick: 'Food_CherryShrimp_01_Flick',
+  spinyShrimp: 'Food_Bad_SpinyShrimp_01',   // bad: light gray, dark outline and stripes, spiny
+  spinyShrimpFlick: 'Food_Bad_SpinyShrimp_01_Flick',
   earthworm: 'Food_Earthworm_01',   // good: long, pink-brown, slowly wriggles
   slime: 'Food_Bad_Slime_01',       // bad: lumpy yellow-green blob, wobbles in place
   seedPod: 'Food_Bad_SeedPod_01',   // bad: dark spiky pod, spins as it sinks

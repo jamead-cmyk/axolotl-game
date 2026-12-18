@@ -351,6 +351,25 @@ export const sfx = {
     }
   }),
 
+  // A cherry shrimp: a crisp little crunch, between the gulp and the chime.
+  crunch: () => play('crunch', 0.1, (t) => {
+    hiss(t + 0.2, 0.035, 0.07, { kind: 'bandpass', q: 6, from: 3200, echo: 0.2 });
+    hiss(t + 0.25, 0.03, 0.055, { kind: 'bandpass', q: 6, from: 2600, echo: 0.2 });
+  }),
+
+  // A spiny shrimp: a prickly "tsk-tsk" before the "wah-wahh".
+  prickle: () => play('prickle', 0.2, (t) => {
+    [0, 0.07, 0.12].forEach((at, i) => {
+      hiss(t + at, 0.025, 0.06 - i * 0.01, { kind: 'highpass', q: 2, from: 5000, echo: 0.2 });
+    });
+  }),
+
+  // A shrimp darting away: a tiny, quiet "flick" and a whisk of water.
+  shrimpFlick: () => play('shrimpFlick', 0.15, (t) => {
+    hiss(t, 0.02, 0.04, { kind: 'bandpass', q: 5, from: 3500, echo: 0.1 });
+    hiss(t + 0.01, 0.12, 0.025, { kind: 'bandpass', q: 1.5, from: 1800, to: 700, attack: 0.01, echo: 0.4 });
+  }),
+
   // A bad food, part 1: "ptoo!" as it's spat right back out.
   spit: () => play('spit', 0.05, (t) => {
     tone(420, 240, t, 0.05, 0.06, { type: 'triangle' });

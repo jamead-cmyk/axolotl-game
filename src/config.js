@@ -39,6 +39,7 @@ export const ENERGY = {
   maxPerGrowth: 10,      // how much bigger the meter gets per growth step
   finaleNeeded: 70,      // the marker on the meter: energy needed to break the log jam
   goodFood: 4,           // gained from a good food
+  cherryShrimp: 6,       // gained from a red cherry shrimp (a little more: it's harder to catch)
   landBug: 10,           // gained from an earthworm (or bug) found on land
   shinyFind: 8,          // gained from a shiny find on land
   badFood: 8,            // lost when a bad food is eaten (never below 0)
@@ -82,6 +83,25 @@ export const EAT = {
   goodRespawnMin: 9,     // seconds before an eaten good food comes back...
   goodRespawnMax: 15,
   badRespawn: 8,         // seconds before a bad food comes back
+};
+
+// Shrimp (design doc, section 4, "Shrimp"): the red cherry shrimp (good) and the
+// spiny shrimp (bad). Coming at one head-on makes it flick its tail and shoot
+// backward; coming up from behind or from the side doesn't.
+export const SHRIMP = {
+  noticeRadius: 150,     // it sees the axolotl's mouth this close in front (well past the suck-in distance)
+  closeRadius: 85,       // this close in front, it darts even if the axolotl isn't moving
+  frontAngle: 70,        // "in front" means within this many degrees of straight ahead
+  minApproach: 25,       // the axolotl must be coming toward it at least this fast (pixels per second)
+  dartSpeed: 1000,       // the tail flick's starting speed
+  dartSlowdown: 4,       // how quickly the dart slows (bigger = shorter dart); about 210 pixels in all
+  dartTime: 0.45,        // seconds a dart lasts
+  restAfterDart: 0.1,    // seconds after a dart before it can dart again (short: a head-on chase in open water never catches one)
+  walkSpeed: 18,         // slow walk along the sand while it picks at it
+  paceRange: 130,        // walks at most this far from its spot before turning back
+  turnEvery: [3, 7],     // seconds between turning around on its own (never while the axolotl is close)
+  standHeight: 11,       // its middle sits this far above the sand
+  scale: 0.85,           // drawn size
 };
 
 // Threats: the baby snapping turtle.

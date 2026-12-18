@@ -90,6 +90,20 @@ export default class Effects {
     }).setScale(0.5);
   }
 
+  // A shrimp's tail flick: a few tiny bubbles left behind where its tail was.
+  shrimpFlick(x, y, dir) {
+    for (let i = 0; i < 3; i++) {
+      const bx = x - dir * (6 + i * 7);
+      const by = y + (i - 1) * 5;
+      this.burst(ART.bubble, bx, by, {
+        y: by - 18 - i * 6,
+        scale: 0.45,
+        alpha: 0,
+        duration: 450 + i * 80,
+      }, 14).setScale(0.25);
+    }
+  }
+
   foodPop(x, y) {
     this.burst(ART.foodPop, x, y, { scale: 1.4, alpha: 0, duration: 300 }, 14).setScale(0.3);
     sfx.respawn();

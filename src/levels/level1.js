@@ -134,6 +134,22 @@ export const LEVEL1 = {
     { type: 'seedPod', x: 3050, y: 340 },
     { type: 'seedPod', x: 3900, y: 330 },
 
+    // shrimp (design doc, section 4): from the second copy on, after the
+    // player has learned to swim and eat. A y deep in the sand means "walks on
+    // the sand" (it's placed on the sand); otherwise it hovers in the water.
+    // Cherry shrimp (good) dart away head-on: sneak up from behind.
+    { type: 'cherryShrimp', x: 1960, y: 2000 },
+    { type: 'cherryShrimp', x: 2420, y: 2000 },
+    { type: 'cherryShrimp', x: 2780, y: 640 },
+    { type: 'cherryShrimp', x: 3200, y: 2000 },
+    { type: 'cherryShrimp', x: 3760, y: 2000 },
+    { type: 'cherryShrimp', x: 4250, y: 560 },
+    { type: 'cherryShrimp', x: 4650, y: 2000 },
+    // Spiny shrimp (bad): light gray, striped and spiky. They dart too.
+    { type: 'spinyShrimp', x: 2620, y: 2000 },
+    { type: 'spinyShrimp', x: 3450, y: 720 },
+    { type: 'spinyShrimp', x: 3980, y: 2000 },
+
     // on the floating dock: earthworms and a shiny find, worth the trip
     { type: 'earthworm', x: 110, y: 244 },
     { type: 'earthworm', x: 230, y: 244 },

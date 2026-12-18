@@ -415,7 +415,7 @@ export default class PlayScene extends Phaser.Scene {
   onGoodFood(item) {
     const ax = this.axolotl;
     const mouth = ax.mouth();
-    let gain = ENERGY.goodFood;
+    let gain = item.info.energy ?? ENERGY.goodFood;
     if (item.info.land || item.sprite.y < LEVEL.waterY) gain = ENERGY.landBug;
     if (item.type === 'shiny') {
       gain = ENERGY.shinyFind;
@@ -435,6 +435,7 @@ export default class PlayScene extends Phaser.Scene {
     this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
     // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
     sfx.gulp();
+    if (item.info.dart) sfx.crunch();
     sfx.yum(item.type === 'shiny' ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
     if (item.type !== 'shiny' && !this.learnMode) {
@@ -458,6 +459,7 @@ export default class PlayScene extends Phaser.Scene {
       alpha: 0,
       duration: 700,
     });
+    if (item.info.dart) sfx.prickle();
     sfx.sour();
     sfx.spit();
   }
