@@ -37,7 +37,7 @@ No reading needed: a cartoon hand shows each move the first time.
 - **Dress up first:** the first time you press Play, you pick your axolotl's look: a color morph (leucistic, wild type, golden albino and more), gill shape and size, spots, tail and eyes, or tap the dice for a surprise. Done saves it; Skip uses the pink one. The paintbrush on the title screen opens it again.
 - **Full screen:** the button at the top right fills the screen, and the same corner gets you out again. iPhones don't let web pages do this, so the button hides there; add the game to the Home Screen instead.
 
-- **Guide:** press and hold (mouse or finger) and the axolotl swims after it. On a phone it follows a point just ahead of your finger. Let go and it rests, turns toward you with its body slanting back, and slowly sinks.
+- **Guide:** press and hold (mouse or finger) and the axolotl swims after it. On a phone it follows a point just ahead of your finger. Let go and it rests, turns to face you straight on with its body and tail going back behind its head (the tail tip wiggles), and slowly sinks.
 - **Eat:** swim near food and the axolotl gulps it in with a big slurp. Red bloodworms and pink-brown earthworms are good. Yellow-green slime blobs and spiky purple seed pods are bad and cost a little energy.
 - **Tap dash:** a quick tap dashes toward that spot.
 - **Bottom and jumping:** on the sand it walks. Guide it above the waterline to jump, as high as its energy allows.
