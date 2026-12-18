@@ -35,10 +35,10 @@ const TYPES = {
   cricket: { key: ART.cricket, good: true, scale: 0.9, land: true },
   shiny: { key: ART.shiny, good: true, scale: 0.8, land: true, once: true },
   // onSand: placed on the sand, its middle this many pixels above it (before scaling).
-  hydra: { key: ART.hydra, good: false, scale: 0.9, onSand: HYDRA_H / 2 - 2 },
+  hydra: { key: ART.hydra, good: false, scale: 1, onSand: HYDRA_H / 2 - 3 },
   bottleCap: { key: ART.bottleCap, good: false, scale: 0.85 },
   // accidental: only swallowed along with a good food (see update()).
-  pebbles: { key: ART.pebbles, good: false, scale: 0.9, onSand: 7, accidental: true },
+  pebbles: { key: ART.pebbles, good: false, scale: 1, onSand: 9, accidental: true },
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
   spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
