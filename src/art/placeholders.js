@@ -7,10 +7,6 @@ import Phaser from 'phaser';
 import { ART } from './artList.js';
 
 // Colors used across the placeholders.
-const PINK = 0xf6a6c1;
-const DARK_PINK = 0xe07aa0;
-const GILL = 0xe8638f;
-const BELLY = 0xfbd3e0;
 const INK = 0x3a2430;
 
 // Draw one texture with a Graphics object, unless real art already has that name.
@@ -20,142 +16,6 @@ function makeTexture(scene, key, width, height, draw) {
   draw(g, width, height);
   g.generateTexture(key, width, height);
   g.destroy();
-}
-
-// A feathery gill: a row of dots from (x, y) going out at an angle, with little side tufts.
-function drawGill(g, x, y, angle, length, color) {
-  g.fillStyle(color, 1);
-  const steps = 7;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const px = x + Math.cos(angle) * length * t;
-    const py = y + Math.sin(angle) * length * t;
-    g.fillCircle(px, py, 6 - t * 3);
-    // tufts on each side
-    const side = 7 - t * 3;
-    g.fillCircle(px + Math.cos(angle + 1.57) * side, py + Math.sin(angle + 1.57) * side, 2.5);
-    g.fillCircle(px + Math.cos(angle - 1.57) * side, py + Math.sin(angle - 1.57) * side, 2.5);
-  }
-}
-
-// The axolotl seen from the side, facing right, in a 256 x 128 frame.
-// mood is 'happy', 'eat', 'sour' or 'startle'.
-function drawAxolotlSide(g, mood) {
-  // Tail with a soft fin
-  g.fillStyle(DARK_PINK, 1);
-  g.fillPoints([
-    { x: 8, y: 66 }, { x: 40, y: 50 }, { x: 95, y: 52 },
-    { x: 95, y: 86 }, { x: 40, y: 82 },
-  ], true);
-  g.fillStyle(PINK, 1);
-  g.fillPoints([{ x: 20, y: 66 }, { x: 95, y: 58 }, { x: 95, y: 78 }], true);
-
-  // Back legs, then body, then front legs
-  g.fillStyle(DARK_PINK, 1);
-  g.fillEllipse(100, 96, 16, 24);
-  g.fillEllipse(150, 98, 16, 24);
-  g.fillStyle(PINK, 1);
-  g.fillEllipse(128, 70, 150, 54);
-  g.fillStyle(BELLY, 1);
-  g.fillEllipse(130, 82, 120, 22);
-  g.fillStyle(PINK, 1);
-  g.fillEllipse(112, 100, 16, 24);
-  g.fillEllipse(162, 100, 16, 24);
-
-  // Gills behind the head: three up, three down
-  drawGill(g, 172, 44, -2.2, 34, GILL);
-  drawGill(g, 176, 46, -1.75, 38, GILL);
-  drawGill(g, 181, 50, -1.3, 32, GILL);
-  drawGill(g, 174, 86, 2.2, 28, GILL);
-
-  // Head (a little puffier when gulping)
-  g.fillStyle(PINK, 1);
-  const puff = mood === 'eat' ? 8 : 0;
-  g.fillEllipse(192, 66, 92 + puff, 74 + puff);
-  g.fillStyle(0xff8fb0, 0.7);
-  g.fillCircle(205, 82, 8 + puff / 2); // cheek blush
-
-  // Eye
-  if (mood === 'startle') {
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(210, 52, 13);
-    g.fillStyle(INK, 1);
-    g.fillCircle(210, 52, 5);
-  } else if (mood === 'sour') {
-    g.lineStyle(4, INK, 1);
-    g.lineBetween(200, 50, 216, 58);
-    g.lineBetween(200, 62, 216, 56);
-  } else {
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(210, 54, 9);
-    g.fillStyle(INK, 1);
-    g.fillCircle(212, 55, 6);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(214, 52, 2);
-  }
-
-  // Mouth
-  if (mood === 'startle') {
-    g.fillStyle(0x7a2a45, 1);
-    g.fillCircle(226, 78, 6);
-  } else if (mood === 'eat') {
-    g.fillStyle(0x7a2a45, 1);
-    g.fillEllipse(230, 75, 20, 18);
-  } else if (mood === 'sour') {
-    g.lineStyle(3, INK, 1);
-    g.beginPath();
-    g.moveTo(216, 76);
-    g.lineTo(222, 72);
-    g.lineTo(228, 78);
-    g.lineTo(234, 72);
-    g.strokePath();
-    g.fillStyle(0x9ccc4a, 0.8); // a little green on the cheek
-    g.fillCircle(205, 84, 7);
-  } else {
-    g.lineStyle(3, INK, 1);
-    g.beginPath();
-    g.arc(222, 70, 10, 0.25, 1.5);
-    g.strokePath();
-  }
-}
-
-// The axolotl facing the player, in a 256 x 128 frame.
-function drawAxolotlFront(g) {
-  // Gills fan out on both sides of the head
-  drawGill(g, 90, 50, -2.6, 40, GILL);
-  drawGill(g, 92, 62, 3.1, 44, GILL);
-  drawGill(g, 90, 76, 2.6, 38, GILL);
-  drawGill(g, 166, 50, -0.55, 40, GILL);
-  drawGill(g, 164, 62, 0.05, 44, GILL);
-  drawGill(g, 166, 76, 0.55, 38, GILL);
-
-  // Little front feet and body peeking out below
-  g.fillStyle(PINK, 1);
-  g.fillEllipse(128, 104, 80, 34);
-  g.fillEllipse(104, 116, 18, 14);
-  g.fillEllipse(152, 116, 18, 14);
-
-  // Big round head
-  g.fillEllipse(128, 64, 116, 88);
-  g.fillStyle(0xff8fb0, 0.7);
-  g.fillCircle(94, 78, 9);
-  g.fillCircle(162, 78, 9);
-
-  // Eyes
-  for (const x of [104, 152]) {
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(x, 56, 10);
-    g.fillStyle(INK, 1);
-    g.fillCircle(x, 57, 7);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(x + 2, 54, 2.5);
-  }
-
-  // Wide smile
-  g.lineStyle(3, INK, 1);
-  g.beginPath();
-  g.arc(128, 70, 22, 0.35, Math.PI - 0.35);
-  g.strokePath();
 }
 
 // A five-point (or any number) star made of points.
@@ -214,11 +74,7 @@ export function makePlaceholders(scene) {
   const make = (key, w, h, draw) => makeTexture(scene, key, w, h, draw);
 
   // ---------- Axolotl ----------
-  make(ART.axolotlSwim, 256, 128, (g) => drawAxolotlSide(g, 'happy'));
-  make(ART.axolotlEat, 256, 128, (g) => drawAxolotlSide(g, 'eat'));
-  make(ART.axolotlSour, 256, 128, (g) => drawAxolotlSide(g, 'sour'));
-  make(ART.axolotlStartle, 256, 128, (g) => drawAxolotlSide(g, 'startle'));
-  make(ART.axolotlIdle, 256, 128, (g) => drawAxolotlFront(g));
+  // Drawn from the chosen look by drawAxolotl.js (BootScene and the customizing screen).
 
   // ---------- Good foods (warm colors, smooth round shapes, they move about) ----------
   make(ART.bloodworm, 48, 48, (g) => {
@@ -534,6 +390,76 @@ export function makePlaceholders(scene) {
     g.fillRoundedRect(32, 28, 12, 36, 4);
     g.fillRoundedRect(52, 28, 12, 36, 4);
   });
+  // ---------- Customizing screen ----------
+  make(ART.buttonSurprise, 128, 128, (g) => drawButton(g, 0x9b6bd6, (b) => {
+    b.fillRoundedRect(36, 34, 56, 56, 12);           // a die
+    b.fillStyle(0x9b6bd6, 1);
+    for (const [x, y] of [[50, 48], [78, 48], [64, 62], [50, 76], [78, 76]]) b.fillCircle(x, y, 5);
+  }));
+  make(ART.buttonSkip, 128, 128, (g) => drawButton(g, 0x3c8dc4, (b) => {
+    b.fillTriangle(34, 38, 34, 86, 64, 62);           // fast-forward
+    b.fillTriangle(64, 38, 64, 86, 94, 62);
+  }));
+  make(ART.buttonDone, 128, 128, (g) => drawButton(g, 0x3cb371, (b) => {
+    b.lineStyle(14, 0xffffff, 1);                     // a check mark
+    b.beginPath();
+    b.moveTo(38, 64);
+    b.lineTo(56, 82);
+    b.lineTo(92, 42);
+    b.strokePath();
+  }));
+  make(ART.buttonCustomize, 128, 128, (g) => drawButton(g, 0xe0538a, (b) => {
+    b.lineStyle(12, 0xffffff, 1);                     // a paintbrush handle...
+    b.lineBetween(84, 34, 56, 70);
+    b.fillStyle(0xffd23f, 1);                         // ...and a painted tip
+    b.fillCircle(50, 78, 13);
+    b.fillTriangle(38, 84, 46, 98, 58, 86);
+  }));
+  const tab = (key, drawIcon) => make(key, 96, 96, (g) => {
+    g.fillStyle(0xffffff, 0.9);
+    g.fillCircle(48, 48, 44);
+    drawIcon(g);
+  });
+  tab(ART.tabMorph, (g) => {                         // four morph color dots
+    [[0xf7d3de, 34, 34], [0xf2c14e, 62, 34], [0x6d6b3c, 34, 62], [0xb9a5cc, 62, 62]].forEach(([c, x, y]) => {
+      g.fillStyle(c, 1); g.fillCircle(x, y, 13);
+      g.lineStyle(2, INK, 0.5); g.strokeCircle(x, y, 13);
+    });
+  });
+  tab(ART.tabGills, (g) => {                          // three feathery gills
+    g.fillStyle(0xe8538f, 1);
+    for (const a of [-2.3, -1.57, -0.84]) {
+      for (let i = 0; i < 6; i++) g.fillCircle(48 + Math.cos(a) * i * 7, 74 + Math.sin(a) * i * 7, 6 - i * 0.6);
+    }
+  });
+  tab(ART.tabPattern, (g) => {                        // a freckled body
+    g.fillStyle(0xf6a6c1, 1); g.fillEllipse(48, 50, 70, 40);
+    g.fillStyle(0xb5607e, 1);
+    for (const [x, y] of [[30, 44], [42, 56], [54, 40], [62, 58], [70, 46], [38, 36]]) g.fillCircle(x, y, 3.5);
+  });
+  tab(ART.tabTail, (g) => {                           // a tail fin
+    g.fillStyle(0xe07aa0, 1);
+    g.fillPoints([{ x: 14, y: 48 }, { x: 40, y: 30 }, { x: 82, y: 38 }, { x: 82, y: 58 }, { x: 40, y: 66 }], true);
+    g.fillStyle(0xf6a6c1, 1);
+    g.fillPoints([{ x: 26, y: 48 }, { x: 82, y: 42 }, { x: 82, y: 54 }], true);
+  });
+  tab(ART.tabEyes, (g) => {                           // an eye
+    g.fillStyle(0xf6a6c1, 1); g.fillEllipse(48, 48, 64, 44);
+    g.fillStyle(INK, 1); g.fillCircle(48, 48, 15);
+    g.fillStyle(0xffffff, 1); g.fillCircle(53, 42, 5);
+  });
+  tab(ART.tabColors, (g) => {                         // a paint palette
+    g.fillStyle(0xe9c99a, 1); g.fillEllipse(48, 50, 72, 56);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(60, 64, 8);
+    [[0xe8538f, 30, 44], [0xf2c14e, 44, 32], [0x6d6b3c, 62, 32], [0xb9a5cc, 72, 48]].forEach(([c, x, y]) => {
+      g.fillStyle(c, 1); g.fillCircle(x, y, 8);
+    });
+  });
+  make(ART.selectRing, 64, 64, (g) => {
+    g.lineStyle(6, 0xffd23f, 1);
+    g.strokeCircle(32, 32, 28);
+  });
+
   make(ART.levelComplete, 600, 380, (g) => {
     g.fillStyle(0x0b2a3a, 0.85);
     g.fillRoundedRect(0, 0, 600, 380, 40);

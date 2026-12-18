@@ -4,6 +4,8 @@
 import Phaser from 'phaser';
 import { REAL_ART, ART } from '../art/artList.js';
 import { makePlaceholders } from '../art/placeholders.js';
+import { makeAxolotlTextures } from '../art/drawAxolotl.js';
+import { loadSave } from '../systems/save.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -31,6 +33,8 @@ export default class BootScene extends Phaser.Scene {
 
   create() {
     makePlaceholders(this);
+    // The axolotl is drawn in the look chosen on the customizing screen.
+    makeAxolotlTextures(this, loadSave().look);
     this.scene.start('TitleScene');
   }
 }

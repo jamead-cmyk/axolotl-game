@@ -24,6 +24,10 @@ export const ART = {
   axolotlEat: 'Axolotl_Eat_01',     // mouth open for the gulp
   axolotlSour: 'Axolotl_Sour_01',   // sour face after a bad food
   axolotlStartle: 'Axolotl_Startle_01', // wide-eyed, after a scare
+  // The resting pose: head nearest you, body and tail slanting back at about
+  // 45 degrees. Its frame is 256 x 200 (see RESTING in drawAxolotl.js).
+  // The axolotl pictures are drawn from the look chosen on the customizing screen.
+  gulpBulge: 'FX_GulpBulge_01',     // the lump that slides down after a big gulp
 
   // Foods
   bloodworm: 'Food_Bloodworm_01',   // good: red, wiggly, drifts
@@ -69,6 +73,19 @@ export const ART = {
   pause: 'UI_Pause',
   levelComplete: 'UI_LevelComplete',
   finishArrow: 'UI_FinishArrow',
+
+  // Customizing screen (design doc, section 7). Pictures only, no words.
+  buttonSurprise: 'UI_Button_Surprise',   // a die: random look
+  buttonSkip: 'UI_Button_Skip',           // fast-forward: start with the default look
+  buttonDone: 'UI_Button_Done',           // a check mark: keep this look
+  buttonCustomize: 'UI_Button_Customize', // a paintbrush, on the title screen
+  tabMorph: 'UI_Tab_Morph',
+  tabGills: 'UI_Tab_Gills',
+  tabPattern: 'UI_Tab_Pattern',
+  tabTail: 'UI_Tab_Tail',
+  tabEyes: 'UI_Tab_Eyes',
+  tabColors: 'UI_Tab_Colors',
+  selectRing: 'UI_SelectRing',            // the gold ring around the chosen option
 
   // Effects
   dashTrail: 'FX_DashTrail_01',

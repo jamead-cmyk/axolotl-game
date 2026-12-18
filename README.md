@@ -34,15 +34,18 @@ npm run preview  # opens that finished website to check it
 
 No reading needed: a cartoon hand shows each move the first time.
 
-- **Guide:** press and hold (mouse or finger) and the axolotl swims after it. On a phone it follows a point just ahead of your finger. Let go and it rests, turns to face you, and slowly sinks.
-- **Eat:** swim into food. Red bloodworms and pink-brown earthworms are good. Yellow-green slime blobs and spiky purple seed pods are bad and cost a little energy.
+- **Dress up first:** the first time you press Play, you pick your axolotl's look: a color morph (leucistic, wild type, golden albino and more), gill shape and size, spots, tail and eyes, or tap the dice for a surprise. Done saves it; Skip uses the pink one. The paintbrush on the title screen opens it again.
+- **Full screen:** the button at the top right fills the screen, and the same corner gets you out again. iPhones don't let web pages do this, so the button hides there; add the game to the Home Screen instead.
+
+- **Guide:** press and hold (mouse or finger) and the axolotl swims after it. On a phone it follows a point just ahead of your finger. Let go and it rests, turns toward you with its body slanting back, and slowly sinks.
+- **Eat:** swim near food and the axolotl gulps it in with a big slurp. Red bloodworms and pink-brown earthworms are good. Yellow-green slime blobs and spiky purple seed pods are bad and cost a little energy.
 - **Tap dash:** a quick tap dashes toward that spot.
 - **Bottom and jumping:** on the sand it walks. Guide it above the waterline to jump, as high as its energy allows.
 - **The dock (land):** at the far left, climb onto the floating dock for two earthworms and a shiny marble. Walking there slowly uses energy; at zero it flops back into the water.
 - **Turtles:** two baby snapping turtles paddle about. When one notices you it shakes, makes yellow ripple rings and an "uh-oh" sound, then swims over slowly. Swim away, or hide inside a flower pot. If it gets almost touching, the axolotl startles and dashes off on its own, losing a little energy, and the turtle backs off for a few seconds.
 - **Finale:** fill the energy bar past the flag (it turns gold). Then press on the axolotl, pull back and let go like a slingshot to smash the sticks plugging the big pot at the far right, and swim into the glow.
 
-Progress (growth, shiny finds, best time) saves in the browser by itself.
+Progress (growth, shiny finds, best time, your axolotl's look) saves in the browser by itself.
 
 ## Changing the numbers
 
@@ -69,7 +72,7 @@ which are written in the painting's own pixels.
 
 ## Swapping in real art
 
-Right now the game draws simple stand-in shapes for every picture (see `src/art/placeholders.js`).
+Right now the game draws simple stand-in shapes for every picture (see `src/art/placeholders.js`; the axolotl itself is drawn in `src/art/drawAxolotl.js` from the chosen look).
 Each picture has a name from the art asset sheet, listed in `src/art/artList.js`. When a real drawing is ready:
 
 1. Save it as `public/assets/sprites/<name>.png`, for example `public/assets/sprites/Food_Bloodworm_01.png`.
@@ -84,10 +87,10 @@ index.html              the web page that holds the game (and the "turn your pho
 src/
   main.js               game settings and the list of scenes
   config.js             all the numbers to tweak
-  scenes/               one file per screen: Boot (loading), Title, Play (level 1), Pause, Complete
+  scenes/               one file per screen: Boot (loading), Title, Customize (dress up), Play (level 1), Pause, Complete
   objects/              the axolotl, the foods and the turtle
   levels/level1.js      where things go in level 1
-  ui/                   the energy bar, the hand hints, screen-size helpers
+  ui/                   the energy bar, the hand hints, screen-size helpers, the full-screen button
   systems/              saving, sound effects, little visual effects
   art/                  picture names and the stand-in drawings
 public/assets/          art, maps and sounds the game loads
@@ -111,7 +114,7 @@ Naming and file types:
 
 ## Not built yet
 
-Free play, customizing your axolotl, the food book, bonus stars, a save code, music,
+Free play, the food book, bonus stars, a save code, music,
 real animations and sounds, and levels made in Tiled. Sounds are simple beeps made by the browser for now.
 
 ## How it gets published

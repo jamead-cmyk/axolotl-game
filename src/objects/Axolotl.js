@@ -17,6 +17,10 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, MOVE, ENERGY, GROWTH, THREAT } from '../config.js';
 import { sfx } from '../systems/sounds.js';
+import { RESTING } from '../art/drawAxolotl.js';
+
+// The big gulp (design doc, section 4): how long it lasts, in seconds.
+const GULP_TIME = 0.6;
 
 export default class Axolotl {
   constructor(scene, x, y, growthStep) {
@@ -41,6 +45,10 @@ export default class Axolotl {
     this.power = 0;               // slingshot power, 0..1
     this.strong = false;          // is this launch strong enough to break the pot plug?
     this.wiggleTime = 0;          // a startled wiggle (scared with no energy left)
+    this.gulpTime = 0;            // counts down during a big gulp
+
+    // The lump that slides down its throat after a gulp.
+    this.bulge = scene.add.image(x, y, ART.gulpBulge).setDepth(21).setVisible(false);
 
     this.setGrowth(growthStep, false);
   }
@@ -83,7 +91,10 @@ export default class Axolotl {
   mouth() {
     const s = this.baseScale;
     if (this.front && !this.faceKey) {
-      return new Phaser.Math.Vector2(this.x, this.y + 16 * s);
+      // Resting pose: the head is nearest you, a little toward the way it last swam.
+      const dx = (RESTING.head.x - RESTING.width / 2) * this.facing;
+      const dy = RESTING.head.y + 16 - RESTING.originY * RESTING.height;
+      return new Phaser.Math.Vector2(this.x + dx * s, this.y + dy * s);
     }
     const lx = 104 * s * this.facing;
     const ly = 10 * s;
@@ -188,6 +199,13 @@ export default class Axolotl {
     sfx.dash();
   }
 
+  // A big gulp: the head puffs out as it sucks the food in, squashes as it
+  // swallows, then a lump slides down its throat.
+  gulp() {
+    this.gulpTime = GULP_TIME;
+    this.showFace(ART.axolotlEat, 0.32);
+  }
+
   showFace(key, seconds) {
     this.faceKey = key;
     this.faceTime = seconds;
@@ -199,6 +217,7 @@ export default class Axolotl {
     this.modeTime += dt;
     this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
     this.wiggleTime = Math.max(0, this.wiggleTime - dt);
+    this.gulpTime = Math.max(0, this.gulpTime - dt);
     if (this.faceTime > 0) {
       this.faceTime -= dt;
       if (this.faceTime <= 0) this.faceKey = null;
@@ -453,8 +472,12 @@ export default class Axolotl {
     } else {
       s.setTexture(this.front ? ART.axolotlIdle : ART.axolotlSwim);
     }
-    s.setFlipX(!this.front && this.facing < 0);
-    if (this.faceKey) s.setFlipX(this.facing < 0);
+    // Facing left: flip the picture. The resting pose flips too, so the tail
+    // slants back the way it came from.
+    s.setFlipX(this.facing < 0);
+    // The resting picture is taller; line its feet up with the side view's.
+    const resting = this.front && !this.faceKey;
+    s.setOrigin(0.5, resting ? RESTING.originY : 0.5);
 
     if (this.front) {
       // Breathing, gills waving.
@@ -484,13 +507,43 @@ export default class Axolotl {
       sx = 1 + Math.sin(time / 120) * 0.03 * Math.min(1, speed / 150);
     }
 
-    // The quick squash when it gulps, and the puff when it grows.
-    if (this.faceKey === ART.axolotlEat) { sx *= 1.08; sy *= 0.94; }
+    // The big gulp: puff up while sucking in, squash to swallow, then settle.
+    if (this.gulpTime > 0) {
+      const p = 1 - this.gulpTime / GULP_TIME; // 0 to 1
+      let puff;
+      if (p < 0.25) puff = Math.sin((p / 0.25) * Math.PI / 2) * 0.2;                 // inhale: puff up
+      else if (p < 0.45) puff = 0.2 - ((p - 0.25) / 0.2) * 0.3;                      // swallow: squash
+      else puff = -0.1 * (1 - (p - 0.45) / 0.55) * Math.cos((p - 0.45) * 25);       // settle with a wobble
+      sx *= 1 + puff * 0.8;
+      sy *= 1 + puff;
+    } else if (this.faceKey === ART.axolotlEat) {
+      sx *= 1.06; sy *= 1.08; // mouth open, sucking
+    }
     this.popScale = this.popScale ? Phaser.Math.Linear(this.popScale, 1, Math.min(1, dt * 4)) : 1;
 
     const turnSquash = 0.3 + 0.7 * this.turn;
     const scale = this.baseScale * this.popScale;
     s.setScale(scale * sx * turnSquash, scale * sy);
     s.rotation = this.front ? 0 : angle;
+
+    this.updateBulge(scale);
+  }
+
+  // The lump slides from the head down the body during the second half of a gulp.
+  updateBulge(scale) {
+    const p = 1 - this.gulpTime / GULP_TIME;
+    const showing = this.gulpTime > 0 && p > 0.35 && !(this.front && !this.faceKey);
+    this.bulge.setVisible(showing);
+    if (!showing) return;
+    const t = (p - 0.35) / 0.65;                       // 0 at the throat, 1 down in the tummy
+    const lx = (40 - t * 55) * this.facing * scale;    // along the body, in the picture's pixels
+    const ly = 6 * scale;
+    const r = this.sprite.rotation;
+    this.bulge.setPosition(
+      this.x + lx * Math.cos(r) - ly * Math.sin(r),
+      this.y + lx * Math.sin(r) + ly * Math.cos(r)
+    );
+    this.bulge.setScale(scale * (0.9 - t * 0.4));
+    this.bulge.setAlpha(t < 0.8 ? 0.9 : 0.9 * (1 - (t - 0.8) / 0.2));
   }
 }

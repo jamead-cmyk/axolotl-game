@@ -31,6 +31,9 @@ import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { onResize } from '../ui/layout.js';
 
+// How far the pause button is from the right edge (the full-screen button is in the corner).
+const PAUSE_FROM_RIGHT = 130;
+
 export default class PlayScene extends Phaser.Scene {
   constructor() {
     super('PlayScene');
@@ -158,7 +161,8 @@ export default class PlayScene extends Phaser.Scene {
     this.updateShinyCount();
 
     // Pause button, top right.
-    this.pauseButton = this.add.image(this.scale.width - 60, 56, ART.pause)
+    // The pause button sits left of the full-screen button, which has the top-right corner.
+    this.pauseButton = this.add.image(this.scale.width - PAUSE_FROM_RIGHT, 56, ART.pause)
       .setScrollFactor(0).setDepth(100).setInteractive({ useHandCursor: true });
     this.pauseButton.on('pointerdown', () => {
       this.press = null;
@@ -173,7 +177,7 @@ export default class PlayScene extends Phaser.Scene {
     this.arrowNudge = 0;
 
     // The screen changed size (a phone was turned, a window resized): move the corner pieces.
-    onResize(this, (w) => this.pauseButton.setX(w - 60));
+    onResize(this, (w) => this.pauseButton.setX(w - PAUSE_FROM_RIGHT));
 
     // Slingshot aim: a glow behind the axolotl and a dotted line.
     this.chargeGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setVisible(false);
@@ -368,10 +372,13 @@ export default class PlayScene extends Phaser.Scene {
       this.updateShinyCount();
       writeSave(this.save);
     }
+    // The big gulp: the food is sucked into the wide-open mouth.
+    const s = item.sprite;
+    this.effects.suckIn(item.info.key, s.x, s.y, s.scaleX, mouth.x, mouth.y, ax.facing);
     this.foods.eat(item, this.foods.goodRespawnTime());
     this.setEnergy(this.energy + gain);
-    ax.showFace(ART.axolotlEat, 0.22);
-    this.effects.sparkle(mouth.x, mouth.y);
+    ax.gulp();
+    this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
     sfx.gulp();
 
     if (item.type !== 'shiny') {
@@ -597,6 +604,9 @@ export default class PlayScene extends Phaser.Scene {
 
     this.checkObstacle();
     this.checkFinish();
+
+    // Sucking: the mouth opens wide while good food is being pulled in.
+    if (sucking && (!ax.faceKey || ax.faceKey === ART.axolotlEat)) ax.showFace(ART.axolotlEat, 0.15);
 
     // Suction swirl at the mouth.
     const mouth = ax.mouth();

@@ -44,8 +44,34 @@ function noise(seconds, volume = 0.12, filterHz = 1200) {
   src.start(now);
 }
 
+// A slurp: noise whose pitch rises, like water rushing into a mouth.
+function slurp(seconds, volume = 0.14) {
+  if (!ctx || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 4;
+  filter.frequency.setValueAtTime(350, now);
+  filter.frequency.exponentialRampToValueAtTime(2200, now + seconds);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + seconds * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
+  src.connect(filter).connect(gain).connect(ctx.destination);
+  src.start(now);
+}
+
 export const sfx = {
-  gulp: () => tone(520, 180, 0.14),
+  // The big gulp: a slurp as the food is sucked in, then a deep "gulp".
+  gulp: () => {
+    slurp(0.2);
+    setTimeout(() => { tone(260, 70, 0.22, 'sine', 0.22); tone(700, 300, 0.05, 'sine', 0.06); }, 170);
+  },
   sour: () => { tone(180, 120, 0.3, 'square', 0.06); },
   spit: () => noise(0.12, 0.1, 2500),
   dash: () => noise(0.18, 0.08, 900),

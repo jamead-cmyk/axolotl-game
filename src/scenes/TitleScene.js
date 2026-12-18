@@ -1,4 +1,5 @@
-// TitleScene.js: the title screen. One big play button, no reading needed.
+// TitleScene.js: the title screen. One big play button and a paintbrush
+// for the customizing screen, no reading needed.
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
@@ -53,7 +54,16 @@ export default class TitleScene extends Phaser.Scene {
     // Big play button
     const play = this.add.image(cx, top + 600, ART.buttonPlay).setInteractive({ useHandCursor: true });
     this.tweens.add({ targets: play, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    play.on('pointerdown', () => this.scene.start('PlayScene'));
+    // A new game opens the customizing screen first (it has a skip button).
+    play.on('pointerdown', () => {
+      if (save.look) this.scene.start('PlayScene');
+      else this.scene.start('CustomizeScene', { next: 'PlayScene', first: true });
+    });
+
+    // The paintbrush reopens the customizing screen to change the look.
+    const brush = this.add.image(cx + 190, top + 610, ART.buttonCustomize).setScale(0.7)
+      .setInteractive({ useHandCursor: true });
+    brush.on('pointerdown', () => this.scene.start('CustomizeScene', { next: 'TitleScene' }));
 
     // The screen changed size (a phone was turned): lay it out again.
     onResize(this, () => this.scene.restart());

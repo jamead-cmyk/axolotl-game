@@ -9,6 +9,7 @@ const EMPTY = {
   levelsDone: [],      // finished level numbers, e.g. [1]
   bestTimes: {},       // best finish time per level, in seconds
   shinyFinds: 0,       // shiny things found on land, all time
+  look: null,          // the axolotl's look from the customizing screen (null = not chosen yet)
 };
 
 export function loadSave() {

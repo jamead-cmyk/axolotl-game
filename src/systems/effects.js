@@ -49,6 +49,38 @@ export default class Effects {
     }
   }
 
+  // The big gulp: the food shrinks and swirls into the mouth, and a ring of
+  // little bubbles rushes in after it.
+  suckIn(key, x, y, scale, mouthX, mouthY, facing) {
+    const food = this.scene.add.image(x, y, key).setDepth(22).setScale(scale);
+    this.scene.tweens.add({
+      targets: food,
+      x: mouthX,
+      y: mouthY,
+      scale: scale * 0.15,
+      angle: 540 * facing,
+      duration: 200,
+      ease: 'Cubic.easeIn',
+      onComplete: () => food.destroy(),
+    });
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      const r = 70 + Math.random() * 30;
+      const b = this.scene.add.image(mouthX + Math.cos(angle) * r, mouthY + Math.sin(angle) * r, ART.bubble)
+        .setDepth(22).setScale(0.5).setAlpha(0.85);
+      this.scene.tweens.add({
+        targets: b,
+        x: mouthX,
+        y: mouthY,
+        scale: 0.1,
+        alpha: 0.2,
+        duration: 240 + Math.random() * 60,
+        ease: 'Quad.easeIn',
+        onComplete: () => b.destroy(),
+      });
+    }
+  }
+
   spitPuff(x, y, facing) {
     this.burst(ART.spitPuff, x + facing * 20, y, {
       x: x + facing * 60,

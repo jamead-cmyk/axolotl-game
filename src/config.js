@@ -76,8 +76,8 @@ export const MOVE = {
 // Eating.
 export const EAT = {
   mouthRadius: 30,       // food this close to the mouth gets eaten
-  suctionRadius: 85,     // good food this close gets pulled toward the mouth
-  suctionPull: 260,      // how hard suction pulls (pixels per second)
+  suctionRadius: 115,    // good food this close gets sucked toward the mouth
+  suctionPull: 420,      // how hard suction pulls (pixels per second)
   goodRespawnMin: 9,     // seconds before an eaten good food comes back...
   goodRespawnMax: 15,
   badRespawn: 8,         // seconds before a bad food comes back

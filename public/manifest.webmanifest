@@ -1,0 +1,10 @@
+{
+  "name": "Axolotl Game",
+  "short_name": "Axolotl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b2a3a",
+  "theme_color": "#0b2a3a"
+}

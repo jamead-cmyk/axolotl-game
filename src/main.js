@@ -8,6 +8,8 @@ import TitleScene from './scenes/TitleScene.js';
 import PlayScene from './scenes/PlayScene.js';
 import PauseScene from './scenes/PauseScene.js';
 import CompleteScene from './scenes/CompleteScene.js';
+import CustomizeScene from './scenes/CustomizeScene.js';
+import { setupFullscreen } from './ui/fullscreen.js';
 
 const config = {
   type: Phaser.AUTO,          // use WebGL if the device has it, otherwise Canvas
@@ -27,7 +29,13 @@ const config = {
     activePointers: 2,        // a second finger won't confuse the first
   },
   // The first scene in the list starts first.
-  scene: [BootScene, TitleScene, PlayScene, PauseScene, CompleteScene],
+  scene: [BootScene, TitleScene, CustomizeScene, PlayScene, PauseScene, CompleteScene],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+
+// While developing (npm run dev), the game is reachable from the browser console as window.game.
+if (import.meta.env.DEV) window.game = game;
+
+// The full-screen button in the top-right corner.
+setupFullscreen();
