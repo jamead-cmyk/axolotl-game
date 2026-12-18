@@ -17,7 +17,7 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, MOVE, ENERGY, GROWTH, THREAT } from '../config.js';
 import { sfx } from '../systems/sounds.js';
-import { RESTING } from '../art/drawAxolotl.js';
+import { RESTING, restingKey } from '../art/drawAxolotl.js';
 
 // The big gulp (design doc, section 4): how long it lasts, in seconds.
 const GULP_TIME = 0.6;
@@ -92,7 +92,7 @@ export default class Axolotl {
   mouth() {
     const s = this.baseScale;
     if (this.front && !this.faceKey) {
-      // Resting pose: the head is nearest you, a little toward the way it last swam.
+      // Resting pose: the head is nearest you, in the middle of the picture.
       const dx = (RESTING.head.x - RESTING.width / 2) * this.facing;
       const dy = RESTING.head.y + 16 - RESTING.originY * RESTING.height;
       return new Phaser.Math.Vector2(this.x + dx * s, this.y + dy * s);
@@ -505,10 +505,9 @@ export default class Axolotl {
     if (this.faceKey) {
       s.setTexture(this.faceKey);
     } else {
-      s.setTexture(this.front ? ART.axolotlIdle : ART.axolotlSwim);
+      s.setTexture(this.front ? restingKey(time, this.scene) : ART.axolotlSwim);
     }
-    // Facing left: flip the picture. The resting pose flips too, so the tail
-    // slants back the way it came from.
+    // Facing left: flip the picture.
     s.setFlipX(this.facing < 0);
     // The resting picture is taller; line its feet up with the side view's.
     const resting = this.front && !this.faceKey;

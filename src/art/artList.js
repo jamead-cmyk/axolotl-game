@@ -24,8 +24,10 @@ export const ART = {
   axolotlEat: 'Axolotl_Eat_01',     // mouth open for the gulp
   axolotlSour: 'Axolotl_Sour_01',   // sour face after a bad food
   axolotlStartle: 'Axolotl_Startle_01', // wide-eyed, after a scare
-  // The resting pose: head nearest you, body and tail slanting back at about
-  // 45 degrees. Its frame is 256 x 200 (see RESTING in drawAxolotl.js).
+  // The resting pose: straight on, head nearest you, body and tail going
+  // straight back behind it. Its frame is 256 x 200 (see RESTING in
+  // drawAxolotl.js). The stand-in also makes two extra pictures with the tail
+  // tip bent left and right (Axolotl_Idle_01_WagL and _WagR) for the wiggle.
   // The axolotl pictures are drawn from the look chosen on the customizing screen.
   gulpBulge: 'FX_GulpBulge_01',     // the lump that slides down after a big gulp
 

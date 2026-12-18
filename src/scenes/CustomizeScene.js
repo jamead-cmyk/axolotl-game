@@ -19,7 +19,7 @@ import { ART } from '../art/artList.js';
 import {
   MORPHS, CHOICES, COLORS, DEFAULT_LOOK, normalizeLook, withMorph, randomLook,
 } from '../art/axolotlLook.js';
-import { makeLookTexture, makeAxolotlTextures, VIEWS } from '../art/drawAxolotl.js';
+import { makeLookTexture, makeAxolotlTextures, restingFrame, VIEWS } from '../art/drawAxolotl.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
@@ -131,6 +131,8 @@ export default class CustomizeScene extends Phaser.Scene {
     this.previewSwim.y = this.swimBaseY + Math.sin(time / 600) * 10;
     this.previewSwim.rotation = Math.sin(time / 180) * 0.06;
     this.previewRest.scaleY = this.previewRest.scaleX * (1 + Math.sin(time / 400) * 0.03);
+    // ...and its tail tip wiggles.
+    if (this.previewRestKeys) this.previewRest.setTexture(restingFrame(time, this.previewRestKeys));
   }
 
   // ---------- the look ----------
@@ -160,10 +162,10 @@ export default class CustomizeScene extends Phaser.Scene {
   }
 
   // A new picture of a look, with a name of its own.
-  picture(look, view) {
+  picture(look, view, mood) {
     textureCount += 1;
     const key = `Customize_${view}_${textureCount}`;
-    makeLookTexture(this, key, look, view);
+    makeLookTexture(this, key, look, view, mood);
     this.myTextures.push(key);
     return key;
   }
@@ -176,13 +178,14 @@ export default class CustomizeScene extends Phaser.Scene {
 
   drawPreview() {
     const oldSwim = this.previewSwimKey;
-    const oldRest = this.previewRestKey;
+    const oldRest = this.previewRestKeys || [];
     this.previewSwimKey = this.picture(this.look, 'side');
-    this.previewRestKey = this.picture(this.look, 'resting');
+    // Three resting pictures (tail tip bent one way, straight, the other way).
+    this.previewRestKeys = [-1, 0, 1].map((bend) => this.picture(this.look, 'resting', bend));
     this.previewSwim.setTexture(this.previewSwimKey);
-    this.previewRest.setTexture(this.previewRestKey);
+    this.previewRest.setTexture(this.previewRestKeys[1]);
     this.forget(oldSwim);
-    this.forget(oldRest);
+    oldRest.forEach((k) => this.forget(k));
   }
 
   // ---------- tabs and choices ----------

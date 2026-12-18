@@ -9,6 +9,7 @@ import { loadSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { addSoundButtons } from '../ui/soundButtons.js';
+import { restingKey } from '../art/drawAxolotl.js';
 
 export default class TitleScene extends Phaser.Scene {
   constructor() {
@@ -50,6 +51,8 @@ export default class TitleScene extends Phaser.Scene {
     const scale = GROWTH.scales[Math.min(save.growthStep, GROWTH.scales.length - 1)] * 1.6;
     const axo = this.add.image(cx, top + 400, ART.axolotlIdle).setScale(scale);
     this.tweens.add({ targets: axo, y: top + 420, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // The tail tip wiggles.
+    this.time.addEvent({ delay: 100, loop: true, callback: () => axo.setTexture(restingKey(this.time.now, this)) });
 
     // A golden star if level 1 is finished.
     if (save.levelsDone.includes(1)) {

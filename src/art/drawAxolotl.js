@@ -3,8 +3,9 @@
 //
 // Three views:
 //   side     256 x 128, facing right: swimming, eating, sour, startled
-//   resting  256 x 200: the head nearest you, looking out, with the body, legs
-//            and tail slanting back from it at about 45 degrees (design doc, section 3)
+//   resting  256 x 200: straight on, the head nearest you, looking out, with the
+//            body, legs and tail going straight back behind it in perspective and
+//            the tail tip wiggling (design doc, section 3)
 //   portrait 160 x 128: just the head, gills and eyes, for the customizing buttons
 //
 // When real art is drawn for an axolotl picture, the game uses that instead
@@ -20,12 +21,31 @@ const INK = 0x3a2430;
 export const RESTING = {
   width: 256,
   height: 200,
-  head: { x: 150, y: 128 },   // center of the head
-  tailTip: { x: 46, y: 28 },  // 45 degrees up and back from the head, room for a wide tail
-  feetY: 186,                 // the bottom of the front feet
+  head: { x: 128, y: 66 },     // center of the head, in the middle
+  tailTip: { x: 128, y: 196 }, // straight back behind the head (down on screen)
+  feetY: 186,                  // where it rests on the ground
 };
-// Put the sprite's middle 48 px above the feet, like the side view.
+// Put the sprite's middle 48 px above where it rests, like the side view.
 RESTING.originY = (RESTING.feetY - 48) / RESTING.height;
+
+// The tail tip wiggles by cycling these pictures: straight, bent one way,
+// straight, bent the other way.
+const WAG = [0, 1, 0, -1];
+const WAG_MS = 200;
+const wagKey = (bend) => (bend === 0 ? ART.axolotlIdle : `${ART.axolotlIdle}_Wag${bend > 0 ? 'L' : 'R'}`);
+
+// Which resting picture to show at this moment, so the tail tip wiggles.
+// Real art (when drawn) has no wiggle frames, so it always shows the one picture.
+export function restingKey(time, scene) {
+  const bend = WAG[Math.floor(time / WAG_MS) % WAG.length];
+  const key = wagKey(bend);
+  return scene && !scene.textures.exists(key) ? ART.axolotlIdle : key;
+}
+
+// The same, for a set of three pictures made for one look (the customizing preview).
+export function restingFrame(time, keys) {
+  return keys[WAG[Math.floor(time / WAG_MS) % WAG.length] + 1];
+}
 
 // ---------- color helpers ----------
 
@@ -312,91 +332,82 @@ function drawFrontHead(g, look, P, cx, cy, s = 1) {
 }
 
 // ---------- resting view, 256 x 200 ----------
-// The head is nearest the viewer. The body, legs and tail slant back from it
-// at about 45 degrees (up and to the left here; the game flips it when the
-// axolotl last swam left).
+// Straight on: the head is nearest you, in the middle. The body and tail go
+// straight back behind it, which shows on screen as going down and getting
+// narrower, like looking at it from the front and a little above. Legs stick
+// out on both sides. bend (-1 to 1) curls the tail tip to one side.
 
-function drawResting(g, look) {
+function drawResting(g, look, bend = 0) {
   const P = palette(look);
   const H = RESTING.head;
   const T = RESTING.tailTip;
-  const dx = T.x - H.x;
-  const dy = T.y - H.y;
-  const len = Math.hypot(dx, dy);
-  const ux = dx / len;
-  const uy = dy / len;
-  const nx = -uy; // across the body
-  const ny = ux;
-  const at = (t) => ({ x: H.x + dx * t, y: H.y + dy * t });
-  const angle = Math.atan2(dy, dx);
+  // Center line: straight down, with only the tail tip bending sideways.
+  const y0 = H.y + 30;                 // where the body starts, under the chin
+  const yTail = 150;                   // where the tail starts
+  const xAt = (y) => {
+    if (y <= yTail) return H.x;
+    const u = (y - yTail) / (T.y - yTail); // 0 at the tail's start, 1 at the tip
+    return H.x + bend * 14 * u * u;
+  };
 
-  // Tail: from the end of the body to the tip, narrowing with distance.
-  const tailStart = 0.6;
-  const width = (t) => {
-    const u = (t - tailStart) / (1 - tailStart); // 0 at the body, 1 at the tip
-    if (look.tail === 'fan') return 16 + u * 10 - (u > 0.85 ? (u - 0.85) * 120 : 0);
-    if (look.tail === 'round') return 17 - u * 4;
-    return 18 * (1 - u) + 1;
+  // Tail: narrows to the tip (or ends in a fan or a round paddle).
+  const half = (u) => {
+    if (look.tail === 'fan') return 13 + u * 8 - (u > 0.85 ? (u - 0.85) * 100 : 0);
+    if (look.tail === 'round') return 13 - u * 3;
+    return 14 * (1 - u) + 1;
   };
   const left = [];
   const right = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = tailStart + (1 - tailStart) * (i / 12);
-    const p = at(t);
-    const w = Math.max(1, width(t));
-    left.push({ x: p.x + nx * w, y: p.y + ny * w });
-    right.unshift({ x: p.x - nx * w, y: p.y - ny * w });
+  for (let i = 0; i <= 14; i++) {
+    const y = yTail - 6 + (T.y - (yTail - 6)) * (i / 14);
+    const u = Math.max(0, (y - yTail) / (T.y - yTail));
+    const w = Math.max(1, half(u));
+    left.push({ x: xAt(y) - w, y });
+    right.unshift({ x: xAt(y) + w, y });
   }
   g.fillStyle(P.shadow, 1);
   g.fillPoints(left.concat(right), true);
-  if (look.tail === 'round') {
-    const tip = at(0.96);
-    g.fillPoints(ellipsePoints(tip.x, tip.y, 16, 13, angle), true);
-  }
-  // The soft see-through fin along the middle of the tail
+  if (look.tail === 'round') g.fillEllipse(xAt(T.y - 8), T.y - 8, 26, 18);
+  // The soft see-through fin down the middle of the tail
   g.fillStyle(P.body, 0.55);
   const finL = [];
   const finR = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = tailStart + (0.95 - tailStart) * (i / 8);
-    const p = at(t);
-    const w = Math.max(0.5, width(t) * 0.45);
-    finL.push({ x: p.x + nx * w, y: p.y + ny * w });
-    finR.unshift({ x: p.x - nx * w, y: p.y - ny * w });
+  for (let i = 0; i <= 10; i++) {
+    const y = yTail + (T.y - 6 - yTail) * (i / 10);
+    const u = (y - yTail) / (T.y - yTail);
+    const w = Math.max(0.5, half(u) * 0.4);
+    finL.push({ x: xAt(y) - w, y });
+    finR.unshift({ x: xAt(y) + w, y });
   }
   g.fillPoints(finL.concat(finR), true);
 
-  // Back legs, partway along the body, splayed out to each side
-  const hip = at(0.47);
+  // Back legs, farther away, so smaller and darker
   g.fillStyle(P.shadow, 1);
-  g.fillPoints(ellipsePoints(hip.x + nx * 26 - 4, hip.y + ny * 26 + 10, 8, 14, angle + 0.9), true);
-  g.fillPoints(ellipsePoints(hip.x - nx * 26 + 4, hip.y - ny * 26 + 8, 8, 14, angle - 0.9), true);
-
-  // Body: a chain of circles, bigger toward the viewer
-  for (let i = 0; i <= 16; i++) {
-    const t = 0.62 - (0.62 - 0.12) * (i / 16);
-    const p = at(t);
-    const r = 20 + (1 - t / 0.62) * 18;
-    g.fillStyle(i < 3 ? mix(P.body, P.shadow, 0.5) : P.body, 1);
-    g.fillCircle(p.x, p.y, r);
-  }
-  // A paler stripe along the back catches the light
-  const back0 = at(0.55);
-  const back1 = at(0.2);
-  g.lineStyle(6, P.belly, 0.45);
-  g.lineBetween(back0.x, back0.y, back1.x, back1.y);
-  const mid = at(0.36);
-  drawPattern(g, look, P, mid.x, mid.y, 22, 22, 12, 41);
-
-  // Front arms reaching down from under the head, with little fingers
-  g.fillStyle(P.body, 1);
   for (const side of [-1, 1]) {
-    const ax = H.x + side * 40;
-    const ay = H.y + 40;
-    g.fillPoints(ellipsePoints(ax, ay, 11, 17, side * -0.35), true);
-    g.fillStyle(P.shadow, 1);
-    for (let f = -1; f <= 1; f++) g.fillCircle(ax + side * 3 + f * 7, ay + 15, 4);
+    g.fillPoints(ellipsePoints(H.x + side * 30, 138, 13, 6, side * 0.35), true);
+    for (let f = -1; f <= 1; f++) g.fillCircle(H.x + side * (42 + f * 1), 138 + f * 5, 2.5);
+  }
+
+  // Body: getting narrower as it goes back
+  for (let i = 0; i <= 12; i++) {
+    const y = yTail + 2 - (yTail + 2 - y0) * (i / 12);
+    const r = 15 + (i / 12) * 15;
+    g.fillStyle(i < 3 ? mix(P.body, P.shadow, 0.45) : P.body, 1);
+    g.fillEllipse(H.x, y, r * 2, r * 1.5);
+  }
+  // A paler stripe down the back catches the light
+  g.lineStyle(6, P.belly, 0.45);
+  g.lineBetween(H.x, y0 + 4, H.x, yTail - 4);
+  drawPattern(g, look, P, H.x, (y0 + yTail) / 2, 18, 22, 10, 41);
+
+  // Front legs, nearer, sticking out to both sides just behind the head
+  for (const side of [-1, 1]) {
+    const lx = H.x + side * 40;
+    const ly = 112;
     g.fillStyle(P.body, 1);
+    g.fillPoints(ellipsePoints(lx, ly, 17, 8, side * 0.3), true);
+    g.fillStyle(P.shadow, 1);
+    for (let f = -1; f <= 1; f++) g.fillCircle(lx + side * 15, ly + f * 6 + side * 3, 3.5);
   }
 
   drawFrontHead(g, look, P, H.x, H.y, 1);
@@ -428,13 +439,14 @@ export const VIEWS = {
 };
 
 // Draw one view of a look as a texture with any key (the customizing screen
-// uses this for its preview and buttons).
+// uses this for its preview and buttons). For the resting view, mood is how far
+// the tail tip bends (-1 to 1).
 export function makeLookTexture(scene, key, look, view, mood = 'happy') {
   const L = normalizeLook(look);
   const size = VIEWS[view];
   generate(scene, key, size.width, size.height, (g) => {
     if (view === 'side') drawSide(g, L, mood);
-    else if (view === 'resting') drawResting(g, L);
+    else if (view === 'resting') drawResting(g, L, typeof mood === 'number' ? mood : 0);
     else drawPortrait(g, L);
   });
 }
@@ -451,7 +463,11 @@ export function makeAxolotlTextures(scene, look) {
   for (const [key, mood] of sides) {
     if (!keep(key)) makeLookTexture(scene, key, L, 'side', mood);
   }
-  if (!keep(ART.axolotlIdle)) makeLookTexture(scene, ART.axolotlIdle, L, 'resting');
+  if (!keep(ART.axolotlIdle)) {
+    for (const bend of [0, 1, -1]) makeLookTexture(scene, wagKey(bend), L, 'resting', bend);
+  } else {
+    for (const bend of [1, -1]) if (scene.textures.exists(wagKey(bend))) scene.textures.remove(wagKey(bend));
+  }
 
   // The bulge that slides down the throat after a gulp, in the body's color.
   generate(scene, ART.gulpBulge, 48, 48, (g) => {
