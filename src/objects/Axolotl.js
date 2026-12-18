@@ -17,7 +17,7 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, MOVE, ENERGY, GROWTH, THREAT } from '../config.js';
 import { sfx } from '../systems/sounds.js';
-import { RESTING, restingKey } from '../art/drawAxolotl.js';
+import { RESTING, restingKey, swimKey, walkingKey } from '../art/drawAxolotl.js';
 
 // The big gulp (design doc, section 4): how long it lasts, in seconds.
 const GULP_TIME = 0.6;
@@ -46,6 +46,10 @@ export default class Axolotl {
     this.faceShown = 1;           // facing as drawn: slides from 1 to -1 so turns aren't instant
     this.shapeX = 1;              // body stretch as drawn, eased toward each mode's shape
     this.shapeY = 1;
+    this.lean = 0;                // tilt as drawn, eased toward the tilt it wants
+    this.tailPhase = 0;           // where the swimming tail wiggle is (0 to 1, repeating)
+    this.walkPhase = 0;           // where the walking step is (0 to 1, repeating)
+    this.walkAmount = 0;          // 0 to 1: how much of the walking bob and sway to show
     this.idleTime = 0;            // seconds since it was last guided
     this.faceKey = null;          // a short-lived face (gulp or sour)
     this.faceTime = 0;
@@ -536,10 +540,28 @@ export default class Axolotl {
     const half = this.turn < 0.5 ? this.turn / 0.5 : (1 - this.turn) / 0.5;
     const turnSquash = 1 - 0.65 * Math.sin(Math.min(1, half) * Math.PI / 2);
 
+    // Walking on the sand or the dock: the legs step, the body bobs and sways.
+    // Swimming: the tail wiggles up and down, faster when it swims faster.
+    const onGround = this.mode === 'floor' || this.mode === 'land';
+    const walking = onGround && !showFront && Math.abs(this.vel.x) > 12;
+    if (walking) {
+      // About one step cycle per 90 px walked (at full size), so the feet keep up.
+      this.walkPhase = (this.walkPhase + Math.min(3.5, Math.abs(this.vel.x) / (90 * this.baseScale)) * dt) % 1;
+    }
+    this.walkAmount += ((walking ? 1 : 0) - this.walkAmount) * ease(10, dt);
+    const swimming = !onGround && this.mode !== 'charge' && this.mode !== 'flop';
+    if (swimming) this.tailPhase = (this.tailPhase + (1.5 + Math.min(speed, 340) / 120) * dt) % 1;
+
     if (this.faceKey) {
       s.setTexture(this.faceKey);
+    } else if (showFront) {
+      s.setTexture(restingKey(time, this.scene));
+    } else if (walking) {
+      s.setTexture(walkingKey(this.walkPhase, this.scene));
+    } else if (swimming) {
+      s.setTexture(swimKey(this.tailPhase, this.scene));
     } else {
-      s.setTexture(showFront ? restingKey(time, this.scene) : ART.axolotlSwim);
+      s.setTexture(ART.axolotlSwim);
     }
     // The resting picture is taller; line its feet up with the side view's.
     const resting = showFront && !this.faceKey;
@@ -570,15 +592,12 @@ export default class Axolotl {
       sx = 1.25;
       sy = 0.85;
       angle = Phaser.Math.Clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x) + 1), -0.9, 0.9) * this.facing;
-    } else if (this.mode === 'floor' || this.mode === 'land') {
-      // Walking: a little bob from the legs.
-      const walk = Math.abs(this.vel.x) > 10 ? 1 : 0;
-      sy = 1 + Math.sin(time / 90) * 0.04 * walk;
-      angle = Math.sin(time / 90) * 0.04 * walk;
+    } else if (onGround) {
+      // Walking: the bob and sway are added below, in step with the legs.
     } else {
       // Swimming: body-and-tail wiggle, faster when swimming faster.
       const tilt = Phaser.Math.Clamp(Math.atan2(this.vel.y, Math.abs(this.vel.x) + 1), -0.6, 0.6);
-      angle = tilt * this.facing * 0.7 + Math.sin(time / (60 + 200 / (1 + speed / 60))) * 0.08;
+      angle = tilt * this.facing * 0.7 + Math.sin(this.tailPhase * Math.PI * 2 + 1) * 0.05;
       sx = 1 + Math.sin(time / 120) * 0.03 * Math.min(1, speed / 150);
     }
 
@@ -589,6 +608,11 @@ export default class Axolotl {
     this.shapeY += (sy - this.shapeY) * shapeK;
     sx = this.shapeX;
     sy = this.shapeY;
+    // Walking: the body rises a little on each step and sways with the legs.
+    const stepA = this.walkPhase * Math.PI * 2;
+    sy *= 1 + this.walkAmount * 0.06 * (1 - Math.cos(stepA * 2)) / 2;
+    sx *= 1 - this.walkAmount * 0.02 * (1 - Math.cos(stepA * 2)) / 2;
+    const sway = this.walkAmount * 0.07 * Math.sin(stepA);
 
     // The big gulp: puff up while sucking in, squash to swallow, then settle.
     if (this.gulpTime > 0) {
@@ -608,7 +632,8 @@ export default class Axolotl {
     s.setScale(scale * sx * turnSquash * facingScale, scale * sy);
     // Lean and wobble ease toward their new angle rather than jumping to it.
     const wantAngle = showFront ? 0 : angle;
-    s.rotation += Phaser.Math.Angle.Wrap(wantAngle - s.rotation) * ease(16, dt);
+    this.lean += Phaser.Math.Angle.Wrap(wantAngle - this.lean) * ease(16, dt);
+    s.rotation = this.lean + (showFront ? 0 : sway);
 
     this.updateBulge(scale);
   }

@@ -42,6 +42,27 @@ export function restingKey(time, scene) {
   return scene && !scene.textures.exists(key) ? ART.axolotlIdle : key;
 }
 
+// Side view, moving (design doc, section 3). Swimming cycles the tail up and
+// down through these bends; walking cycles the legs through WALK_FRAMES steps.
+const TAIL_BENDS = [-1, -0.5, 0, 0.5, 1];
+const tailKey = (i) => (TAIL_BENDS[i] === 0 ? ART.axolotlSwim : `${ART.axolotlSwim}_Tail${i}`);
+const WALK_FRAMES = 6;
+const walkKey = (i) => `${ART.axolotlSwim}_Walk${i}`;
+
+// The swimming picture for a point in the tail's wiggle (phase 0 to 1, repeating).
+export function swimKey(phase, scene) {
+  const bend = Math.sin(phase * Math.PI * 2);
+  const key = tailKey(Math.round((bend + 1) * 2));
+  return scene.textures.exists(key) ? key : ART.axolotlSwim;
+}
+
+// The walking picture for a point in its step (phase 0 to 1, repeating).
+export function walkingKey(phase, scene) {
+  const i = ((Math.floor(phase * WALK_FRAMES) % WALK_FRAMES) + WALK_FRAMES) % WALK_FRAMES;
+  const key = walkKey(i);
+  return scene.textures.exists(key) ? key : ART.axolotlSwim;
+}
+
 // The same, for a set of three pictures made for one look (the customizing preview).
 export function restingFrame(time, keys) {
   return keys[WAG[Math.floor(time / WAG_MS) % WAG.length] + 1];
@@ -214,49 +235,85 @@ function drawPattern(g, look, P, cx, cy, rx, ry, count, seed) {
 
 // ---------- side view, facing right, 256 x 128 ----------
 
-function drawSideTail(g, look, P) {
+// Bend the tail up or down: nothing at its root (x 95), most at the tip.
+// bend runs from -1 to 1.
+function bendTail(bend) {
+  return (pt) => {
+    const u = Math.max(0, Math.min(1, (95 - pt.x) / 89));
+    return { x: pt.x, y: pt.y + bend * 24 * u * u };
+  };
+}
+
+function drawSideTail(g, look, P, bend = 0) {
+  const b = bendTail(bend);
+  const poly = (pts) => g.fillPoints(pts.map(b), true);
   if (look.tail === 'round') {
     g.fillStyle(P.shadow, 1);
-    g.fillEllipse(54, 68, 100, 46);
+    poly(ellipsePoints(54, 68, 50, 23, 0, 28));
     g.fillStyle(P.body, 1);
-    g.fillEllipse(62, 68, 76, 28);
+    poly(ellipsePoints(62, 68, 38, 14, 0, 24));
   } else if (look.tail === 'fan') {
     g.fillStyle(P.shadow, 1);
-    g.fillPoints([
+    poly([
       { x: 6, y: 38 }, { x: 22, y: 46 }, { x: 50, y: 50 }, { x: 95, y: 52 },
       { x: 95, y: 86 }, { x: 50, y: 86 }, { x: 22, y: 90 }, { x: 6, y: 98 },
       { x: 14, y: 68 },
-    ], true);
+    ]);
     g.fillStyle(P.body, 1);
-    g.fillPoints([{ x: 24, y: 56 }, { x: 95, y: 58 }, { x: 95, y: 78 }, { x: 24, y: 80 }], true);
+    poly([{ x: 24, y: 56 }, { x: 60, y: 57 }, { x: 95, y: 58 }, { x: 95, y: 78 }, { x: 60, y: 79 }, { x: 24, y: 80 }]);
   } else {
     g.fillStyle(P.shadow, 1);
-    g.fillPoints([
-      { x: 8, y: 66 }, { x: 40, y: 50 }, { x: 95, y: 52 },
-      { x: 95, y: 86 }, { x: 40, y: 82 },
-    ], true);
+    poly([
+      { x: 8, y: 66 }, { x: 24, y: 58 }, { x: 40, y: 50 }, { x: 68, y: 51 }, { x: 95, y: 52 },
+      { x: 95, y: 86 }, { x: 68, y: 84 }, { x: 40, y: 82 }, { x: 24, y: 74 },
+    ]);
     g.fillStyle(P.body, 1);
-    g.fillPoints([{ x: 20, y: 66 }, { x: 95, y: 58 }, { x: 95, y: 78 }], true);
+    poly([{ x: 20, y: 66 }, { x: 58, y: 62 }, { x: 95, y: 58 }, { x: 95, y: 78 }, { x: 58, y: 72 }]);
   }
 }
 
-function drawSide(g, look, mood) {
+// One leg hanging from its hip. swing turns it forward (+) or back (-), in
+// radians; lift raises the foot off the ground while it steps.
+function drawLeg(g, color, hipX, hipY, swing, lift) {
+  g.fillStyle(color, 1);
+  const cx = hipX + Math.sin(swing) * 12;
+  const cy = hipY + Math.cos(swing) * 12 - lift;
+  g.fillPoints(ellipsePoints(cx, cy, 8, 12, -swing, 16), true);
+}
+
+// pose: { tail: -1..1, walk: null or 0..1 }. tail bends the tail up or down
+// (the swimming wiggle). walk is where it is in a step: the legs swing in
+// pairs (near front with far back, then near back with far front), lifting
+// as they step forward, and the tail sways a little.
+function drawSide(g, look, mood, pose = {}) {
   const P = palette(look);
-  drawSideTail(g, look, P);
+  const walk = typeof pose.walk === 'number' ? pose.walk : null;
+  const a = walk === null ? 0 : walk * Math.PI * 2;
+  const tail = walk === null ? (pose.tail || 0) : Math.sin(a) * 0.4;
+  drawSideTail(g, look, P, tail);
+
+  // Legs: [hip x, hip y, which pair]. Pair 0 steps while pair 1 pushes back.
+  const step = (pair) => {
+    if (walk === null) return [0, 0];
+    const t = pair === 0 ? a : a + Math.PI;
+    return [Math.sin(t) * 0.75, Math.max(0, Math.cos(t)) * 9];
+  };
+  const leg = (color, x, y, pair) => {
+    const [swing, lift] = step(pair);
+    drawLeg(g, color, x, y, swing, lift);
+  };
 
   // Back legs, then body, then front legs
-  g.fillStyle(P.shadow, 1);
-  g.fillEllipse(100, 96, 16, 24);
-  g.fillEllipse(150, 98, 16, 24);
+  leg(P.shadow, 100, 84, 0);
+  leg(P.shadow, 150, 86, 1);
   g.fillStyle(P.body, 1);
   g.fillEllipse(128, 70, 150, 54);
   g.fillStyle(P.belly, 1);
   g.fillEllipse(130, 82, 120, 22);
   drawPattern(g, look, P, 118, 64, 66, 18, 22, 11);
   drawPattern(g, look, P, 60, 66, 30, 9, 6, 5);
-  g.fillStyle(P.body, 1);
-  g.fillEllipse(112, 100, 16, 24);
-  g.fillEllipse(162, 100, 16, 24);
+  leg(P.body, 112, 88, 1);
+  leg(P.body, 162, 88, 0);
 
   // Gills behind the head: three up, one down
   drawGill(g, 172, 44, -2.2, 34, look, P);
@@ -441,11 +498,12 @@ export const VIEWS = {
 // Draw one view of a look as a texture with any key (the customizing screen
 // uses this for its preview and buttons). For the resting view, mood is how far
 // the tail tip bends (-1 to 1).
-export function makeLookTexture(scene, key, look, view, mood = 'happy') {
+// For the side view, pose can bend the tail or set a walking step (see drawSide).
+export function makeLookTexture(scene, key, look, view, mood = 'happy', pose = {}) {
   const L = normalizeLook(look);
   const size = VIEWS[view];
   generate(scene, key, size.width, size.height, (g) => {
-    if (view === 'side') drawSide(g, L, mood);
+    if (view === 'side') drawSide(g, L, mood, pose);
     else if (view === 'resting') drawResting(g, L, typeof mood === 'number' ? mood : 0);
     else drawPortrait(g, L);
   });
@@ -462,6 +520,15 @@ export function makeAxolotlTextures(scene, look) {
   ];
   for (const [key, mood] of sides) {
     if (!keep(key)) makeLookTexture(scene, key, L, 'side', mood);
+  }
+  // The moving side-view pictures: tail wiggle and walking steps.
+  const moving = [
+    ...TAIL_BENDS.map((bend, i) => [tailKey(i), { tail: bend }]).filter(([k]) => k !== ART.axolotlSwim),
+    ...Array.from({ length: WALK_FRAMES }, (_, i) => [walkKey(i), { walk: i / WALK_FRAMES }]),
+  ];
+  for (const [key, pose] of moving) {
+    if (!keep(ART.axolotlSwim)) makeLookTexture(scene, key, L, 'side', 'happy', pose);
+    else if (scene.textures.exists(key)) scene.textures.remove(key);
   }
   if (!keep(ART.axolotlIdle)) {
     for (const bend of [0, 1, -1]) makeLookTexture(scene, wagKey(bend), L, 'resting', bend);
