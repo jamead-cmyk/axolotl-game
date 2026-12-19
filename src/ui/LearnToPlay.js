@@ -96,8 +96,8 @@ const STEPS = [
   },
   {
     id: 'plant', icons: ['Plant_AnubiasBarteri'], // a swap-in drawing (public/assets/drawings/)
-    touch: 'Double-tap the middle of a plant to hide behind it. Tap its head for a power gulp. Double-tap away to come out.',
-    mouse: 'Double-click the middle of a plant to hide behind it. Click its head for a power gulp. Double-click away to come out.',
+    touch: 'Double-tap the middle of a plant to hide behind it. Tap its head for a power gulp, or near it to aim. Double-tap away to come out.',
+    mouse: 'Double-click the middle of a plant to hide behind it. Click its head for a power gulp, or near it to aim. Double-click away to come out.',
   },
   {
     id: 'sling', icons: [ART.logJam],
@@ -506,7 +506,7 @@ export default class LearnToPlay {
     // Double-tap the plant's middle: it tucks in behind, head and tail tip out.
     yield* this.move(() => plant.hideSpot(), 0.7);
     yield* this.doubleTap();
-    scene.hideInPlant(plant);
+    scene.hideBehind(plant);
     yield* this.wait(0.3);
     yield* this.hideHand();
     yield* this.wait(1.0);
@@ -530,7 +530,7 @@ export default class LearnToPlay {
     const out = { x: plant.x + side * (plant.width * 0.5 + 160), y: mid.y - 120 };
     yield* this.move(out, 0.8);
     yield* this.doubleTap();
-    scene.leavePlant(out.x, out.y);
+    scene.leaveCover(out.x, out.y);
     yield* this.wait(0.3);
     yield* this.hideHand();
     yield* this.wait(0.8);
@@ -580,7 +580,7 @@ export default class LearnToPlay {
       if (step.keepHold && this.stepTime <= STEP_TIMEOUT) continue;
       // Tidy up between moves.
       if (this.pressed) this.release();
-      if (this.scene.plantHide) this.scene.leavePlant(this.ax.x + this.ax.facing * 120, this.ax.y - 60);
+      if (this.scene.hideCover) this.scene.leaveCover(this.ax.x + this.ax.facing * 120, this.ax.y - 60);
       if (this.ax.mode === 'charge') this.ax.cancelCharge();
       this.scene.setSlowMo(1);
       if (this.hand.alpha > 0) yield* this.hideHand();

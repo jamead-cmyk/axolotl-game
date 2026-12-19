@@ -36,6 +36,7 @@ import { ART } from '../art/artList.js';
 import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
 import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
+import { powerGulpArea } from './hiding.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
 
@@ -184,8 +185,10 @@ export default class Foods {
     const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
     // A power gulp (hiding in a plant, design doc section 9): it reaches 50%
     // farther than the axolotl's gulp does now (an adult's big gulp included)
-    // and sucks in everything in range, good and bad, shrimp too.
+    // and sucks in everything in range, good and bad, shrimp too: in a circle
+    // around the mouth, or aimed in a cone of the same area (hiding.js).
     const powerR = axolotl.powerTime > 0 ? suctionR * (axolotl.gulpReach || 1) * PLANT.powerReach : 0;
+    const powerArea = powerR > 0 ? powerGulpArea(mouth, powerR, axolotl.powerDir, PLANT.coneAngle) : null;
     // What the shrimp see: the mouth, and which way the axolotl is moving.
     const shrimpEnv = {
       mouth,
@@ -206,8 +209,7 @@ export default class Foods {
 
       // Caught by a power gulp: it stops moving on its own and is pulled in.
       if (powerR > 0 && !item.captured && canEat) {
-        const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x + item.pull.x, item.pos.y + item.pull.y);
-        if (d < powerR) item.captured = true;
+        if (powerArea.contains(item.pos.x + item.pull.x, item.pos.y + item.pull.y)) item.captured = true;
       }
       if (item.captured && !canEat) item.captured = false; // (charging a slingshot: let it go)
 

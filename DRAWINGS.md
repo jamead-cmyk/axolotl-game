@@ -154,9 +154,9 @@ Level foods that crawl on the sand and stone piles (design doc, section 4, "Snai
 
 Light green plants in level 1 that the axolotl can hide behind (design doc, section 9). Draw each one
 standing up, with its root at the **bottom middle** of the picture: the game plants that spot on the sand
-and sways the plant around it. The axolotl hides behind the middle of the picture, so leafy middles hide it
-best. Its head and tail tip are drawn on top of the plant from the axolotl's own picture, so no extra
-"hiding" drawing is needed. The game draws each plant 25% bigger than the size in the table (`PLANT.size` in `src/config.js`).
+and sways the plant around it. The axolotl hides behind the middle of the picture, facing you, with its
+tail sticking out one side. Its body shows through any see-through gaps, so leafy middles hide it best.
+Its face and body come from the axolotl's own pictures, so no extra "hiding" drawing is needed. The game draws each plant 25% bigger than the size in the table (`PLANT.size` in `src/config.js`).
 
 | File | Size (pixels) | What it shows |
 |---|---|---|

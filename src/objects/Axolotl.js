@@ -9,7 +9,7 @@
 //   dash   - a quick tap dash (or the escape dash after a scare)
 //   charge - being pulled back like a slingshot
 //   launch - the charged dash after letting go
-//   hide   - tucked in behind a hiding plant, head and tail tip showing
+//   hide   - tucked in behind a cover (a hiding plant), facing you, tail out the side
 //            (design doc, section 9, "Hiding plants"); PlayScene puts it there
 //
 // PlayScene tells it where to go (guide), and when to dash or charge.
@@ -27,46 +27,53 @@ const GULP_TIME = 0.6;
 const TURN_TIME = 0.3;  // seconds to turn between swimming and resting
 const FLIP_TIME = 0.2;  // seconds to turn around left and right
 
-// Hiding behind a plant, only the head and the tail tip show (drawn on top of
-// the plant). These are the parts of the side picture (256 wide, facing right)
-// that show, as shares of its width: the tail tip on the left, the head and
-// gills on the right. The rest fades out, hidden behind the leaves.
-const PEEK = { tailTo: 0.16, tailFade: 0.23, headFade: 0.55, headFrom: 0.61 };
-const PEEK_DEPTH = 20.7; // just in front of a plant the axolotl hides behind
+// Hiding behind a cover (a plant, for now; see hiding.js), it faces you: its
+// face (from the resting picture) peeks out in front of the cover, and its body
+// and tail (from the side picture) go behind it, the tail sticking out to one
+// side. The cover's own picture hides whatever part of the body it overlaps.
+// These are the parts of each picture that are used, as shares of its size:
+//   side picture (256 x 128, facing right): the body and tail, left of the head
+//   resting picture (256 x 200): the head and gills, above the neck
+const HIDE = {
+  bodyTo: 0.55, bodyFade: 0.61,   // side picture: keep up to here across, fading out by here
+  headTo: 0.55, headFade: 0.6,    // resting picture: keep down to here, fading out by here
+  tailOut: 30,                    // the tail tip sticks out past the cover's side this far (at baby size; more when bigger)
+};
+const HEAD_DEPTH = 20.7; // the face, just in front of the cover (covers are 20.5 while hidden behind)
 
-// A copy of an axolotl picture with only the head and tail tip, made once per
-// picture (and again if the picture changes, after dressing up). Drawn into a
+// A copy of an axolotl picture with only one part showing (made once per
+// picture, and again if the picture changes after dressing up). Drawn into a
 // canvas, so it works with WebGL or without it, and with real art too.
-const peekCache = new Map();
-function peekKey(scene, key) {
+const partCache = new Map();
+function partKey(scene, key, part) {
   if (!scene.textures.exists(key)) return key;
   const src = scene.textures.get(key).getSourceImage();
   if (!src || !src.width) return key;
-  const name = `${key}__peek`;
-  const cached = peekCache.get(name);
-  if (cached === src && scene.textures.exists(name)) return name;
+  const name = `${key}__${part}`;
+  if (partCache.get(name) === src && scene.textures.exists(name)) return name;
   try {
     const canvas = document.createElement('canvas');
     canvas.width = src.width;
     canvas.height = src.height;
     const c = canvas.getContext('2d');
     c.drawImage(src, 0, 0);
-    const fade = c.createLinearGradient(0, 0, src.width, 0);
+    const across = part === 'body';
+    const fade = across
+      ? c.createLinearGradient(0, 0, src.width, 0)
+      : c.createLinearGradient(0, 0, 0, src.height);
     fade.addColorStop(0, 'rgba(0,0,0,1)');
-    fade.addColorStop(PEEK.tailTo, 'rgba(0,0,0,1)');
-    fade.addColorStop(PEEK.tailFade, 'rgba(0,0,0,0)');
-    fade.addColorStop(PEEK.headFade, 'rgba(0,0,0,0)');
-    fade.addColorStop(PEEK.headFrom, 'rgba(0,0,0,1)');
-    fade.addColorStop(1, 'rgba(0,0,0,1)');
+    fade.addColorStop(across ? HIDE.bodyTo : HIDE.headTo, 'rgba(0,0,0,1)');
+    fade.addColorStop(across ? HIDE.bodyFade : HIDE.headFade, 'rgba(0,0,0,0)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
     c.globalCompositeOperation = 'destination-in';
     c.fillStyle = fade;
     c.fillRect(0, 0, src.width, src.height);
     if (scene.textures.exists(name)) scene.textures.remove(name);
     scene.textures.addCanvas(name, canvas);
-    peekCache.set(name, src);
+    partCache.set(name, src);
     return name;
   } catch (err) {
-    return key; // a picture that can't be copied: the whole axolotl shows instead
+    return key; // a picture that can't be copied: the whole picture shows instead
   }
 }
 
@@ -112,10 +119,13 @@ export default class Axolotl {
     // The lump that slides down its throat after a gulp.
     this.bulge = scene.add.image(x, y, ART.gulpBulge).setDepth(21).setVisible(false);
 
-    // Hiding behind a plant: where it sits, and its head and tail tip, drawn
-    // on top of the plant so they stick out of the leaves.
+    // Hiding behind a cover: what it hides behind, where its body sits (behind
+    // the cover) and its face, drawn in front of the cover.
+    this.cover = null;
+    this.tailSide = -1;           // which side the tail sticks out: -1 left, 1 right
     this.hideAt = new Phaser.Math.Vector2(x, y);
-    this.peek = scene.add.image(x, y, ART.axolotlSwim).setDepth(PEEK_DEPTH).setVisible(false);
+    this.hideHead = new Phaser.Math.Vector2(x, y);
+    this.face = scene.add.image(x, y, ART.axolotlIdle).setDepth(HEAD_DEPTH).setVisible(false);
     this.powerTime = 0;           // counts down during a power gulp (only while hiding)
 
     this.setGrowth(growthStep, false);
@@ -164,6 +174,10 @@ export default class Axolotl {
   // Where its mouth is right now, in the world.
   mouth() {
     const s = this.baseScale;
+    if (this.mode === 'hide') {
+      // Hiding: the face looks out at you; the mouth is under the eyes.
+      return new Phaser.Math.Vector2(this.hideHead.x, this.hideHead.y + 26 * s);
+    }
     if (this.front && !this.faceKey) {
       // Resting pose: the head is nearest you, in the middle of the picture.
       const dx = (RESTING.head.x - RESTING.width / 2) * this.facing;
@@ -182,6 +196,7 @@ export default class Axolotl {
   // The middle of its head right now (side view), for a tap on the head.
   headPoint() {
     const s = this.baseScale;
+    if (this.mode === 'hide') return new Phaser.Math.Vector2(this.hideHead.x, this.hideHead.y);
     const lx = 64 * s * this.facing;
     const ly = 2 * s;
     const r = this.sprite.rotation;
@@ -307,21 +322,41 @@ export default class Axolotl {
 
   // ---------- hiding behind a plant (PlayScene decides when) ----------
 
-  // Tuck in behind a plant, at (x, y).
-  hideIn(x, y) {
+  // Tuck in behind a cover (see hiding.js), facing you. The tail sticks out on
+  // the side it came from.
+  hideIn(cover) {
     this.guiding = false;
     this.strong = false;
     this.vel.set(0, 0);
-    this.hideAt.set(x, y);
-    if (Math.abs(x - this.x) > 4) this.facing = Math.sign(x - this.x);
+    this.cover = cover;
+    this.tailSide = Math.sign(this.x - cover.x) || -1;
+    this.facing = -this.tailSide; // the side picture's head end points at the face
+    this.updateCover();
     this.setMode('hide');
   }
 
-  // Come out from behind the plant, swimming off toward (dirX, dirY).
+  // Where the face and body go, behind the cover as it is right now (a plant
+  // sways). The tail must stick out past the cover's side, so a small axolotl
+  // behind a wide cover sits nearer that side.
+  updateCover() {
+    if (!this.cover) return;
+    const spot = this.cover.hideSpot();
+    const sc = this.baseScale;
+    const side = this.tailSide;
+    const tailLength = 144 * sc;           // from the face to the tail tip (side picture: shoulder x 150 to tip x 6)
+    const reach = this.cover.width / 2 + HIDE.tailOut * (sc / 0.5);
+    const shift = Math.max(0, reach - tailLength);
+    this.hideHead.set(spot.x + side * shift, spot.y - 8 * sc);
+    // The side picture's shoulder (x 150, 22 px in front of its middle) sits behind the face.
+    this.hideAt.set(this.hideHead.x + side * 22 * sc, this.hideHead.y + 16 * sc);
+  }
+
+  // Come out from behind the cover, swimming off toward (dirX, dirY).
   leaveHide(dirX, dirY) {
     if (this.mode !== 'hide') return;
     this.powerTime = 0;
     this.guiding = false;
+    this.cover = null;
     this.vel.set(dirX * MOVE.swimSpeed, dirY * MOVE.swimSpeed);
     if (Math.abs(dirX) > 0.1) this.facing = Math.sign(dirX);
     this.setMode('water');
@@ -329,16 +364,19 @@ export default class Axolotl {
 
   // The power gulp: a big, long suck that pulls in everything good in range
   // (Foods.js does the pulling). One at a time.
-  powerGulp() {
+  // dir: null for a round gulp around the mouth, or a unit vector to aim it in a cone.
+  powerGulp(dir = null) {
     if (this.mode !== 'hide' || this.powerTime > 0) return false;
     this.powerTime = PLANT.powerTime;
+    this.powerDir = dir;
     this.showFace(ART.axolotlEat, PLANT.powerTime);
     return true;
   }
 
   updateHide(dt) {
-    // Glide in behind the leaves, then sway along with the plant.
+    // Glide in behind the cover, then move along with it (a plant sways).
     this.vel.set(0, 0);
+    this.updateCover();
     const k = ease(12, dt);
     this.sprite.x += (this.hideAt.x - this.x) * k;
     this.sprite.y += (this.hideAt.y - this.y) * k;
@@ -750,18 +788,23 @@ export default class Axolotl {
     this.updatePeek();
   }
 
-  // Hiding: the head and tail tip, drawn on top of the plant, exactly over the
-  // same parts of the axolotl behind it.
+  // Hiding: the body and tail (the side picture without its head) behind the
+  // cover, and the face (the resting picture's head) in front of it, looking out.
   updatePeek() {
     const hiding = this.mode === 'hide';
-    this.peek.setVisible(hiding);
+    this.face.setVisible(hiding);
     if (!hiding) return;
     const s = this.sprite;
-    this.peek.setTexture(peekKey(this.scene, s.texture.key))
-      .setOrigin(s.originX, s.originY)
-      .setPosition(s.x, s.y)
-      .setScale(s.scaleX, s.scaleY)
-      .setRotation(s.rotation)
+    s.setTexture(partKey(this.scene, s.texture.key, 'body'));
+    const t = this.scene.time ? this.scene.time.now : 0;
+    const puff = this.powerTime > 0 ? 1.1 : 1;         // cheeks puffed for the power gulp
+    const breathe = 1 + Math.sin(t / 400) * 0.03;
+    const scale = this.baseScale * (this.popScale || 1) * puff;
+    this.face.setTexture(partKey(this.scene, ART.axolotlIdle, 'head'))
+      .setOrigin(0.5, RESTING.head.y / RESTING.height)
+      .setPosition(this.hideHead.x, this.hideHead.y)
+      .setScale(scale, scale * breathe)
+      .setRotation(0)
       .setAlpha(s.alpha);
   }
 
