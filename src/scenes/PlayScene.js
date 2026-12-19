@@ -639,7 +639,8 @@ export default class PlayScene extends Phaser.Scene {
 
     if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {
       this.goodEaten += 1;
-      this.growTick();
+      // (A bloodworm from a bundle counts 1/2 or 1/3: the whole bundle is one food.)
+      this.growTick(item.growthShare ?? 1);
     }
   }
 
@@ -718,8 +719,8 @@ export default class PlayScene extends Phaser.Scene {
 
   // Small growth steps tied to good food eaten (systems/growth.js). Saved right away.
   // A new size (juvenile, adult) gets a little celebration first.
-  growTick() {
-    const result = eatGood(this.save);
+  growTick(amount = 1) {
+    const result = eatGood(this.save, amount);
     writeSave(this.save);
     if (!result.grew) return;
     this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;

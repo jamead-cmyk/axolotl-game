@@ -72,15 +72,17 @@ export function moveBoosts(step) {
 
 // A good food was eaten. Returns what happened:
 //   { grew: true/false, step, newStage: the size just reached (or null) }
-export function eatGood(save) {
+// amount: how much this food counts (1; a bloodworm from a bundle of 2 or 3
+// counts 1/2 or 1/3, so a whole bundle counts as one food).
+export function eatGood(save, amount = 1) {
   const before = clampStep(save.growthStep);
   save.growthStep = before;
   if (before >= LAST_STEP) {
     save.foodTowardNext = 0;
     return { grew: false, step: before, newStage: null };
   }
-  save.foodTowardNext = (Number.isFinite(save.foodTowardNext) ? save.foodTowardNext : 0) + 1;
-  if (save.foodTowardNext < foodForStep(before)) return { grew: false, step: before, newStage: null };
+  save.foodTowardNext = (Number.isFinite(save.foodTowardNext) ? save.foodTowardNext : 0) + amount;
+  if (save.foodTowardNext < foodForStep(before) - 1e-6) return { grew: false, step: before, newStage: null };
   save.foodTowardNext = 0;
   save.growthStep = before + 1;
   const newStage = stageIndex(before + 1) !== stageIndex(before) ? stageFor(before + 1) : null;
@@ -100,7 +102,7 @@ export function stageProgress(save) {
     needed += foodForStep(s);
     if (s < step) eaten += foodForStep(s);
   }
-  eaten += Math.max(0, Math.min(foodForStep(step) - 1, save.foodTowardNext || 0));
+  eaten += Math.max(0, Math.min(foodForStep(step) - 1, Math.floor((save.foodTowardNext || 0) + 1e-6)));
   return { stage: index, eaten, needed, share: needed ? eaten / needed : 1, done: false };
 }
 

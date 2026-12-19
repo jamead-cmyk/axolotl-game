@@ -160,7 +160,8 @@ export const PLANT = {
 export const WORM = {
   earthwormScale: 1.125, // was 0.9
   bloodwormScale: 0.675, // was 0.9
-  bundle: [2, 3],        // bloodworms in each bundle (picked at random for each spot when the level starts)
+  bundle: [2, 3],        // bloodworms in each bundle (picked at random for each spot when the level starts);
+                         // a whole bundle counts as one food toward growing up (each worm still gives energy)
   bundleSpread: 16,      // how far apart the worms in a bundle sit (pixels)
 };
 

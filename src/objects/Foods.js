@@ -95,6 +95,7 @@ export default class Foods {
     return spots.map(([dx, dy], i) => {
       const item = this.add('bloodworm', x + dx * r, y + dy * r);
       item.phase = phase + i * 0.5; // (drift together, wiggle a little apart)
+      item.growthShare = 1 / n;     // the whole bundle counts as one food toward growing up
       return item;
     });
   }
