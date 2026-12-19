@@ -147,7 +147,8 @@ export const PLANT = {
   swaySpeed: 0.55,       // sways per second, roughly
   headOn: 45,            // a tap this close to the face (at baby size; more when bigger) is "on the head": a round power gulp
   headNear: 140,         // ...and out to this far is "near the head": a power gulp aimed that way, in a cone
-  coneAngle: 90,         // the cone's width in degrees; it reaches farther, so its area matches the round one
+  coneAngle: 90,         // the cone's width in degrees
+  coneSize: 0.7,         // the cone's area, as a share of the round gulp's (30% smaller); with 90 degrees it reaches 1.67 x the circle's radius
   powerReach: 1.5,       // the power gulp reaches 50% farther than the axolotl's gulp does now
   powerPull: 2.5,        // ...and pulls this much harder, so things in range arrive in time
   powerTime: 0.75,       // seconds a power gulp sucks

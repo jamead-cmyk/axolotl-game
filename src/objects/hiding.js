@@ -21,14 +21,15 @@
 
 // The power gulp's shape (design doc, section 9). With no direction it's a
 // circle around the mouth with radius r. Aimed (dir is a unit vector), it's a
-// cone from the mouth with the same area: a cone coneAngle degrees wide reaches
-// r x sqrt(pi / half the angle in radians), so 2r for a 90-degree cone.
-export function powerGulpArea(mouth, r, dir, coneAngle) {
+// cone from the mouth whose area is `size` times the circle's (1 = the same):
+// a cone coneAngle degrees wide reaches r x sqrt(size x pi / half the angle in
+// radians), so 2r for a 90-degree cone of the same area, 1.67r at 70% of it.
+export function powerGulpArea(mouth, r, dir, coneAngle, size = 1) {
   if (!dir) {
     return { cone: false, reach: r, contains: (x, y) => Math.hypot(x - mouth.x, y - mouth.y) < r };
   }
   const half = (coneAngle / 2) * Math.PI / 180;
-  const reach = r * Math.sqrt(Math.PI / half);
+  const reach = r * Math.sqrt((size * Math.PI) / half);
   const cosHalf = Math.cos(half);
   return {
     cone: true,

@@ -68,6 +68,25 @@ function partKey(scene, key, part) {
     c.globalCompositeOperation = 'destination-in';
     c.fillStyle = fade;
     c.fillRect(0, 0, src.width, src.height);
+    // The face with its mouth open for a gulp: wide ('headOpen'), or wider for a
+    // power gulp ('headOpenBig'), over the smile, a bit below the middle of the head.
+    const open = part === 'headOpen' ? 1 : part === 'headOpenBig' ? 1.6 : 0;
+    if (open) {
+      const sx = src.width / RESTING.width;
+      const sy = src.height / RESTING.height;
+      const mx = RESTING.head.x * sx;
+      const my = (RESTING.head.y + 27) * sy;
+      const w = 17 * open * sx;
+      const h = 12 * open * sy;
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#5a1a32';                              // inside of the mouth
+      c.beginPath(); c.ellipse(mx, my, w, h, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d9667f';                              // tongue
+      c.beginPath(); c.ellipse(mx, my + h * 0.45, w * 0.6, h * 0.35, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(58, 36, 48, 0.85)';             // lips
+      c.lineWidth = 3 * sx;
+      c.beginPath(); c.ellipse(mx, my, w, h, 0, 0, Math.PI * 2); c.stroke();
+    }
     if (scene.textures.exists(name)) scene.textures.remove(name);
     scene.textures.addCanvas(name, canvas);
     partCache.set(name, src);
@@ -317,7 +336,7 @@ export default class Axolotl {
   // swallows, then a lump slides down its throat.
   gulp() {
     this.gulpTime = GULP_TIME;
-    this.showFace(ART.axolotlEat, 0.32);
+    this.showFace(ART.axolotlEat, 0.4); // mouth open through the suck and the swallow
   }
 
   // ---------- hiding behind a plant (PlayScene decides when) ----------
@@ -800,7 +819,10 @@ export default class Axolotl {
     const puff = this.powerTime > 0 ? 1.1 : 1;         // cheeks puffed for the power gulp
     const breathe = 1 + Math.sin(t / 400) * 0.03;
     const scale = this.baseScale * (this.popScale || 1) * puff;
-    this.face.setTexture(partKey(this.scene, ART.axolotlIdle, 'head'))
+    // Mouth open while it sucks or gulps, and wider for a power gulp.
+    const eating = this.gulpTime > 0 || this.faceKey === ART.axolotlEat;
+    const mouth = this.powerTime > 0 ? 'headOpenBig' : eating ? 'headOpen' : 'head';
+    this.face.setTexture(partKey(this.scene, ART.axolotlIdle, mouth))
       .setOrigin(0.5, RESTING.head.y / RESTING.height)
       .setPosition(this.hideHead.x, this.hideHead.y)
       .setScale(scale, scale * breathe)

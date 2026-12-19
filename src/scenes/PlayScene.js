@@ -512,15 +512,15 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   // The power gulp: sucks in everything, good and bad, within 50% more than its
-  // usual gulp: in a circle around the mouth, or, aimed (dir), in a cone of the
-  // same area (objects/hiding.js).
+  // usual gulp: in a circle around the mouth, or, aimed (dir), in a cone with
+  // 70% of the circle's area (objects/hiding.js).
   powerGulp(dir = null) {
     const ax = this.axolotl;
     if (!ax.powerGulp(dir)) return;
     sfx.powerGulp();
     const mouth = ax.mouth();
     const r = EAT.suctionRadius * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * PLANT.powerReach;
-    const area = powerGulpArea(mouth, r, dir, PLANT.coneAngle);
+    const area = powerGulpArea(mouth, r, dir, PLANT.coneAngle, PLANT.coneSize);
     const duration = PLANT.powerTime * 1000;
     if (!area.cone) {
       // A swirl ring as wide as its reach, shrinking into the mouth.
