@@ -70,7 +70,7 @@ Every picture these features use is a PNG in `public/assets/drawings/`, listed i
 
 ### Play-testing shortcuts
 
-Add `?show=book`, `?show=tank`, `?show=about` or `?show=card` to the web address to open that screen straight away.
+Add `?show=book`, `?show=tank`, `?show=about`, `?show=card` or `?show=dress` to the web address to open that screen straight away.
 
 ## Changing the numbers
 

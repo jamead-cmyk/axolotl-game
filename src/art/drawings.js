@@ -120,3 +120,23 @@ export function addDrawingButton(scene, x, y, name, scale, onTap) {
   });
   return img;
 }
+
+// A dark shadow of any picture (for things not found yet), made once and kept.
+// Drawn into a canvas, so it looks the same with WebGL or without it.
+export function shadowKey(scene, key, color = '#274a5a') {
+  const name = `${key}__shadow`;
+  if (scene.textures.exists(name)) return name;
+  if (!scene.textures.exists(key)) return key;
+  const src = scene.textures.get(key).getSourceImage();
+  if (!src || !src.width) return key;
+  const canvas = document.createElement('canvas');
+  canvas.width = src.width;
+  canvas.height = src.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  scene.textures.addCanvas(name, canvas);
+  return name;
+}

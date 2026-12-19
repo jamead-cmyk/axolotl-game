@@ -9,8 +9,8 @@ import { loadSave } from '../systems/save.js';
 import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawings.js';
 
 // Play-testing shortcut: add ?show=book (or tank, about, card) to the web
-// address to open that screen straight away.
-const SHORTCUTS = { book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene' };
+// address to open that screen straight away (or dress, for the dress-up screen).
+const SHORTCUTS = { book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene', dress: 'CustomizeScene' };
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -56,6 +56,6 @@ export default class BootScene extends Phaser.Scene {
     // The axolotl is drawn in the look chosen on the customizing screen.
     makeAxolotlTextures(this, loadSave().look);
     const show = new URLSearchParams(window.location.search).get('show');
-    this.scene.start(SHORTCUTS[show] || 'TitleScene');
+    this.scene.start(SHORTCUTS[show] || 'TitleScene', show === 'dress' ? { next: 'TitleScene' } : {});
   }
 }

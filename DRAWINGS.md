@@ -12,7 +12,8 @@ Tips:
 - The game fits each picture into its width and height and keeps its shape, so a different size is fine. Matching the shape (wide, tall or square) looks best.
 - Use a see-through (transparent) background for everything except the two backgrounds and the link preview.
 - Draw creatures facing right; the game turns them around when they swim the other way.
-- Frames (`Card_Frame_...`, `Book_GoldFrame`) need a see-through middle.
+- Frames (`Card_Frame_...`, `Book_GoldFrame`) need a see-through middle. The card frames are stretched over the whole 1080 x 1350 card, so keep that shape.
+- `Share_LinkPreview.png` (the picture a link to the game shows in messages) should stay exactly 1200 x 630.
 - `Tank_Background`: keep the sand in the bottom sixth of the picture; decorations and resting axolotls sit on it.
 - The list the game reads is `public/assets/drawings/manifest.json`. Only change it to add a brand-new picture.
 - A missing or broken file shows a pale "?" bubble instead, and the game keeps working.

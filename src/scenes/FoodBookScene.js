@@ -12,7 +12,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { DRAW, addDrawing, addDrawingButton, drawingKey, fitImage } from '../art/drawings.js';
+import { DRAW, addDrawing, addDrawingButton, drawingKey, fitImage, shadowKey } from '../art/drawings.js';
 import { BOOK_PAGES, GOOD_FOODS, BAD_FOODS } from '../content/collection.js';
 import { isFound } from '../systems/progress.js';
 import { loadSave, writeSave } from '../systems/save.js';
@@ -141,9 +141,10 @@ export default class FoodBookScene extends Phaser.Scene {
 
     const isFact = this.page === 'facts';
     const picKey = isFact && !found ? DRAW.unknown : entry.picture;
-    const pic = this.add.image(cx, cy - h * 0.08, drawingKey(this, picKey));
+    const key = drawingKey(this, picKey);
+    const pic = this.add.image(cx, cy - h * 0.08, !found && !isFact ? shadowKey(this, key) : key);
     fitImage(pic, w * 0.8, h * 0.62);
-    if (!found && !isFact) pic.setTint(0x274a5a).setTintMode(Phaser.TintModes.FILL).setAlpha(0.8);
+    if (!found && !isFact) pic.setAlpha(0.75);
     objects.push(pic);
 
     // Its name under it once found; "?" until then.

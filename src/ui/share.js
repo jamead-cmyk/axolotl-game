@@ -110,6 +110,10 @@ export function drawAxolotlCard(scene, info) {
   ctx.lineTo(0, H);
   ctx.fill();
 
+  // The frame goes under the words and the axolotl, so nothing in it hides them.
+  const frame = source(scene, CARD_FRAMES[info.frame % CARD_FRAMES.length]);
+  if (frame) ctx.drawImage(frame, 0, 0, W, H);
+
   const name = (info.name || '').trim();
   if (name) {
     text(ctx, 'Meet', W / 2, 190, 64, '#ffffff', '#0b2a3a', 10);
@@ -134,9 +138,6 @@ export function drawAxolotlCard(scene, info) {
   text(ctx, `${morphName(info.look)}  ·  size ${size} of ${steps}`, W / 2, 1010, 50, '#ffffff', '#0b2a3a', 9);
   text(ctx, `Foods found: ${info.found} of ${info.total}`, W / 2, 1075, 44, '#ffffff', '#0b2a3a', 9);
   footer(ctx, W, 1205);
-
-  const frame = source(scene, CARD_FRAMES[info.frame % CARD_FRAMES.length]);
-  if (frame) ctx.drawImage(frame, 0, 0, W, H);
   return canvas;
 }
 

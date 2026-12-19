@@ -125,6 +125,12 @@ export default class HomeTankScene extends Phaser.Scene {
     this.trayItems = [];
     const inTank = new Set(this.save.tank.map((t) => t.id));
     const waiting = DECORATIONS.filter((d) => this.save.decor.includes(d.id) && !inTank.has(d.id));
+    // Nothing waiting: a faint gift bubble hints that the levels hide decorations.
+    if (!waiting.length) {
+      const hint = this.add.image(W / 2, TRAY_H / 2, drawingKey(this, DRAW.giftBubble)).setDepth(41).setAlpha(0.45);
+      fitImage(hint, 70, 70);
+      this.trayItems.push(hint);
+    }
     const step = Math.min(110, (W - 280) / Math.max(1, waiting.length));
     waiting.forEach((d, i) => {
       const x = 160 + step * (i + 0.5);
