@@ -10,7 +10,7 @@
 //   - Fact cards: one new card each time a level is finished.
 
 import {
-  GOOD_FOODS, BAD_FOODS, RARE_FOODS, RARE_FOOD_IDS, DECORATIONS, VISITORS, RARE_MORPHS, FACTS,
+  GOOD_FOODS, BAD_FOODS, RARE_FOODS, RARE_FOOD_IDS, RARE_SHRIMP_IDS, DECORATIONS, VISITORS, RARE_MORPHS, FACTS,
 } from '../content/collection.js';
 import { RARE } from '../config.js';
 
@@ -121,7 +121,7 @@ export function unlockNextFact(save) {
 // The rules for the rare morphs.
 const EARN = {
   piebald: (s) => s.levelsDone.includes(1),
-  gfp: (s) => RARE_FOOD_IDS.some((id) => s.book[id]),
+  gfp: (s) => [...RARE_FOOD_IDS, ...RARE_SHRIMP_IDS].some((id) => s.book[id]),
   mosaic: (s) => Object.keys(s.visitors).length >= 3,
 };
 

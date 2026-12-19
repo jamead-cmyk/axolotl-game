@@ -112,6 +112,11 @@ export const SHRIMP = {
   turnEvery: [3, 7],     // seconds between turning around on its own (never while the axolotl is close)
   standHeight: 11,       // its middle sits this far above the sand
   scale: 0.85,           // drawn size
+  // Rare colors (design doc, section 16, "Rare finds"): each cherry shrimp that
+  // appears has this chance of being blue, the same of being yellow and the same
+  // of being green, so each color is about 3% as common as the red ones.
+  rareColorChance: 0.03,
+  rareTwinkleEvery: [1.2, 2.2], // seconds between a rare one's twinkles
 };
 
 // Threats: the baby snapping turtle.

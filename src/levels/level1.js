@@ -107,35 +107,24 @@ export const LEVEL1 = {
     { x: 1900, y: 320 }, { x: 3520, y: 320 },
   ],
 
-  // Good foods (bloodworms and earthworms) are plentiful; bad foods are few.
+  // Good foods: bloodworms and earthworms (half as many as at first, December 19,
+  // 2026), plus the cherry shrimp below. Bad foods are few.
   // Earthworms in the water slowly sink to the sand and wriggle there.
   foods: [
     // first copy of the painting: learning to swim and eat
     { type: 'bloodworm', x: 560, y: 440 },
     { type: 'earthworm', x: 820, y: 520 },
-    { type: 'bloodworm', x: 960, y: 380 },
     { type: 'bloodworm', x: 1100, y: 640 },
-    { type: 'earthworm', x: 1250, y: 460 },
-    { type: 'bloodworm', x: 1400, y: 760 },
     { type: 'bloodworm', x: 1520, y: 420 },
     // second copy: the first turtle lives here
     { type: 'earthworm', x: 1700, y: 560 },
-    { type: 'bloodworm', x: 1850, y: 380 },
     { type: 'bloodworm', x: 2000, y: 720 },
-    { type: 'earthworm', x: 2150, y: 450 },
-    { type: 'bloodworm', x: 2320, y: 900 },
     { type: 'bloodworm', x: 2480, y: 400 },
     { type: 'earthworm', x: 2650, y: 600 },
-    { type: 'bloodworm', x: 2800, y: 780 },
     { type: 'bloodworm', x: 2950, y: 460 },
     // third copy: the second turtle, then the big pot
-    { type: 'earthworm', x: 3150, y: 520 },
-    { type: 'bloodworm', x: 3320, y: 380 },
     { type: 'bloodworm', x: 3480, y: 700 },
     { type: 'earthworm', x: 3650, y: 440 },
-    { type: 'bloodworm', x: 3820, y: 820 },
-    { type: 'bloodworm', x: 3980, y: 400 },
-    { type: 'earthworm', x: 4120, y: 600 },
     { type: 'bloodworm', x: 4700, y: 520 },
     { type: 'earthworm', x: 4800, y: 400 },
 
@@ -155,22 +144,26 @@ export const LEVEL1 = {
     // shrimp (design doc, section 4): from the second copy on, after the
     // player has learned to swim and eat. A y deep in the sand means "walks on
     // the sand" (it's placed on the sand); otherwise it hovers in the water.
-    // Cherry shrimp (good) dart away head-on: sneak up from behind.
+    // Cherry shrimp (good) dart away head-on: sneak up from behind. Now and then
+    // one turns up in a rare color: blue, yellow or green (see Foods.js).
+    // 9 cherry and 4 spiny (25% more than the first 7 and 3, December 19, 2026).
     { type: 'cherryShrimp', x: 1960, y: 2000 },
+    { type: 'cherryShrimp', x: 2100, y: 2000 },
     { type: 'cherryShrimp', x: 2420, y: 2000 },
     { type: 'cherryShrimp', x: 2780, y: 640 },
+    { type: 'cherryShrimp', x: 3050, y: 560 },
     { type: 'cherryShrimp', x: 3200, y: 2000 },
     { type: 'cherryShrimp', x: 3760, y: 2000 },
     { type: 'cherryShrimp', x: 4250, y: 560 },
     { type: 'cherryShrimp', x: 4650, y: 2000 },
     // Spiny shrimp (bad): light gray, striped and spiky. They dart too.
+    { type: 'spinyShrimp', x: 2150, y: 780 },
     { type: 'spinyShrimp', x: 2620, y: 2000 },
     { type: 'spinyShrimp', x: 3450, y: 720 },
     { type: 'spinyShrimp', x: 3980, y: 2000 },
 
     // on the floating dock: earthworms and a shiny find, worth the trip
-    { type: 'earthworm', x: 110, y: 244 },
-    { type: 'earthworm', x: 230, y: 244 },
+    { type: 'earthworm', x: 170, y: 244 },
     { type: 'shiny', x: 40, y: 238 },
   ],
 };

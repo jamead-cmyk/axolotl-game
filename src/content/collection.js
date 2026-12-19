@@ -39,12 +39,22 @@ export const RARE_FOODS = [
     fact: 'Blackworms are thin worms that wiggle in a ball. Many keepers feed them to axolotls.' },
   { id: 'daphnia', picture: 'Rare_Daphnia', name: 'Daphnia',
     fact: 'Daphnia, or water fleas, hop through the water. Baby axolotls eat them.' },
+  // Rare cherry shrimp colors: now and then a cherry shrimp turns up in one of these.
+  { id: 'blueCherryShrimp', picture: 'Rare_CherryShrimp_Blue', name: 'Blue cherry shrimp',
+    fact: 'Keepers call blue ones blue dream shrimp. They are the same kind as red cherry shrimp.' },
+  { id: 'yellowCherryShrimp', picture: 'Rare_CherryShrimp_Yellow', name: 'Yellow cherry shrimp',
+    fact: 'Cherry shrimp come in many colors. Keepers bred this sunny yellow one.' },
+  { id: 'greenCherryShrimp', picture: 'Rare_CherryShrimp_Green', name: 'Green cherry shrimp',
+    fact: 'Green ones are called green jade shrimp. They hide well among water plants.' },
   { id: 'shiny', picture: ART.shiny, name: 'Shiny marble',
     fact: 'A shiny marble from the dock. Too big to swallow, so it is a treasure to keep.' },
 ];
 
 // The rare foods that can appear in a level (not the marble, which sits on the dock).
 export const RARE_FOOD_IDS = ['goldenBloodworm', 'blackworm', 'daphnia'];
+
+// The rare cherry shrimp colors (a cherry shrimp turns up in one now and then).
+export const RARE_SHRIMP_IDS = ['blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp'];
 
 // ---------- the home tank ----------
 

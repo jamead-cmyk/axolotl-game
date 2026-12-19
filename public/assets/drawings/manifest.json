@@ -98,6 +98,30 @@
    "shows": "Rare food: a tiny see-through water flea (daphnia), drawn big."
   },
   {
+   "name": "Rare_CherryShrimp_Blue",
+   "file": "Rare_CherryShrimp_Blue.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Rare food: a blue cherry shrimp (same shape as the red one: smooth, curved back, long feelers, fan tail). Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_Yellow",
+   "file": "Rare_CherryShrimp_Yellow.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Rare food: a yellow cherry shrimp (same shape as the red one: smooth, curved back, long feelers, fan tail). Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_Green",
+   "file": "Rare_CherryShrimp_Green.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Rare food: a green cherry shrimp (same shape as the red one: smooth, curved back, long feelers, fan tail). Facing right."
+  },
+  {
    "name": "Find_GiftBubble",
    "file": "Find_GiftBubble.png",
    "width": 80,

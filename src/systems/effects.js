@@ -35,6 +35,19 @@ export default class Effects {
     if (strong) img.setTint(0xffd23f);
   }
 
+  // A rare shrimp's twinkle: one little sparkle that pops up and fades.
+  twinkle(x, y) {
+    const img = this.burst(ART.eatSparkle, x + Phaser.Math.Between(-14, 14), y + Phaser.Math.Between(-6, 6), {
+      scale: 0.9,
+      angle: 90,
+      alpha: 0,
+      y: y - 22,
+      duration: 650,
+      ease: 'Sine.easeOut',
+    }, 16);
+    img.setScale(0.25);
+  }
+
   sparkle(x, y) {
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2;

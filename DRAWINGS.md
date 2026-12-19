@@ -42,6 +42,9 @@ The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row
 | `Rare_GoldenBloodworm.png` | 64 x 48 | Rare food: a golden, sparkly bloodworm. Facing right. |
 | `Rare_Blackworm.png` | 72 x 40 | Rare food: a thin, dark blackworm. Facing right. |
 | `Rare_Daphnia.png` | 64 x 64 | Rare food: a tiny see-through water flea (daphnia), drawn big. |
+| `Rare_CherryShrimp_Blue.png` | 128 x 80 | Rare food: a blue cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
+| `Rare_CherryShrimp_Yellow.png` | 128 x 80 | Rare food: a yellow cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
+| `Rare_CherryShrimp_Green.png` | 128 x 80 | Rare food: a green cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
 | `Find_GiftBubble.png` | 80 x 80 | A big shiny bubble with a sparkle, hiding a decoration somewhere in a level. |
 
 ## Home tank

@@ -9,6 +9,10 @@
 //   cherry shrimp (good) bright red, smooth, long feelers; walks on the sand or
 //                     hovers, and shoots backward if you come at it head-on
 //                     (sneak up from behind). See shrimpBrain.js.
+//   blue / yellow / green cherry shrimp (good, rare): the same shrimp in a rare
+//                     color. Each cherry shrimp that appears has a small chance
+//                     (SHRIMP.rareColorChance per color) of being one; they
+//                     twinkle now and then and go on the food book's rare page
 //   spiny shrimp  (bad)  LIGHT gray with a dark outline, dark stripes and spines;
 //                     darts away head-on just like the cherry shrimp
 //   hydra     (bad)   green stalk standing on the sand, bumpy stinging arms that
@@ -42,6 +46,11 @@ const TYPES = {
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
   spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
+  // Rare cherry shrimp colors: swap-in drawings, one picture each (no "_Flick"
+  // picture: the shrimp squeezes and tips for the flick instead).
+  blueCherryShrimp: { key: 'Rare_CherryShrimp_Blue', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  yellowCherryShrimp: { key: 'Rare_CherryShrimp_Yellow', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  greenCherryShrimp: { key: 'Rare_CherryShrimp_Green', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   // Rare finds and the gift bubble (design doc, section 16). size: the box (in pixels)
   // the drawing is fitted into, whatever size its file is.
   goldenBloodworm: { key: 'Rare_GoldenBloodworm', good: true, rare: true, once: true, energy: RARE.energy, size: 56 },
@@ -49,6 +58,14 @@ const TYPES = {
   daphnia: { key: 'Rare_Daphnia', good: true, rare: true, once: true, energy: RARE.energy, size: 46 },
   gift: { key: DRAW.giftBubble, good: true, gift: true, once: true, energy: 0, size: 72 },
 };
+
+// Which color a cherry shrimp turns up in: usually red, now and then a rare one.
+const RARE_SHRIMP_TYPES = ['blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp'];
+export function cherryShrimpColor(rand = Math.random) {
+  const roll = rand();
+  const i = Math.floor(roll / SHRIMP.rareColorChance);
+  return i < RARE_SHRIMP_TYPES.length ? RARE_SHRIMP_TYPES[i] : 'cherryShrimp';
+}
 
 export default class Foods {
   constructor(scene, layout) {
@@ -59,16 +76,23 @@ export default class Foods {
     }
   }
 
+  // A food type's settings; a swap-in drawing is fitted into its box, whatever size its file is.
+  infoFor(type) {
+    const info = TYPES[type];
+    if (!info.size) return info;
+    const key = drawingKey(this.scene, info.key);
+    const tex = this.scene.textures.get(key).getSourceImage();
+    const box = drawingSize(info.key);
+    const fit = Math.min(info.size / Math.max(tex.width, 1), (info.size * box.height / box.width) / Math.max(tex.height, 1));
+    return { ...info, key, scale: fit };
+  }
+
   add(type, x, y) {
-    let info = TYPES[type];
-    if (info.size) {
-      // A swap-in drawing: fit it into its box, whatever size the file is.
-      const key = drawingKey(this.scene, info.key);
-      const tex = this.scene.textures.get(key).getSourceImage();
-      const box = drawingSize(info.key);
-      const fit = Math.min(info.size / Math.max(tex.width, 1), (info.size * box.height / box.width) / Math.max(tex.height, 1));
-      info = { ...info, key, scale: fit };
-    }
+    // A cherry shrimp spot can hold a rare blue, yellow or green one (rolled
+    // again each time it comes back). Learn to play leaves shrimp alone.
+    const cherrySpot = type === 'cherryShrimp';
+    if (cherrySpot) type = cherryShrimpColor();
+    const info = this.infoFor(type);
     if (info.onSand) y = this.scene.floorAt(x) - info.onSand * info.scale;
     const sprite = this.scene.add.image(x, y, info.key).setScale(info.scale).setDepth(15);
     const item = {
@@ -83,6 +107,8 @@ export default class Foods {
       phase: Math.random() * 10,
       dartTimer: Math.random() * 2,
       dartVel: new Phaser.Math.Vector2(0, 0),
+      cherrySpot,
+      twinkleIn: 0.5 + Math.random(),
     };
     if (info.dart) {
       initShrimp(item, this.scene.floorAt(x));
@@ -189,15 +215,25 @@ export default class Foods {
     const s = item.sprite;
     const base = item.info.scale;
     const flicking = item.dartLeft > SHRIMP.dartTime * 0.45;
-    const key = flicking ? item.info.flick : item.info.key;
+    const key = flicking && item.info.flick ? item.info.flick : item.info.key;
     if (s.texture.key !== key) s.setTexture(key);
+    // A shrimp with no flick picture squeezes and tips back for the flick instead.
+    const squeeze = flicking && !item.info.flick ? 0.75 : 1;
+    // A rare color twinkles now and then, so it's easy to spot.
+    if (item.info.rareShrimp) {
+      item.twinkleIn -= dt;
+      if (item.twinkleIn <= 0) {
+        item.twinkleIn = Phaser.Math.FloatBetween(...SHRIMP.rareTwinkleEvery);
+        if (this.onScreen(item.pos.x, item.pos.y)) this.scene.effects.twinkle(item.pos.x, item.pos.y - 8);
+      }
+    }
     // Turning around squeezes it thin for a moment instead of snapping.
     const face = Math.sign(item.dirShown || item.dir) * Math.max(0.2, Math.abs(item.dirShown));
     // Little steps (on the sand) or a gentle paddle (hovering).
     const busy = item.dartLeft > 0 ? 0 : 1;
     const wobble = item.walker ? Math.sin(t * 14) * 0.03 : Math.sin(t * 3) * 0.05;
-    s.rotation = item.tilt + wobble * busy;
-    s.setScale(base * face * (1 + Math.sin(t * 9) * 0.03 * busy), base);
+    s.rotation = item.tilt + wobble * busy + (squeeze < 1 ? -0.35 * Math.sign(face) : 0);
+    s.setScale(base * face * squeeze * (1 + Math.sin(t * 9) * 0.03 * busy), base * (squeeze < 1 ? 1.1 : 1));
   }
 
   onScreen(x, y) {
@@ -326,6 +362,12 @@ export default class Foods {
       item.home.x = Phaser.Math.Clamp(item.spotX + Phaser.Math.Between(-120, 120), 400, LEVEL.width - 400);
       item.pos.set(item.home.x, LEVEL.waterY + 20);
       item.restLeft = BAD.capRestTime;
+    }
+    if (item.cherrySpot) {
+      // Each time a cherry shrimp comes back, it might be a rare color (or red again).
+      item.type = cherryShrimpColor();
+      item.info = this.infoFor(item.type);
+      item.sprite.setTexture(item.info.key).setScale(item.info.scale);
     }
     if (item.info.dart) resetShrimp(item, this.scene.floorAt(item.home.x));
     item.sprite.setPosition(item.pos.x, item.pos.y).setVisible(true);

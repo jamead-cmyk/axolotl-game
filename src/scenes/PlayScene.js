@@ -493,7 +493,8 @@ export default class PlayScene extends Phaser.Scene {
   foundFood(item) {
     const first = recordEaten(this.save, item.type);
     if (item.info.rare) {
-      rareEaten(this.save);
+      // (A rare shrimp color doesn't reset the clock toward a rare food.)
+      if (!item.info.rareShrimp) rareEaten(this.save);
       const entry = RARE_FOODS.find((e) => e.id === item.type);
       foundBanner(this, entry.picture, 'Rare find!');
     } else if (first) {
