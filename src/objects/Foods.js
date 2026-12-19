@@ -153,7 +153,7 @@ export default class Foods {
     const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
     // A power gulp (hiding in a plant, design doc section 9): it reaches 50%
     // farther than the axolotl's gulp does now (an adult's big gulp included)
-    // and catches every good food in range, shrimp too, until it's eaten.
+    // and sucks in everything in range, good and bad, shrimp too.
     const powerR = axolotl.powerTime > 0 ? suctionR * (axolotl.gulpReach || 1) * PLANT.powerReach : 0;
     // What the shrimp see: the mouth, and which way the axolotl is moving.
     const shrimpEnv = {
@@ -174,7 +174,7 @@ export default class Foods {
       }
 
       // Caught by a power gulp: it stops moving on its own and is pulled in.
-      if (powerR > 0 && item.info.good && !item.captured && canEat) {
+      if (powerR > 0 && !item.captured && canEat) {
         const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x + item.pull.x, item.pos.y + item.pull.y);
         if (d < powerR) item.captured = true;
       }
@@ -202,7 +202,10 @@ export default class Foods {
         item.sprite.setPosition(item.pos.x + item.pull.x, item.pos.y + item.pull.y);
         sucking = true;
         const left = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.sprite.x, item.sprite.y);
-        if (canEat && left < mouthR) this.scene.onGoodFood(item);
+        if (canEat && left < mouthR) {
+          if (item.info.good) this.scene.onGoodFood(item);
+          else this.scene.onBadFood(item);
+        }
         continue;
       }
       // (A shrimp mid-dart is too quick to be sucked in.)

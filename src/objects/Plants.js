@@ -32,7 +32,7 @@ export class Plant {
     this.kind = cfg.kind;
     this.x = cfg.x;
     this.rootY = scene.floorAt(cfg.x) + SINK;
-    this.image = addDrawing(scene, this.x, this.rootY, PLANT_KINDS[cfg.kind] || PLANT_KINDS.anubiasNana)
+    this.image = addDrawing(scene, this.x, this.rootY, PLANT_KINDS[cfg.kind] || PLANT_KINDS.anubiasNana, PLANT.size)
       .setOrigin(0.5, 1).setDepth(DEPTH_BEHIND);
     this.baseScaleX = this.image.scaleX;
     this.baseScaleY = this.image.scaleY;

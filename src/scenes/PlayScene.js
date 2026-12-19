@@ -14,7 +14,7 @@
 //     swims in front of them. Double-tap a plant's middle, close enough that a
 //     dash would reach it, and it hides behind it, head and tail tip showing.
 //     Turtles can't see it there and swim away. Tap its head for a power gulp,
-//     which sucks in every good food in range. Double-tap outside the plant to
+//     which sucks in everything in range, bad foods too. Double-tap outside the plant to
 //     come out.
 //   - Fill the energy bar past the flag, then press on the axolotl, pull back
 //     and let go (a slingshot) to smash the sticks plugging the big pot at the
@@ -508,7 +508,7 @@ export default class PlayScene extends Phaser.Scene {
     sfx.rustle();
   }
 
-  // The power gulp: sucks in every good food within 50% more than its usual gulp.
+  // The power gulp: sucks in everything within 50% more than its usual gulp, good and bad.
   powerGulp() {
     const ax = this.axolotl;
     if (!ax.powerGulp()) return;

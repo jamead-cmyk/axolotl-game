@@ -147,7 +147,7 @@ Light green plants in level 1 that the axolotl can hide behind (design doc, sect
 standing up, with its root at the **bottom middle** of the picture: the game plants that spot on the sand
 and sways the plant around it. The axolotl hides behind the middle of the picture, so leafy middles hide it
 best. Its head and tail tip are drawn on top of the plant from the axolotl's own picture, so no extra
-"hiding" drawing is needed. Taller or wider pictures make taller or wider plants.
+"hiding" drawing is needed. The game draws each plant 25% bigger than the size in the table (`PLANT.size` in `src/config.js`).
 
 | File | Size (pixels) | What it shows |
 |---|---|---|

@@ -142,6 +142,7 @@ export const PLANT = {
   doubleTapMove: 60,     // ...and less than this many pixels apart on screen
   reachExtra: 20,        // pixels of slack on "a dash would reach it"
   hideSpot: 0.5,         // the axolotl hides at this height up the plant (its middle)
+  size: 1.25,            // plants are drawn this much bigger than their drawing's box in the manifest (25% bigger)
   swayAngle: 2.2,        // how far a plant sways, in degrees each way
   swaySpeed: 0.55,       // sways per second, roughly
   headTap: 50,           // a tap this close to the head (at baby size; more when bigger) is a power gulp

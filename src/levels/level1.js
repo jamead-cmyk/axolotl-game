@@ -112,14 +112,14 @@ export const LEVEL1 = {
   // to rocks). kind picks the drawing (see objects/Plants.js); x is the level
   // position of its root. They're spaced 900 to 960 apart, so one or two are
   // on screen at any time (on screens up to about 1600 wide; the game is
-  // 1280 wide), and kept clear of the hydra.
+  // 1280 wide) at their size (config.js PLANT.size), and kept clear of the hydra.
   plants: [
-    { kind: 'javaFern', x: 150 },          // under the dock, by the start
-    { kind: 'anubiasNana', x: 1050 },      // between two pots (Learn to play uses this one)
-    { kind: 'anubiasBarteri', x: 1950 },   // the first turtle's part
-    { kind: 'javaFern', x: 2890 },
-    { kind: 'anubiasNana', x: 3850 },      // the second turtle's part
-    { kind: 'anubiasBarteri', x: 4750 },   // past the big pot
+    { kind: 'javaFern', x: 100 },          // under the dock, by the start
+    { kind: 'anubiasNana', x: 1000 },      // between two pots (Learn to play uses this one)
+    { kind: 'anubiasBarteri', x: 1910 },   // the first turtle's part
+    { kind: 'javaFern', x: 2870 },
+    { kind: 'anubiasNana', x: 3830 },      // the second turtle's part
+    { kind: 'anubiasBarteri', x: 4730 },   // past the big pot
   ],
 
   // Good foods: bloodworms and earthworms (half as many as at first, December 19,
