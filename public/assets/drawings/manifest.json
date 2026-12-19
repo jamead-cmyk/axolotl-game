@@ -122,6 +122,22 @@
    "shows": "Rare food: a green cherry shrimp (same shape as the red one: smooth, curved back, long feelers, fan tail). Facing right."
   },
   {
+   "name": "Food_Snail_Bladder",
+   "file": "Food_Snail_Bladder.png",
+   "width": 96,
+   "height": 72,
+   "group": "Snails",
+   "shows": "Good food: a small bladder snail with a round, light honey-colored shell (a little speckled), a pale foot and two thin feelers. Facing right. Shown small (about 40 pixels wide)."
+  },
+  {
+   "name": "Food_Bad_Snail_Trumpet",
+   "file": "Food_Bad_Snail_Trumpet.png",
+   "width": 192,
+   "height": 112,
+   "group": "Snails",
+   "shows": "Bad food: a big trumpet snail with a long, pointy, dark brown shell with tan flecks and a near-black outline, a gray foot and feelers. Facing right. Shown big (about 86 pixels wide)."
+  },
+  {
    "name": "Find_GiftBubble",
    "file": "Find_GiftBubble.png",
    "width": 80,

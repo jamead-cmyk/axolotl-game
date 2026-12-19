@@ -10,7 +10,7 @@
 //   swim   - hold and move
 //   rest   - let go
 //   floor  - guide it down to walk on the sand
-//   eat    - swim into worms; skip hydra and bottle caps
+//   eat    - swim into worms and little snails; skip hydra, bottle caps and big pointy snails
 //   dash   - a quick tap
 //   jump   - guide it up past the water
 //   land   - onto the dock, walk, and flop back when energy runs out
@@ -29,6 +29,7 @@ import { ART } from '../art/artList.js';
 import { LEVEL, ENERGY, MOVE } from '../config.js';
 import { LEVEL1 } from '../levels/level1.js';
 import { sfx } from '../systems/sounds.js';
+import { drawingKey } from '../art/drawings.js';
 import { onResize } from './layout.js';
 
 const PRACTICE_SECONDS = 10;
@@ -67,9 +68,11 @@ const STEPS = [
     mouse: 'Guide it down to the sand to walk.',
   },
   {
-    id: 'eat', icons: [ART.bloodworm, ART.earthworm, ART.hydra, ART.bottleCap], bad: [false, false, true, true],
-    touch: 'Swim into worms to eat them. Skip the hydra and bottle caps.',
-    mouse: 'Swim into worms to eat them. Skip the hydra and bottle caps.',
+    // (The snails are swap-in drawings, public/assets/drawings/.)
+    id: 'eat', icons: [ART.bloodworm, ART.earthworm, 'Food_Snail_Bladder', ART.hydra, ART.bottleCap, 'Food_Bad_Snail_Trumpet'],
+    bad: [false, false, false, true, true, true],
+    touch: 'Eat worms and little snails. Skip hydra, bottle caps and big pointy snails.',
+    mouse: 'Eat worms and little snails. Skip hydra, bottle caps and big pointy snails.',
   },
   {
     id: 'dash', icons: [ART.dashTrail],
@@ -190,12 +193,16 @@ export default class LearnToPlay {
     const scene = this.scene;
     const n = icons.length;
     icons.forEach((key, i) => {
-      const img = scene.add.image(0, 0, key);
-      const box = n > 1 ? 38 : 80;
+      const img = scene.add.image(0, 0, drawingKey(scene, key));
+      // One big picture, or a grid: 2 across (up to 4 pictures) or 3 across (5 or 6).
+      const cols = n > 4 ? 3 : 2;
+      const rows = Math.ceil(n / cols);
+      const step = n > 4 ? 33 : 42;
+      const box = n > 4 ? 30 : n > 1 ? 38 : 80;
       img.setScale(Math.min(box / img.width, box / img.height));
-      if (n > 1) img.setPosition((i % 2) * 42 - 21, Math.floor(i / 2) * 42 - 21);
+      if (n > 1) img.setPosition(((i % cols) - (cols - 1) / 2) * step, (Math.floor(i / cols) - (rows - 1) / 2) * step);
       this.iconBox.add(img);
-      if (bad[i]) this.iconBox.add(scene.add.image(img.x, img.y, ART.hintNo).setScale(0.42));
+      if (bad[i]) this.iconBox.add(scene.add.image(img.x, img.y, ART.hintNo).setScale(0.42 * box / 38));
     });
     this.countRing.clear();
     this.countText.setText('');

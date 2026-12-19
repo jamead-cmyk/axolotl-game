@@ -198,6 +198,7 @@ export default class FoodBookScene extends Phaser.Scene {
     } else if (BAD_FOODS.some((e) => e.id === entry.id)) {
       if (entry.id === 'hydra') sfx.sting();
       else if (entry.id === 'bottleCap') sfx.clink();
+      else if (entry.id === 'trumpetSnail') sfx.shellKnock();
       else sfx.prickle();
       sfx.sour();
     } else {

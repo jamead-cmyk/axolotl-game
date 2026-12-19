@@ -381,6 +381,14 @@ export const sfx = {
     });
   }),
 
+  // A trumpet snail: a dull, stony "knock-knock" on its hard shell.
+  shellKnock: () => play('shellKnock', 0.2, (t) => {
+    [{ at: 0, v: 1 }, { at: 0.09, v: 0.6 }].forEach(({ at, v }) => {
+      tone(hz(64), hz(64) * 0.85, t + at, 0.05, 0.07 * v, { type: 'triangle', echo: 0.3 });
+      hiss(t + at, 0.025, 0.05 * v, { kind: 'bandpass', q: 2.5, from: 1100, echo: 0.2 });
+    });
+  }),
+
   // A shrimp darting away: a tiny, quiet "flick" and a whisk of water.
   shrimpFlick: () => play('shrimpFlick', 0.15, (t) => {
     hiss(t, 0.02, 0.04, { kind: 'bandpass', q: 5, from: 3500, echo: 0.1 });

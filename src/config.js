@@ -154,6 +154,30 @@ export const PLANT = {
   predatorLeaveSpeed: 240, // how fast they swim off
 };
 
+// Worms (design doc, section 4). Sizes are how big each is drawn (earthworms
+// 25% bigger and bloodworms 25% smaller than at first, December 19, 2026).
+// Each bloodworm spot in the level holds a little bundle of 2 or 3 bloodworms.
+export const WORM = {
+  earthwormScale: 1.125, // was 0.9
+  bloodwormScale: 0.675, // was 0.9
+  bundle: [2, 3],        // bloodworms in each bundle (picked at random for each spot when the level starts)
+  bundleSpread: 16,      // how far apart the worms in a bundle sit (pixels)
+};
+
+// Snails (design doc, section 4, "Snails"): they crawl slowly along the sand and
+// over the stone piles. The bladder snail (good) is small, with a light honey
+// shell; the trumpet snail (bad) is big, with a dark, hard, pointy shell.
+export const SNAIL = {
+  goodSize: 40,          // the bladder snail is drawn this many pixels wide (smaller than a cherry shrimp)
+  badSize: 86,           // the trumpet snail, more than twice as wide
+  goodSpeed: 11,         // crawling speed (pixels per second)
+  badSpeed: 6,           // the big trumpet snail is slower
+  goodPace: 70,          // crawls at most this far from its spot before turning back
+  badPace: 50,
+  turnEvery: [6, 12],    // seconds between turning around on its own
+  maxTilt: 0.55,         // leans with the slope of the sand and rocks, up to this much (radians)
+};
+
 // Rare finds and gifts (design doc, section 16, "Coming back").
 export const RARE = {
   chance: 0.35,          // chance that a rare food turns up somewhere in a level run

@@ -123,7 +123,8 @@ export const LEVEL1 = {
   ],
 
   // Good foods: bloodworms and earthworms (half as many as at first, December 19,
-  // 2026), plus the cherry shrimp below. Bad foods are few.
+  // 2026), plus the cherry shrimp and bladder snails below. Bad foods are few.
+  // Each bloodworm spot holds a bundle of 2 or 3 small bloodworms (config.js WORM).
   // Earthworms in the water slowly sink to the sand and wriggle there.
   foods: [
     // first copy of the painting: learning to swim and eat
@@ -161,7 +162,8 @@ export const LEVEL1 = {
     // the sand" (it's placed on the sand); otherwise it hovers in the water.
     // Cherry shrimp (good) dart away head-on: sneak up from behind. Now and then
     // one turns up in a rare color: blue, yellow or green (see Foods.js).
-    // 9 cherry and 4 spiny (25% more than the first 7 and 3, December 19, 2026).
+    // 11 cherry and 5 spiny (25% more than the first 7 and 3, then 20% more again,
+    // December 19, 2026).
     { type: 'cherryShrimp', x: 1960, y: 2000 },
     { type: 'cherryShrimp', x: 2100, y: 2000 },
     { type: 'cherryShrimp', x: 2420, y: 2000 },
@@ -171,11 +173,30 @@ export const LEVEL1 = {
     { type: 'cherryShrimp', x: 3760, y: 2000 },
     { type: 'cherryShrimp', x: 4250, y: 560 },
     { type: 'cherryShrimp', x: 4650, y: 2000 },
+    { type: 'cherryShrimp', x: 3600, y: 640 },
+    { type: 'cherryShrimp', x: 4450, y: 2000 },
     // Spiny shrimp (bad): light gray, striped and spiky. They dart too.
     { type: 'spinyShrimp', x: 2150, y: 780 },
     { type: 'spinyShrimp', x: 2620, y: 2000 },
     { type: 'spinyShrimp', x: 3450, y: 720 },
     { type: 'spinyShrimp', x: 3980, y: 2000 },
+    { type: 'spinyShrimp', x: 4100, y: 640 },
+
+    // Snails (design doc, section 4, "Snails"): they crawl slowly along the sand
+    // and over the stone piles (the y doesn't matter: they're placed on the ground).
+    // Bladder snails (good): small, light honey shells. From the end of the first
+    // copy of the painting, past the sand Learn to play walks along (x 990 to 1250).
+    { type: 'bladderSnail', x: 1600, y: 2000 },
+    { type: 'bladderSnail', x: 1800, y: 2000 },   // on the stone pile
+    { type: 'bladderSnail', x: 2620, y: 2000 },   // on the stone pile
+    { type: 'bladderSnail', x: 3150, y: 2000 },
+    { type: 'bladderSnail', x: 3840, y: 2000 },   // on the stone pile
+    { type: 'bladderSnail', x: 4620, y: 2000 },   // on the stone pile
+    // Trumpet snails (bad): big, dark, hard, pointy shells. Kept clear of the hydra.
+    { type: 'trumpetSnail', x: 2040, y: 2000 },
+    { type: 'trumpetSnail', x: 2760, y: 2000 },
+    { type: 'trumpetSnail', x: 3380, y: 2000 },
+    { type: 'trumpetSnail', x: 4260, y: 2000 },   // on the stone pile
 
     // on the floating dock: earthworms and a shiny find, worth the trip
     { type: 'earthworm', x: 170, y: 244 },

@@ -633,7 +633,7 @@ export default class PlayScene extends Phaser.Scene {
     this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
     // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
     sfx.gulp();
-    if (item.info.dart) sfx.crunch();
+    if (item.info.dart || item.info.snail) sfx.crunch(); // (a cherry shrimp, or a bladder snail's thin shell)
     const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare;
     sfx.yum(sparkly ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
@@ -711,6 +711,7 @@ export default class PlayScene extends Phaser.Scene {
     if (item.info.dart) sfx.prickle();
     else if (item.type === 'hydra') sfx.sting();
     else if (item.type === 'bottleCap') sfx.clink();
+    else if (item.type === 'trumpetSnail') sfx.shellKnock();
     sfx.sour();
     sfx.spit();
   }

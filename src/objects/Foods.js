@@ -2,7 +2,8 @@
 //
 // Good and bad foods look different in color, shape AND movement,
 // so colorblind kids can tell them apart:
-//   bloodworm (good)  thin red wiggly line, drifts in little loops
+//   bloodworm (good)  thin red wiggly line, drifts in little loops; comes in
+//                     bundles of 2 or 3 (WORM.bundle)
 //   earthworm (good)  long, chunky, pink-brown; sinks slowly and wriggles on the
 //                     sand (in the water) or creeps about (on the dock)
 //   shrimp    (good)  pale, curled, darts in short bursts (not in level 1)
@@ -19,6 +20,10 @@
 //                     sway; it never swims (design doc, section 4)
 //   bottleCap (bad, rare) red plastic cap that tumbles down from the top, lies on
 //                     the sand a few seconds, then is gone for a long while
+//   bladderSnail (good) SMALL snail with a round, LIGHT honey shell; crawls slowly
+//                     on the sand and stone piles (thin shell: safe to eat)
+//   trumpetSnail (bad) BIG snail with a long, DARK, pointy shell and a near-black
+//                     outline; crawls even more slowly (hard shell: don't eat)
 //   cricket   (good)  a bug that hops about on land (not in level 1)
 //   shiny             a shiny marble on land (found once)
 //   goldenBloodworm, blackworm, daphnia (good, rare): turn up now and then
@@ -28,15 +33,15 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT } from '../config.js';
+import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
 import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
 
 const TYPES = {
-  bloodworm: { key: ART.bloodworm, good: true, scale: 0.9 },
-  earthworm: { key: ART.earthworm, good: true, scale: 0.9 },
+  bloodworm: { key: ART.bloodworm, good: true, scale: WORM.bloodwormScale },
+  earthworm: { key: ART.earthworm, good: true, scale: WORM.earthwormScale },
   shrimp: { key: ART.shrimp, good: true, scale: 0.9 },
   cricket: { key: ART.cricket, good: true, scale: 0.9, land: true },
   shiny: { key: ART.shiny, good: true, scale: 0.8, land: true, once: true },
@@ -51,6 +56,10 @@ const TYPES = {
   blueCherryShrimp: { key: 'Rare_CherryShrimp_Blue', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   yellowCherryShrimp: { key: 'Rare_CherryShrimp_Yellow', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   greenCherryShrimp: { key: 'Rare_CherryShrimp_Green', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  // Snails (design doc, section 4, "Snails"): swap-in drawings that crawl on the
+  // sand and stone piles. snail: its crawling speed and how far it wanders.
+  bladderSnail: { key: 'Food_Snail_Bladder', good: true, snail: { speed: SNAIL.goodSpeed, pace: SNAIL.goodPace }, size: SNAIL.goodSize },
+  trumpetSnail: { key: 'Food_Bad_Snail_Trumpet', good: false, snail: { speed: SNAIL.badSpeed, pace: SNAIL.badPace }, size: SNAIL.badSize },
   // Rare finds and the gift bubble (design doc, section 16). size: the box (in pixels)
   // the drawing is fitted into, whatever size its file is.
   goldenBloodworm: { key: 'Rare_GoldenBloodworm', good: true, rare: true, once: true, energy: RARE.energy, size: 56 },
@@ -72,8 +81,22 @@ export default class Foods {
     this.scene = scene;
     this.items = [];
     for (const spot of layout) {
-      this.add(spot.type, spot.x, spot.y);
+      if (spot.type === 'bloodworm') this.addBundle(spot.x, spot.y);
+      else this.add(spot.type, spot.x, spot.y);
     }
+  }
+
+  // A little bundle of 2 or 3 bloodworms that drift together.
+  addBundle(x, y) {
+    const n = Phaser.Math.Between(WORM.bundle[0], WORM.bundle[1]);
+    const r = WORM.bundleSpread;
+    const spots = n === 2 ? [[-0.6, -0.3], [0.6, 0.3]] : [[-0.8, -0.2], [0.7, -0.5], [0, 0.7]];
+    const phase = Math.random() * 10;
+    return spots.map(([dx, dy], i) => {
+      const item = this.add('bloodworm', x + dx * r, y + dy * r);
+      item.phase = phase + i * 0.5; // (drift together, wiggle a little apart)
+      return item;
+    });
   }
 
   // A food type's settings; a swap-in drawing is fitted into its box, whatever size its file is.
@@ -112,6 +135,13 @@ export default class Foods {
     };
     if (info.dart) {
       initShrimp(item, this.scene.floorAt(x));
+      sprite.setPosition(item.pos.x, item.pos.y);
+    }
+    if (info.snail) {
+      item.crawlDir = Math.random() < 0.5 ? -1 : 1;
+      item.turnIn = Phaser.Math.FloatBetween(...SNAIL.turnEvery);
+      this.placeSnail(item, x);
+      item.home.copy(item.pos);
       sprite.setPosition(item.pos.x, item.pos.y);
     }
     if (type === 'hydra') {
@@ -273,10 +303,46 @@ export default class Foods {
     return view.contains(x, y);
   }
 
+  // A snail sits on the sand (or a stone pile) at level x, leaning with the slope.
+  placeSnail(item, x) {
+    const floor = (fx) => this.scene.floorAt(fx);
+    const slope = Math.atan2(floor(x + 12) - floor(x - 12), 24);
+    const tilt = Phaser.Math.Clamp(slope, -SNAIL.maxTilt, SNAIL.maxTilt);
+    const tex = item.sprite.frame;
+    const half = (tex ? tex.realHeight : 40) * item.info.scale * 0.5 - 2;
+    item.tilt = tilt;
+    item.pos.set(x + Math.sin(tilt) * half, floor(x) - Math.cos(tilt) * half);
+  }
+
+  // Crawls slowly back and forth along the ground near its spot.
+  moveSnail(item, dt, t) {
+    const s = item.sprite;
+    const { speed, pace } = item.info.snail;
+    item.turnIn -= dt;
+    if (item.turnIn <= 0) {
+      item.turnIn = Phaser.Math.FloatBetween(...SNAIL.turnEvery);
+      item.crawlDir *= -1;
+    }
+    const groundX = item.groundX ?? item.home.x;
+    let x = groundX + item.crawlDir * speed * dt;
+    if (Math.abs(x - item.home.x) > pace) item.crawlDir = Math.sign(item.home.x - x);
+    x = Phaser.Math.Clamp(x, 40, LEVEL.width - 40);
+    item.groundX = x;
+    this.placeSnail(item, x);
+    // A slow stretch and squeeze as it crawls; drawings face right.
+    const stretch = 1 + Math.sin(t * 2.4) * 0.04;
+    s.rotation = item.tilt;
+    s.setScale(item.info.scale * item.crawlDir * stretch, item.info.scale * (2 - stretch));
+  }
+
   moveItem(item, dt, time) {
     const t = time / 1000 + item.phase;
     const s = item.sprite;
     const base = item.info.scale;
+    if (item.info.snail) {
+      this.moveSnail(item, dt, t);
+      return;
+    }
     switch (item.type) {
       case 'bloodworm':
       case 'goldenBloodworm':
@@ -402,6 +468,7 @@ export default class Foods {
       item.sprite.setTexture(item.info.key).setScale(item.info.scale);
     }
     if (item.info.dart) resetShrimp(item, this.scene.floorAt(item.home.x));
+    if (item.info.snail) item.groundX = item.home.x;
     item.sprite.setPosition(item.pos.x, item.pos.y).setVisible(true);
     this.scene.effects.foodPop(item.pos.x, item.pos.y);
   }

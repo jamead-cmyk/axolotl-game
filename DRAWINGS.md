@@ -1,6 +1,6 @@
 # Drawings to replace
 
-Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16) and the hiding plants (section 9) is a real PNG file in
+Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16), the hiding plants (section 9) and the snails (section 4) is a real PNG file in
 `public/assets/drawings/`. The game loads whatever file is there, so a new drawing needs **no code change**:
 
 1. Draw the picture (any size; the sizes below are what the stand-in uses and how big it shows on a 1280 x 720 screen).
@@ -46,6 +46,15 @@ The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row
 | `Rare_CherryShrimp_Yellow.png` | 128 x 80 | Rare food: a yellow cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
 | `Rare_CherryShrimp_Green.png` | 128 x 80 | Rare food: a green cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
 | `Find_GiftBubble.png` | 80 x 80 | A big shiny bubble with a sparkle, hiding a decoration somewhere in a level. |
+
+## Snails
+
+Level foods that crawl on the sand and stone piles (design doc, section 4, "Snails"). Keep the good one small and light and the bad one big, dark and pointy, so they're easy to tell apart, even for color-blind players.
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Food_Snail_Bladder.png` | 96 x 72 | Good food: a small bladder snail with a round, light honey-colored shell (a little speckled), a pale foot and two thin feelers. Facing right. Shown small, about 40 pixels wide. |
+| `Food_Bad_Snail_Trumpet.png` | 192 x 112 | Bad food: a big trumpet snail with a long, pointy, dark brown shell with tan flecks and a near-black outline, a gray foot and feelers. Facing right. Shown big, about 86 pixels wide. |
 
 ## Home tank
 

@@ -18,6 +18,8 @@ export const GOOD_FOODS = [
     fact: 'Earthworms are one of the best everyday foods for a pet axolotl.' },
   { id: 'cherryShrimp', picture: ART.cherryShrimp, name: 'Cherry shrimp',
     fact: 'Cherry shrimp shoot backward with a flick of the tail. Sneak up from behind!' },
+  { id: 'bladderSnail', picture: 'Food_Snail_Bladder', name: 'Bladder snail',
+    fact: 'Bladder snails are tiny, with thin, soft shells. Keepers say they are one of the safest snails for an axolotl to eat.' },
 ];
 
 // Bad foods ("don't eat"). These go in the book when the axolotl gets close
@@ -29,6 +31,8 @@ export const BAD_FOODS = [
     fact: 'Plastic does not belong in the water. Litter can hurt animals that try to eat it.' },
   { id: 'spinyShrimp', picture: ART.spinyShrimp, name: 'Spiny shrimp',
     fact: 'Prickly means do not eat! Spines can hurt to swallow.' },
+  { id: 'trumpetSnail', picture: 'Food_Bad_Snail_Trumpet', name: 'Trumpet snail',
+    fact: 'A trumpet snail\'s shell is hard and pointy. Swallowed, it can get stuck inside an axolotl. Big, hard snails are not food!' },
 ];
 
 // Rare finds: rare foods that turn up now and then in a level, plus the shiny marble.
