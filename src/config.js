@@ -126,6 +126,24 @@ export const THREAT = {
   escapeSpeed: 820,      // the axolotl's own escape dash
 };
 
+// Rare finds and gifts (design doc, section 16, "Coming back").
+export const RARE = {
+  chance: 0.35,          // chance that a rare food turns up somewhere in a level run
+  guaranteeAfter: 240,   // ...but after this many seconds of level play without one, one always turns up
+  energy: 10,            // energy from eating a rare food
+  giftEveryRun: true,    // a gift bubble (a decoration for the home tank) hides in each run, until all are found
+  seeBadFoodRadius: 260, // a bad food goes in the food book's "don't eat" page once the axolotl gets this close
+};
+
+// The home tank (design doc, section 16, "Coming back").
+export const TANK = {
+  swimSpeed: 90,         // how fast the axolotl swims about on its own
+  treatSink: 60,         // how fast a treat sinks (pixels per second)
+  maxTreats: 3,          // treats in the water at once
+  nightFrom: 20,         // the tank turns to night from this hour (8 PM)...
+  nightTo: 7,            // ...until this hour (7 AM), by the device's own clock
+};
+
 // Growth: the axolotl gets a little bigger every few good foods.
 export const GROWTH = {
   foodPerStep: 7,                         // good foods needed for each step

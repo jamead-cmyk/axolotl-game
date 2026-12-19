@@ -1,0 +1,125 @@
+# Drawings to replace
+
+Every picture for the "Coming back" and sharing parts of the game (design doc, section 16) is a real PNG file in
+`public/assets/drawings/`. The game loads whatever file is there, so a new drawing needs **no code change**:
+
+1. Draw the picture (any size; the sizes below are what the stand-in uses and how big it shows on a 1280 x 720 screen).
+2. Save it as a PNG with **exactly the same file name**, over the old one, in `public/assets/drawings/`.
+3. Commit and push to `main`. The site updates by itself in a few minutes.
+
+Tips:
+
+- The game fits each picture into its width and height and keeps its shape, so a different size is fine. Matching the shape (wide, tall or square) looks best.
+- Use a see-through (transparent) background for everything except the two backgrounds and the link preview.
+- Draw creatures facing right; the game turns them around when they swim the other way.
+- Frames (`Card_Frame_...`, `Book_GoldFrame`) need a see-through middle.
+- `Tank_Background`: keep the sand in the bottom sixth of the picture; decorations and resting axolotls sit on it.
+- The list the game reads is `public/assets/drawings/manifest.json`. Only change it to add a brand-new picture.
+- A missing or broken file shows a pale "?" bubble instead, and the game keeps working.
+
+The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row for each of these too.
+
+
+## Food book
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Button_FoodBook.png` | 128 x 128 | Round button with a book on it. Opens the food book (title screen). |
+| `Book_Background.png` | 1280 x 720 | The open food book: two cream pages, seen from above. Fills the screen behind the book. |
+| `Book_Tab_Good.png` | 96 x 96 | Tab: good foods (a worm with a green check mark). |
+| `Book_Tab_DontEat.png` | 96 x 96 | Tab: don't eat (a red circle with a slash). |
+| `Book_Tab_Rare.png` | 96 x 96 | Tab: rare finds (a gold star). |
+| `Book_Tab_Visitors.png` | 96 x 96 | Tab: daily visitors (a little snail). |
+| `Book_Tab_Facts.png` | 96 x 96 | Tab: fact cards (a card with a light bulb). |
+| `Book_GoldFrame.png` | 200 x 200 | Gold border around a food the axolotl has eaten 10 times. Keep the middle empty (see-through). |
+| `Book_Unknown.png` | 160 x 160 | A question mark bubble, shown for a page that hasn't been found yet. |
+
+## Rare finds
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Rare_GoldenBloodworm.png` | 64 x 48 | Rare food: a golden, sparkly bloodworm. Facing right. |
+| `Rare_Blackworm.png` | 72 x 40 | Rare food: a thin, dark blackworm. Facing right. |
+| `Rare_Daphnia.png` | 64 x 64 | Rare food: a tiny see-through water flea (daphnia), drawn big. |
+| `Find_GiftBubble.png` | 80 x 80 | A big shiny bubble with a sparkle, hiding a decoration somewhere in a level. |
+
+## Home tank
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Button_HomeTank.png` | 128 x 128 | Round button with a little fish tank on it. Opens the home tank (title screen). |
+| `Tank_Background.png` | 1280 x 720 | The home tank: water, a sandy bottom along the bottom 120 pixels, a few plants at the sides. |
+| `Button_Feed.png` | 128 x 128 | Round button with a worm on it. Drops a treat into the home tank. |
+| `Decor_Anubias.png` | 160 x 200 | Decoration: a leafy green water plant in a clump. Sits on the sand. |
+| `Decor_Shell.png` | 100 x 76 | Decoration: a big spiral seashell. |
+| `Decor_Castle.png` | 180 x 200 | Decoration: a little castle with a doorway to swim through. |
+| `Decor_Driftwood.png` | 260 x 120 | Decoration: a twisty piece of driftwood. |
+| `Decor_MossBall.png` | 90 x 90 | Decoration: a round, fuzzy green moss ball. |
+| `Decor_TreasureChest.png` | 150 x 120 | Decoration: a treasure chest with the lid open and gold inside. |
+| `Decor_SmoothStone.png` | 150 x 90 | Decoration: a big smooth stone (too big to swallow, so it's safe). |
+
+## Rare morphs
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Morph_Piebald.png` | 160 x 128 | Badge for the piebald morph: a white axolotl head with dark patches. Earned by finishing level 1. |
+| `Morph_GFP.png` | 160 x 128 | Badge for the GFP morph: a pale green axolotl head that glows. Earned by finding a rare food. |
+| `Morph_Mosaic.png` | 160 x 128 | Badge for the mosaic morph: an axolotl head with dark and gold patches. Earned by meeting 3 daily visitors. |
+| `Morph_Lock.png` | 64 x 64 | A small padlock, shown over a rare morph that isn't earned yet. |
+
+## Daily visitors
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Visitor_RamshornSnail.png` | 110 x 90 | Visitor: a ramshorn snail (flat, round, red-brown shell). Facing right. |
+| `Visitor_MysterySnail.png` | 110 x 100 | Visitor: a mystery snail (tall golden shell, long feelers). Facing right. |
+| `Visitor_GhostShrimp.png` | 120 x 64 | Visitor: a ghost shrimp (see-through, with a little dot inside). Facing right. |
+| `Visitor_Tadpole.png` | 120 x 64 | Visitor: a tadpole (round body, wiggly tail). Facing right. |
+| `Visitor_WaterBoatman.png` | 110 x 70 | Visitor: a water boatman bug with oar-like back legs. Facing right. |
+| `Visitor_Damselfly.png` | 140 x 80 | Visitor: a blue damselfly resting above the water. Facing right. |
+| `Visitor_Froglet.png` | 110 x 90 | Visitor: a tiny froglet with a little tail stub. Facing right. |
+
+## Pop-ups
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Popup_NewThing.png` | 640 x 440 | The panel behind "you found something new": a rounded card with bubbles around the edge. Keep the middle plain. |
+
+## Sharing
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Button_Card.png` | 128 x 128 | Round button with a camera on it. Makes the "Meet my axolotl" picture card. |
+| `Button_Share.png` | 128 x 128 | Round button with a share arrow. Opens the phone's own share menu. |
+| `Button_Save.png` | 128 x 128 | Round button with a down arrow. Saves the picture to the device. |
+| `Button_About.png` | 96 x 96 | Round button with an "i". Opens the About page. |
+| `Button_Name.png` | 96 x 96 | Round button with a pencil. Names the axolotl (dress-up screen). |
+| `Button_Prev.png` | 96 x 96 | Round button with an arrow pointing left. |
+| `Button_Next.png` | 96 x 96 | Round button with an arrow pointing right. |
+| `Card_Frame_Bubbles.png` | 1080 x 1350 | Picture card frame 1: bubbles around the edge. Keep the middle see-through (about 860 x 900). |
+| `Card_Frame_Plants.png` | 1080 x 1350 | Picture card frame 2: water plants around the edge. Keep the middle see-through. |
+| `Card_Frame_Stars.png` | 1080 x 1350 | Picture card frame 3: stars and sparkles around the edge. Keep the middle see-through. |
+| `Fact_Gravel.png` | 240 x 180 | Fact card picture: a pile of pebbles with a red X, next to smooth sand. |
+| `Fact_Home.png` | 240 x 180 | Fact card picture: canals and a lake, with a tiny axolotl (wild home near Mexico City). |
+| `Fact_Endangered.png` | 240 x 180 | Fact card picture: an axolotl with a heart (critically endangered in the wild). |
+| `Fact_Gills.png` | 240 x 180 | Fact card picture: an axolotl head with its feathery gills. |
+| `Fact_Regrow.png` | 240 x 180 | Fact card picture: an axolotl leg with sparkles (they can regrow a lost leg). |
+| `Fact_CoolWater.png` | 240 x 180 | Fact card picture: a thermometer in cool blue water. |
+| `Fact_Name.png` | 240 x 180 | Fact card picture: a speech bubble (where the name axolotl comes from). |
+| `Fact_Suction.png` | 240 x 180 | Fact card picture: an open mouth sucking in a worm. |
+| `Fact_Hydra.png` | 240 x 180 | Fact card picture: a hydra next to a jellyfish (they're relatives). |
+| `Fact_Lungs.png` | 240 x 180 | Fact card picture: an axolotl at the surface with an air bubble. |
+
+## About page
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `About_Drawing_1.png` | 360 x 270 | One of her drawings, shown on the About page. |
+| `About_Drawing_2.png` | 360 x 270 | Another of her drawings, shown on the About page. |
+| `About_Drawing_3.png` | 360 x 270 | Another of her drawings, shown on the About page. |
+
+## Sharing
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Share_LinkPreview.png` | 1200 x 630 | The picture shown when someone sends a link to the game (in messages and chats). |

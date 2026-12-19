@@ -92,6 +92,21 @@ export const LEVEL1 = {
     { x: 3700, y: 620, minX: 3300, maxX: 4150, minY: 450, maxY: 880 },
   ],
 
+  // Rare finds (design doc, section 16, "Coming back"). Now and then one rare
+  // food turns up at one of these spots (a different one each time).
+  rareSpots: [
+    { x: 1650, y: 420 }, { x: 2240, y: 640 }, { x: 2900, y: 860 },
+    { x: 3380, y: 560 }, { x: 4020, y: 740 }, { x: 4380, y: 420 },
+  ],
+
+  // A gift bubble (a decoration for the home tank) hides in one of these spots
+  // each run: tucked inside a flower pot or up by the waterline.
+  giftSpots: [
+    ...allPots().filter((pot) => Math.abs(pot.x - BIG_POT.x) > 5 && pot.x > 700)
+      .map((pot) => ({ x: pot.x, y: pot.y + pot.r * 0.25 })),
+    { x: 1900, y: 320 }, { x: 3520, y: 320 },
+  ],
+
   // Good foods (bloodworms and earthworms) are plentiful; bad foods are few.
   // Earthworms in the water slowly sink to the sand and wriggle there.
   foods: [

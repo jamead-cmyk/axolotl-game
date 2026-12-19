@@ -1,0 +1,477 @@
+{
+ "about": "Every swap-in drawing the game loads. To use a new drawing, save it over the file with the same name (PNG). Any size works: the game fits it into the width and height below, keeping its shape. A see-through background looks best.",
+ "pictures": [
+  {
+   "name": "Button_FoodBook",
+   "file": "Button_FoodBook.png",
+   "width": 128,
+   "height": 128,
+   "group": "Food book",
+   "shows": "Round button with a book on it. Opens the food book (title screen)."
+  },
+  {
+   "name": "Book_Background",
+   "file": "Book_Background.png",
+   "width": 1280,
+   "height": 720,
+   "group": "Food book",
+   "shows": "The open food book: two cream pages, seen from above. Fills the screen behind the book."
+  },
+  {
+   "name": "Book_Tab_Good",
+   "file": "Book_Tab_Good.png",
+   "width": 96,
+   "height": 96,
+   "group": "Food book",
+   "shows": "Tab: good foods (a worm with a green check mark)."
+  },
+  {
+   "name": "Book_Tab_DontEat",
+   "file": "Book_Tab_DontEat.png",
+   "width": 96,
+   "height": 96,
+   "group": "Food book",
+   "shows": "Tab: don't eat (a red circle with a slash)."
+  },
+  {
+   "name": "Book_Tab_Rare",
+   "file": "Book_Tab_Rare.png",
+   "width": 96,
+   "height": 96,
+   "group": "Food book",
+   "shows": "Tab: rare finds (a gold star)."
+  },
+  {
+   "name": "Book_Tab_Visitors",
+   "file": "Book_Tab_Visitors.png",
+   "width": 96,
+   "height": 96,
+   "group": "Food book",
+   "shows": "Tab: daily visitors (a little snail)."
+  },
+  {
+   "name": "Book_Tab_Facts",
+   "file": "Book_Tab_Facts.png",
+   "width": 96,
+   "height": 96,
+   "group": "Food book",
+   "shows": "Tab: fact cards (a card with a light bulb)."
+  },
+  {
+   "name": "Book_GoldFrame",
+   "file": "Book_GoldFrame.png",
+   "width": 200,
+   "height": 200,
+   "group": "Food book",
+   "shows": "Gold border around a food the axolotl has eaten 10 times. Keep the middle empty (see-through)."
+  },
+  {
+   "name": "Book_Unknown",
+   "file": "Book_Unknown.png",
+   "width": 160,
+   "height": 160,
+   "group": "Food book",
+   "shows": "A question mark bubble, shown for a page that hasn't been found yet."
+  },
+  {
+   "name": "Rare_GoldenBloodworm",
+   "file": "Rare_GoldenBloodworm.png",
+   "width": 64,
+   "height": 48,
+   "group": "Rare finds",
+   "shows": "Rare food: a golden, sparkly bloodworm. Facing right."
+  },
+  {
+   "name": "Rare_Blackworm",
+   "file": "Rare_Blackworm.png",
+   "width": 72,
+   "height": 40,
+   "group": "Rare finds",
+   "shows": "Rare food: a thin, dark blackworm. Facing right."
+  },
+  {
+   "name": "Rare_Daphnia",
+   "file": "Rare_Daphnia.png",
+   "width": 64,
+   "height": 64,
+   "group": "Rare finds",
+   "shows": "Rare food: a tiny see-through water flea (daphnia), drawn big."
+  },
+  {
+   "name": "Find_GiftBubble",
+   "file": "Find_GiftBubble.png",
+   "width": 80,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "A big shiny bubble with a sparkle, hiding a decoration somewhere in a level."
+  },
+  {
+   "name": "Button_HomeTank",
+   "file": "Button_HomeTank.png",
+   "width": 128,
+   "height": 128,
+   "group": "Home tank",
+   "shows": "Round button with a little fish tank on it. Opens the home tank (title screen)."
+  },
+  {
+   "name": "Tank_Background",
+   "file": "Tank_Background.png",
+   "width": 1280,
+   "height": 720,
+   "group": "Home tank",
+   "shows": "The home tank: water, a sandy bottom along the bottom 120 pixels, a few plants at the sides."
+  },
+  {
+   "name": "Button_Feed",
+   "file": "Button_Feed.png",
+   "width": 128,
+   "height": 128,
+   "group": "Home tank",
+   "shows": "Round button with a worm on it. Drops a treat into the home tank."
+  },
+  {
+   "name": "Decor_Anubias",
+   "file": "Decor_Anubias.png",
+   "width": 160,
+   "height": 200,
+   "group": "Home tank",
+   "shows": "Decoration: a leafy green water plant in a clump. Sits on the sand."
+  },
+  {
+   "name": "Decor_Shell",
+   "file": "Decor_Shell.png",
+   "width": 100,
+   "height": 76,
+   "group": "Home tank",
+   "shows": "Decoration: a big spiral seashell."
+  },
+  {
+   "name": "Decor_Castle",
+   "file": "Decor_Castle.png",
+   "width": 180,
+   "height": 200,
+   "group": "Home tank",
+   "shows": "Decoration: a little castle with a doorway to swim through."
+  },
+  {
+   "name": "Decor_Driftwood",
+   "file": "Decor_Driftwood.png",
+   "width": 260,
+   "height": 120,
+   "group": "Home tank",
+   "shows": "Decoration: a twisty piece of driftwood."
+  },
+  {
+   "name": "Decor_MossBall",
+   "file": "Decor_MossBall.png",
+   "width": 90,
+   "height": 90,
+   "group": "Home tank",
+   "shows": "Decoration: a round, fuzzy green moss ball."
+  },
+  {
+   "name": "Decor_TreasureChest",
+   "file": "Decor_TreasureChest.png",
+   "width": 150,
+   "height": 120,
+   "group": "Home tank",
+   "shows": "Decoration: a treasure chest with the lid open and gold inside."
+  },
+  {
+   "name": "Decor_SmoothStone",
+   "file": "Decor_SmoothStone.png",
+   "width": 150,
+   "height": 90,
+   "group": "Home tank",
+   "shows": "Decoration: a big smooth stone (too big to swallow, so it's safe)."
+  },
+  {
+   "name": "Morph_Piebald",
+   "file": "Morph_Piebald.png",
+   "width": 160,
+   "height": 128,
+   "group": "Rare morphs",
+   "shows": "Badge for the piebald morph: a white axolotl head with dark patches. Earned by finishing level 1."
+  },
+  {
+   "name": "Morph_GFP",
+   "file": "Morph_GFP.png",
+   "width": 160,
+   "height": 128,
+   "group": "Rare morphs",
+   "shows": "Badge for the GFP morph: a pale green axolotl head that glows. Earned by finding a rare food."
+  },
+  {
+   "name": "Morph_Mosaic",
+   "file": "Morph_Mosaic.png",
+   "width": 160,
+   "height": 128,
+   "group": "Rare morphs",
+   "shows": "Badge for the mosaic morph: an axolotl head with dark and gold patches. Earned by meeting 3 daily visitors."
+  },
+  {
+   "name": "Morph_Lock",
+   "file": "Morph_Lock.png",
+   "width": 64,
+   "height": 64,
+   "group": "Rare morphs",
+   "shows": "A small padlock, shown over a rare morph that isn't earned yet."
+  },
+  {
+   "name": "Visitor_RamshornSnail",
+   "file": "Visitor_RamshornSnail.png",
+   "width": 110,
+   "height": 90,
+   "group": "Daily visitors",
+   "shows": "Visitor: a ramshorn snail (flat, round, red-brown shell). Facing right."
+  },
+  {
+   "name": "Visitor_MysterySnail",
+   "file": "Visitor_MysterySnail.png",
+   "width": 110,
+   "height": 100,
+   "group": "Daily visitors",
+   "shows": "Visitor: a mystery snail (tall golden shell, long feelers). Facing right."
+  },
+  {
+   "name": "Visitor_GhostShrimp",
+   "file": "Visitor_GhostShrimp.png",
+   "width": 120,
+   "height": 64,
+   "group": "Daily visitors",
+   "shows": "Visitor: a ghost shrimp (see-through, with a little dot inside). Facing right."
+  },
+  {
+   "name": "Visitor_Tadpole",
+   "file": "Visitor_Tadpole.png",
+   "width": 120,
+   "height": 64,
+   "group": "Daily visitors",
+   "shows": "Visitor: a tadpole (round body, wiggly tail). Facing right."
+  },
+  {
+   "name": "Visitor_WaterBoatman",
+   "file": "Visitor_WaterBoatman.png",
+   "width": 110,
+   "height": 70,
+   "group": "Daily visitors",
+   "shows": "Visitor: a water boatman bug with oar-like back legs. Facing right."
+  },
+  {
+   "name": "Visitor_Damselfly",
+   "file": "Visitor_Damselfly.png",
+   "width": 140,
+   "height": 80,
+   "group": "Daily visitors",
+   "shows": "Visitor: a blue damselfly resting above the water. Facing right."
+  },
+  {
+   "name": "Visitor_Froglet",
+   "file": "Visitor_Froglet.png",
+   "width": 110,
+   "height": 90,
+   "group": "Daily visitors",
+   "shows": "Visitor: a tiny froglet with a little tail stub. Facing right."
+  },
+  {
+   "name": "Popup_NewThing",
+   "file": "Popup_NewThing.png",
+   "width": 640,
+   "height": 440,
+   "group": "Pop-ups",
+   "shows": "The panel behind \"you found something new\": a rounded card with bubbles around the edge. Keep the middle plain."
+  },
+  {
+   "name": "Button_Card",
+   "file": "Button_Card.png",
+   "width": 128,
+   "height": 128,
+   "group": "Sharing",
+   "shows": "Round button with a camera on it. Makes the \"Meet my axolotl\" picture card."
+  },
+  {
+   "name": "Button_Share",
+   "file": "Button_Share.png",
+   "width": 128,
+   "height": 128,
+   "group": "Sharing",
+   "shows": "Round button with a share arrow. Opens the phone's own share menu."
+  },
+  {
+   "name": "Button_Save",
+   "file": "Button_Save.png",
+   "width": 128,
+   "height": 128,
+   "group": "Sharing",
+   "shows": "Round button with a down arrow. Saves the picture to the device."
+  },
+  {
+   "name": "Button_About",
+   "file": "Button_About.png",
+   "width": 96,
+   "height": 96,
+   "group": "Sharing",
+   "shows": "Round button with an \"i\". Opens the About page."
+  },
+  {
+   "name": "Button_Name",
+   "file": "Button_Name.png",
+   "width": 96,
+   "height": 96,
+   "group": "Sharing",
+   "shows": "Round button with a pencil. Names the axolotl (dress-up screen)."
+  },
+  {
+   "name": "Button_Prev",
+   "file": "Button_Prev.png",
+   "width": 96,
+   "height": 96,
+   "group": "Sharing",
+   "shows": "Round button with an arrow pointing left."
+  },
+  {
+   "name": "Button_Next",
+   "file": "Button_Next.png",
+   "width": 96,
+   "height": 96,
+   "group": "Sharing",
+   "shows": "Round button with an arrow pointing right."
+  },
+  {
+   "name": "Card_Frame_Bubbles",
+   "file": "Card_Frame_Bubbles.png",
+   "width": 1080,
+   "height": 1350,
+   "group": "Sharing",
+   "shows": "Picture card frame 1: bubbles around the edge. Keep the middle see-through (about 860 x 900)."
+  },
+  {
+   "name": "Card_Frame_Plants",
+   "file": "Card_Frame_Plants.png",
+   "width": 1080,
+   "height": 1350,
+   "group": "Sharing",
+   "shows": "Picture card frame 2: water plants around the edge. Keep the middle see-through."
+  },
+  {
+   "name": "Card_Frame_Stars",
+   "file": "Card_Frame_Stars.png",
+   "width": 1080,
+   "height": 1350,
+   "group": "Sharing",
+   "shows": "Picture card frame 3: stars and sparkles around the edge. Keep the middle see-through."
+  },
+  {
+   "name": "Fact_Gravel",
+   "file": "Fact_Gravel.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: a pile of pebbles with a red X, next to smooth sand."
+  },
+  {
+   "name": "Fact_Home",
+   "file": "Fact_Home.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: canals and a lake, with a tiny axolotl (wild home near Mexico City)."
+  },
+  {
+   "name": "Fact_Endangered",
+   "file": "Fact_Endangered.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: an axolotl with a heart (critically endangered in the wild)."
+  },
+  {
+   "name": "Fact_Gills",
+   "file": "Fact_Gills.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: an axolotl head with its feathery gills."
+  },
+  {
+   "name": "Fact_Regrow",
+   "file": "Fact_Regrow.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: an axolotl leg with sparkles (they can regrow a lost leg)."
+  },
+  {
+   "name": "Fact_CoolWater",
+   "file": "Fact_CoolWater.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: a thermometer in cool blue water."
+  },
+  {
+   "name": "Fact_Name",
+   "file": "Fact_Name.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: a speech bubble (where the name axolotl comes from)."
+  },
+  {
+   "name": "Fact_Suction",
+   "file": "Fact_Suction.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: an open mouth sucking in a worm."
+  },
+  {
+   "name": "Fact_Hydra",
+   "file": "Fact_Hydra.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: a hydra next to a jellyfish (they're relatives)."
+  },
+  {
+   "name": "Fact_Lungs",
+   "file": "Fact_Lungs.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: an axolotl at the surface with an air bubble."
+  },
+  {
+   "name": "About_Drawing_1",
+   "file": "About_Drawing_1.png",
+   "width": 360,
+   "height": 270,
+   "group": "About page",
+   "shows": "One of her drawings, shown on the About page."
+  },
+  {
+   "name": "About_Drawing_2",
+   "file": "About_Drawing_2.png",
+   "width": 360,
+   "height": 270,
+   "group": "About page",
+   "shows": "Another of her drawings, shown on the About page."
+  },
+  {
+   "name": "About_Drawing_3",
+   "file": "About_Drawing_3.png",
+   "width": 360,
+   "height": 270,
+   "group": "About page",
+   "shows": "Another of her drawings, shown on the About page."
+  },
+  {
+   "name": "Share_LinkPreview",
+   "file": "Share_LinkPreview.png",
+   "width": 1200,
+   "height": 630,
+   "group": "Sharing",
+   "shows": "The picture shown when someone sends a link to the game (in messages and chats)."
+  }
+ ]
+}

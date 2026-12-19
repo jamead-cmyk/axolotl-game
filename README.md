@@ -45,7 +45,32 @@ After Play (and dressing up the first time), level 1's start screen has two butt
 - **Turtles:** two baby snapping turtles paddle about. When one notices you it shakes, makes yellow ripple rings and an "uh-oh" sound, then swims over slowly. Swim away, or hide inside a flower pot. If it gets almost touching, the axolotl startles and dashes off on its own, losing a little energy, and the turtle backs off for a few seconds.
 - **Finale:** fill the energy bar past the flag (it turns gold). Then press on the axolotl, pull back and let go like a slingshot to smash the sticks plugging the big pot at the far right, and swim into the glow.
 
-Progress (growth, shiny finds, best time, your axolotl's look) saves in the browser by itself.
+Progress (growth, shiny finds, best time, your axolotl's look, everything collected) saves in the browser by itself.
+
+## Coming back and sharing
+
+These are the ideas from section 16 of the design doc. On the title screen, left of Play: the home tank and the food book; right: the paintbrush and the camera (picture card); top left: the "i" (About).
+
+- **Food book:** a page for good foods, "don't eat" foods, rare finds, daily visitors and fact cards. Unfound ones show as a dark shadow (or a "?"). Tap a found one to see it big, hear its sound and read one fact. Eat a food 10 times for a gold frame. Bad foods go in the book when the axolotl gets close, so nobody has to eat one. A pink dot means something new.
+- **Rare finds:** about one level run in three has a rare food (golden bloodworm, blackworm or daphnia) somewhere, and one always turns up after 4 minutes of play without one. A "Rare find!" banner shows when it's eaten.
+- **Gift bubbles:** each run hides one shiny bubble (in a flower pot or up by the waterline) with a decoration for the home tank, until all seven are found.
+- **Home tank:** your axolotl swims about and rests on its own. Tap the water (or the worm button) to drop a treat. Decorations you've found wait in the tray at the top: tap one to put it in, drag it to move it, drag it back up to take it out. At night (by the device's clock) the tank gets dark.
+- **Daily visitor:** one creature visits the home tank each day (a snail, a ghost shrimp, a tadpole and so on). Tap it to meet it and add it to the food book. There's no streak, so missing a day costs nothing.
+- **Rare morphs:** piebald (finish level 1), GFP, which glows (find a rare food), and mosaic (meet 3 daily visitors). They show as a third row on the dress-up screen's morph tab, locked until earned.
+- **Fact cards:** each finished level unlocks the next real axolotl fact. They're in the food book and can be shared or saved as a picture.
+- **Naming and the picture card:** the pencil on the dress-up screen (or on the card screen) names the axolotl. The camera makes a "Meet my axolotl" picture with its name, morph, size and foods found, in one of three frames. Share opens the device's own share menu (phones and tablets); Save downloads it, for keeping or printing.
+- **About page:** the story in one line on the title screen, and on the About page with three of her drawings, the privacy promise, a button to share a link to the game, and a page for teachers and parents (`public/teachers.html`).
+- **Link preview:** sending a link to the game shows the picture `Share_LinkPreview.png` and a short description.
+
+Kids' privacy: no accounts, chat or ads; nothing leaves the device unless the player shares a picture themselves through the device's menu. The words on the About page are in `src/content/collection.js` (`ABOUT`), and her name is left out on purpose.
+
+### Her drawings
+
+Every picture these features use is a PNG in `public/assets/drawings/`, listed in `public/assets/drawings/manifest.json`. **To use her drawing, save it over the file with the same name.** No code changes. [DRAWINGS.md](DRAWINGS.md) lists every file, its size and what it shows.
+
+### Play-testing shortcuts
+
+Add `?show=book`, `?show=tank`, `?show=about` or `?show=card` to the web address to open that screen straight away.
 
 ## Changing the numbers
 
@@ -88,14 +113,17 @@ src/
   main.js               game settings and the list of scenes
   config.js             all the numbers to tweak
   scenes/               one file per screen: Boot (loading), Title, Customize (dress up), LevelStart (Play or
-                        Learn to play), Play (level 1, and its Learn to play mode), Pause, Complete
+                        Learn to play), Play (level 1, and its Learn to play mode), Pause, Complete,
+                        FoodBook, HomeTank, About, Card (the "Meet my axolotl" picture)
+  content/collection.js everything to collect: foods, decorations, visitors, rare morphs, fact cards, About words
   objects/              the axolotl, the foods and the turtle
   levels/level1.js      where things go in level 1
   ui/                   the energy bar, Learn to play, screen-size helpers, the full-screen,
-                        music and sound buttons
-  systems/              saving, music and sound effects (made in code), little visual effects
+                        music and sound buttons, pop-ups, the name box, picture cards and sharing
+  systems/              saving, collecting rules (progress.js), music and sound effects (made in code), little visual effects
   art/                  picture names and the stand-in drawings
 public/assets/          art, maps and sounds the game loads
+  drawings/             the swap-in drawings for the food book, home tank, sharing... (see DRAWINGS.md)
   backgrounds/          level paintings
   sprites/              characters, food, UI pictures
   tilesets/             tile pictures used by Tiled maps
@@ -116,7 +144,7 @@ Naming and file types:
 
 ## Not built yet
 
-Free play, the food book, bonus stars, a save code, real animations, recorded
+Free play, bonus stars, a save code, real animations, recorded
 sounds, and levels made in Tiled. The music and sound effects are made in code
 by the browser (Web Audio) for now; the design doc has the plan for each sound.
 
@@ -127,3 +155,4 @@ by `.github/workflows/deploy.yml`. Check progress on the repository's **Actions*
 
 Code lives here on GitHub. Design documents and art work-in-progress live in the Google Drive folder "Axolotl Game".
 The game collects no data and has no analytics.
+`public/teachers.html` is a plain page for teachers and parents with the facts and the privacy promise.

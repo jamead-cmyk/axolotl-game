@@ -210,10 +210,26 @@ function drawEye(g, x, y, look, P, mood, scale = 1) {
   }
 }
 
-// Freckles, spots or gold flecks, scattered inside an ellipse.
+// Freckles, spots or gold flecks, scattered inside an ellipse (or a rare morph's patches).
 function drawPattern(g, look, P, cx, cy, rx, ry, count, seed) {
   if (look.pattern === 'none') return;
   const rand = seeded(seed);
+  // Rare morph patterns (design doc, section 16): a few big patches.
+  if (look.pattern === 'patches' || look.pattern === 'mosaic') {
+    const blobs = Math.max(3, Math.ceil(count * 0.22));
+    for (let i = 0; i < blobs; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * 0.7;
+      const x = cx + Math.cos(a) * rx * d;
+      const y = cy + Math.sin(a) * ry * d;
+      const color = look.pattern === 'patches'
+        ? (lightness(look.body) < 0.4 ? 0xf3ece6 : 0x3a3036)   // piebald: dark patches on a pale body
+        : (i % 2 === 0 ? 0xf2cf5b : 0xf7d3de);                  // mosaic: gold and pale pink patches
+      g.fillStyle(color, 0.92);
+      g.fillEllipse(x, y, rx * (0.35 + rand() * 0.3), ry * (0.3 + rand() * 0.3));
+    }
+    return;
+  }
   const n = look.pattern === 'spots' ? Math.ceil(count * 0.45) : count;
   for (let i = 0; i < n; i++) {
     const a = rand() * Math.PI * 2;

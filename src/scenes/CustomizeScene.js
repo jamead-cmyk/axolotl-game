@@ -3,7 +3,9 @@
 // Pictures only, no reading. On the left, a live preview of the axolotl
 // (swimming above, resting below) that changes as you pick. On the right, a row
 // of picture tabs and the choices for the chosen tab:
-//   morph    real axolotl color morphs (sets body, gill and eye colors together)
+//   morph    real axolotl color morphs (sets body, gill and eye colors together),
+//            plus a row of rare morphs to earn (design doc, section 16): piebald,
+//            GFP and mosaic. Until earned, each shows its badge with a lock.
 //   gills    three shapes, three sizes
 //   pattern  none, freckles, spots, gold flecks
 //   tail     three tail shapes
@@ -17,8 +19,10 @@
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import {
-  MORPHS, CHOICES, COLORS, DEFAULT_LOOK, normalizeLook, withMorph, randomLook,
+  MORPHS, RARE_MORPHS, CHOICES, COLORS, DEFAULT_LOOK, normalizeLook, withMorph, randomLook,
 } from '../art/axolotlLook.js';
+import { DRAW, addDrawingButton, drawingKey, fitImage } from '../art/drawings.js';
+import { askName } from '../ui/nameInput.js';
 import { makeLookTexture, makeAxolotlTextures, restingFrame, VIEWS } from '../art/drawAxolotl.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
@@ -72,6 +76,24 @@ export default class CustomizeScene extends Phaser.Scene {
     this.swimBaseY = H * 0.3;
     this.drawPreview();
 
+    // The axolotl's name, with a pencil to change it (design doc, section 16).
+    this.earned = loadSave().morphs;
+    this.nameText = this.add.text(lx, 78, '', {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '34px',
+      color: '#ffd6e6', stroke: '#e0538a', strokeThickness: 7,
+    }).setOrigin(0.5);
+    this.showName();
+    addDrawingButton(this, lx + W * 0.17, 78, DRAW.buttonName, 0.62, () => {
+      sfx.tap();
+      askName(loadSave().name, (name) => {
+        const save = loadSave();
+        save.name = name;
+        writeSave(save);
+        sfx.ready();
+        this.showName();
+      });
+    });
+
     // ---------- tabs (top right) ----------
     // The full-screen button has the top-right corner, so the tabs stop short of it.
     const px0 = W * 0.48;
@@ -124,6 +146,11 @@ export default class CustomizeScene extends Phaser.Scene {
     // The screen changed size (a phone was turned): lay it out again, keeping the choices.
     onResize(this, () => this.scene.restart({ next: this.next, first: this.first, look: this.look, tab: this.tab }));
     this.events.once('shutdown', () => this.cleanUp());
+  }
+
+  showName() {
+    const name = loadSave().name;
+    this.nameText.setText(name || '');
   }
 
   update(time) {
@@ -204,12 +231,15 @@ export default class CustomizeScene extends Phaser.Scene {
     const option = (patch, view) => ({ look: { ...L, ...patch }, view, selected: same(patch) });
 
     switch (this.tab) {
-      case 'morph':
-        this.grid([MORPHS.slice(0, 4), MORPHS.slice(4)].map((row) => row.map((m) => {
+      case 'morph': {
+        const pick = (m) => {
+          if (RARE_MORPHS.includes(m) && !this.earned.includes(m.id)) return { locked: m, view: 'portrait' };
           const look = withMorph(L, m.id);
           return { look, view: 'portrait', selected: L.body === m.body && L.gills === m.gills && L.eyes === m.eyes };
-        })));
+        };
+        this.grid([MORPHS.slice(0, 4), MORPHS.slice(4), RARE_MORPHS].map((row) => row.map(pick)));
         break;
+      }
       case 'gills':
         this.grid([
           CHOICES.gillShape.map((v) => option({ gillShape: v }, 'portrait')),
@@ -258,7 +288,35 @@ export default class CustomizeScene extends Phaser.Scene {
     });
   }
 
+  // A rare morph that isn't earned yet: its badge, dimmed, with a lock.
+  // Tapping it shows how to earn it.
+  lockedCard(cx, cy, w, h, morph) {
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 0.35).fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 22);
+    const badge = this.add.image(cx, cy, drawingKey(this, morph.badge)).setAlpha(0.45);
+    fitImage(badge, w - 16, h - 16);
+    const lock = this.add.image(cx + w / 2 - 24, cy + h / 2 - 24, drawingKey(this, DRAW.morphLock));
+    fitImage(lock, 36, 36);
+    const hit = this.add.zone(cx, cy, w, h).setInteractive({ useHandCursor: true });
+    hit.on('pointerdown', () => {
+      sfx.tap();
+      this.tweens.add({ targets: lock, angle: { from: -15, to: 15 }, duration: 80, yoyo: true, repeat: 2 });
+      if (this.hint) this.hint.destroy();
+      this.hint = this.add.text(cx, cy - h / 2 - 6, morph.how, {
+        fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '22px', color: '#3a2430',
+        backgroundColor: '#ffe9a8', padding: { x: 10, y: 6 },
+      }).setOrigin(0.5, 1).setDepth(10);
+      const hint = this.hint;
+      this.time.delayedCall(2200, () => hint.destroy());
+    });
+    this.optionItems.push({ key: null, objects: [g, badge, lock, hit] });
+  }
+
   card(cx, cy, w, h, opt, zoom) {
+    if (opt.locked) {
+      this.lockedCard(cx, cy, w, h, opt.locked);
+      return;
+    }
     const g = this.add.graphics();
     g.fillStyle(0xffffff, opt.selected ? 0.95 : 0.7);
     g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 22);

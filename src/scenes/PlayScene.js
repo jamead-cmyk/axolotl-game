@@ -24,7 +24,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, GROWTH } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, GROWTH, RARE } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -36,6 +36,13 @@ import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
+import { foundBanner } from '../ui/newThing.js';
+import {
+  rareForRun, giftForRun, addPlayTime, rareEaten, recordEaten, recordSeen, awardDecor,
+  checkMorphs, unlockNextFact,
+} from '../systems/progress.js';
+import { BAD_FOODS, RARE_FOODS, DECORATIONS, GOOD_FOODS } from '../content/collection.js';
+import { glows } from '../art/axolotlLook.js';
 
 // How far the pause button is from the right edge (the full-screen button is in the corner).
 const PAUSE_FROM_RIGHT = 130;
@@ -78,11 +85,37 @@ export default class PlayScene extends Phaser.Scene {
     this.buildWorld();
 
     this.axolotl = new Axolotl(this, LEVEL1.start.x, LEVEL1.start.y, this.save.growthStep);
+    // A GFP axolotl (a rare morph, design doc section 16) has a soft green glow.
+    this.gfpGlow = glows(this.save.look)
+      ? this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a).setBlendMode(Phaser.BlendModes.ADD)
+      : null;
     this.foods = new Foods(this, LEVEL1.foods);
     // The turtles stay away while learning to play.
     this.turtles = this.learnMode ? [] : LEVEL1.turtles.map((cfg) => new Turtle(this, cfg));
     this.hidden = false;
     this.scares = 0;
+
+    // Coming back (design doc, section 16): now and then a rare food, and a
+    // gift bubble holding a decoration for the home tank. Not while learning.
+    this.seenTimer = 0;
+    if (!this.learnMode) {
+      const rare = rareForRun(this.save);
+      if (rare) {
+        const spot = Phaser.Utils.Array.GetRandom(LEVEL1.rareSpots);
+        this.foods.add(rare, spot.x, spot.y);
+      }
+      const gift = giftForRun(this.save);
+      if (gift) {
+        const spot = Phaser.Utils.Array.GetRandom(LEVEL1.giftSpots);
+        this.foods.add('gift', spot.x, spot.y).decorId = gift;
+      }
+      // Leaving the level any way at all: keep the play time toward the next rare find.
+      this.events.once('shutdown', () => {
+        const save = loadSave();
+        save.playSinceRare = this.save.playSinceRare;
+        writeSave(save);
+      });
+    }
 
     this.buildHud();
     this.setupInput();
@@ -417,6 +450,12 @@ export default class PlayScene extends Phaser.Scene {
     const mouth = ax.mouth();
     let gain = item.info.energy ?? ENERGY.goodFood;
     if (item.info.land || item.sprite.y < LEVEL.waterY) gain = ENERGY.landBug;
+    if (item.info.gift) {
+      gain = 0;
+      if (!this.learnMode) this.foundGift(item);
+    } else if (!this.learnMode) {
+      this.foundFood(item);
+    }
     if (item.type === 'shiny') {
       gain = ENERGY.shinyFind;
       // Practice finds don't count.
@@ -436,11 +475,60 @@ export default class PlayScene extends Phaser.Scene {
     // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
     sfx.gulp();
     if (item.info.dart) sfx.crunch();
-    sfx.yum(item.type === 'shiny' ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
+    const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare;
+    sfx.yum(sparkly ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
-    if (item.type !== 'shiny' && !this.learnMode) {
+    if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {
       this.goodEaten += 1;
       this.growTick();
+    }
+  }
+
+  // ---------- collecting (design doc, section 16, "Coming back") ----------
+
+  // A good or rare food: into the food book. A banner the first time.
+  foundFood(item) {
+    const first = recordEaten(this.save, item.type);
+    if (item.info.rare) {
+      rareEaten(this.save);
+      const entry = RARE_FOODS.find((e) => e.id === item.type);
+      foundBanner(this, entry.picture, 'Rare find!');
+    } else if (first) {
+      const entry = [...GOOD_FOODS, ...RARE_FOODS].find((e) => e.id === item.type);
+      if (entry) foundBanner(this, entry.picture, 'New!');
+    }
+    this.earnMorphs();
+    writeSave(this.save);
+  }
+
+  // A gift bubble: a decoration for the home tank.
+  foundGift(item) {
+    const id = item.decorId;
+    if (!id || !awardDecor(this.save, id)) return;
+    const decor = DECORATIONS.find((d) => d.id === id);
+    foundBanner(this, decor.picture, 'For your tank!');
+    writeSave(this.save);
+  }
+
+  // Rare morphs earned along the way wait for a pop-up after the level.
+  earnMorphs() {
+    for (const id of checkMorphs(this.save)) this.save.announce.push({ kind: 'morph', id });
+  }
+
+  // Bad foods go in the book's "don't eat" page once the axolotl gets close.
+  checkSeen(dt) {
+    this.seenTimer -= dt;
+    if (this.seenTimer > 0) return;
+    this.seenTimer = 0.3;
+    const ax = this.axolotl;
+    for (const item of this.foods.items) {
+      if (!item.alive || item.info.good || this.save.seen[item.type]) continue;
+      const d = Phaser.Math.Distance.Between(ax.x, ax.y, item.sprite.x, item.sprite.y);
+      if (d < RARE.seeBadFoodRadius && recordSeen(this.save, item.type)) {
+        const entry = BAD_FOODS.find((e) => e.id === item.type);
+        if (entry) foundBanner(this, entry.picture, "Don't eat!");
+        writeSave(this.save);
+      }
     }
   }
 
@@ -595,6 +683,10 @@ export default class PlayScene extends Phaser.Scene {
     if (!this.save.levelsDone.includes(1)) this.save.levelsDone.push(1);
     const best = this.save.bestTimes[1];
     if (!best || seconds < best) this.save.bestTimes[1] = seconds;
+    // A new fact card each time, and any rare morph this earned (shown on the next screen).
+    const fact = unlockNextFact(this.save);
+    if (fact) this.save.announce.push({ kind: 'fact', id: fact });
+    this.earnMorphs();
     writeSave(this.save);
 
     this.time.delayedCall(1200, () => {
@@ -615,6 +707,10 @@ export default class PlayScene extends Phaser.Scene {
     cam.setLerp(1 - Math.pow(1 - 0.08, frames), 1 - Math.pow(1 - 0.06, frames));
 
     if (!this.finished) this.elapsed += realDt;
+    if (!this.learnMode && !this.finished) {
+      addPlayTime(this.save, realDt);
+      this.checkSeen(realDt);
+    }
 
     // Learn to play: the hand moves the axolotl (before it moves this frame).
     if (this.coach) this.coach.update(realDt);
@@ -639,6 +735,9 @@ export default class PlayScene extends Phaser.Scene {
     if (press && press.charging && ax.mode !== 'charge') this.cancelCharge();
 
     ax.update(dt, time);
+    if (this.gfpGlow) {
+      this.gfpGlow.setPosition(ax.x, ax.y).setScale(ax.baseScale * 1.4).setAlpha(0.45 + Math.sin(time / 400) * 0.1);
+    }
     const sucking = this.foods.update(dt, time, ax);
 
     // Turtles: they warn, chase, and give a scare if they get almost touching.

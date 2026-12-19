@@ -5,6 +5,8 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { keepCentered } from '../ui/layout.js';
 import { sfx } from '../systems/sounds.js';
+import { loadSave, writeSave } from '../systems/save.js';
+import { showAnnouncements } from '../ui/newThing.js';
 
 function clock(seconds) {
   const m = Math.floor(seconds / 60);
@@ -42,5 +44,9 @@ export default class CompleteScene extends Phaser.Scene {
     });
 
     keepCentered(this, this.add.container(0, 0, [shade, panel, time, again, home]));
+
+    // Then anything new: the fact card this level unlocked, a rare morph earned
+    // (design doc, section 16).
+    this.time.delayedCall(700, () => showAnnouncements(this, loadSave, writeSave));
   }
 }

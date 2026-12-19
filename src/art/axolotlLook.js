@@ -8,6 +8,8 @@
 // The colors start from common real axolotl morphs. Picking a morph sets the
 // body, gill and eye colors together; each part can then be changed on its own.
 
+import { RARE_MORPHS } from '../content/collection.js';
+
 // Common axolotl morphs: [body, gills, eyes].
 export const MORPHS = [
   { id: 'leucistic',    body: 0xf7d3de, gills: 0xe8537f, eyes: 0x2a1c22 }, // pink-white, dark eyes, red gills
@@ -20,6 +22,10 @@ export const MORPHS = [
   { id: 'lavender',     body: 0xb9a5cc, gills: 0xc98db0, eyes: 0x2c2234 }, // silvery purple
 ];
 
+// Rare morphs to earn (design doc, section 16): piebald, GFP and mosaic.
+// Their colors, patterns and how to earn them are in content/collection.js.
+export { RARE_MORPHS };
+
 // The shapes and sizes. Each list's first entry is the default.
 export const CHOICES = {
   gillShape: ['feathery', 'round', 'spiky'],
@@ -29,6 +35,10 @@ export const CHOICES = {
   eyeShape: ['round', 'sleepy', 'sparkly'],
   eyeSize: ['medium', 'small', 'big'],
 };
+
+// Patterns that come only with a rare morph (not on the pattern tab).
+export const RARE_PATTERNS = ['patches', 'mosaic'];
+const ALL_PATTERNS = [...CHOICES.pattern, ...RARE_PATTERNS];
 
 // The three color rows on the screen: every morph's color for that part.
 export const COLORS = {
@@ -55,19 +65,30 @@ export function normalizeLook(saved) {
   const look = { ...DEFAULT_LOOK };
   if (!saved || typeof saved !== 'object') return look;
   for (const key of Object.keys(CHOICES)) {
-    if (CHOICES[key].includes(saved[key])) look[key] = saved[key];
+    const allowed = key === 'pattern' ? ALL_PATTERNS : CHOICES[key];
+    if (allowed.includes(saved[key])) look[key] = saved[key];
   }
   for (const key of ['body', 'gills', 'eyes']) {
     if (Number.isInteger(saved[key]) && saved[key] >= 0 && saved[key] <= 0xffffff) look[key] = saved[key];
   }
-  if (MORPHS.some((m) => m.id === saved.morph)) look.morph = saved.morph;
+  if (MORPHS.some((m) => m.id === saved.morph) || RARE_MORPHS.some((m) => m.id === saved.morph)) look.morph = saved.morph;
+  else look.morph = null;
   return look;
 }
 
 // Pick a morph: sets all three colors at once.
+// A rare morph also sets its pattern (piebald patches, mosaic patches).
 export function withMorph(look, morphId) {
+  const rare = RARE_MORPHS.find((x) => x.id === morphId);
+  if (rare) return { ...look, morph: rare.id, body: rare.body, gills: rare.gills, eyes: rare.eyes, pattern: rare.pattern };
   const m = MORPHS.find((x) => x.id === morphId) || MORPHS[0];
-  return { ...look, morph: m.id, body: m.body, gills: m.gills, eyes: m.eyes };
+  const pattern = RARE_PATTERNS.includes(look.pattern) ? 'none' : look.pattern;
+  return { ...look, morph: m.id, body: m.body, gills: m.gills, eyes: m.eyes, pattern };
+}
+
+// GFP axolotls glow (a soft green light around them).
+export function glows(look) {
+  return Boolean(look && look.morph === 'gfp');
 }
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];

@@ -587,6 +587,20 @@ export const sfx = {
     pluck(91, t + 0.42, 0.05, 0.8);
   }),
 
+  // ----- collecting (design doc, section 16) -----
+
+  // Something new for the food book, the home tank or a rare morph: a twinkly run up and a bell.
+  found: () => play('found', 0.4, (t) => {
+    [76, 79, 83, 86, 91].forEach((n, i) => pluck(n, t + i * 0.06, 0.06, 0.6));
+    pluck(88, t + 0.36, 0.09, 1.6);
+    bubble(t + 0.1, 0.03);
+  }),
+
+  // Turning a page of the food book: a soft papery whisk.
+  page: () => play('page', 0.12, (t) => {
+    hiss(t, 0.14, 0.05, { kind: 'bandpass', q: 1.2, from: 1800, to: 3200, attack: 0.03, echo: 0.2 });
+  }),
+
   // Older name for the soft tap (kept so nothing breaks).
   pop: () => sfx.tap(),
 };

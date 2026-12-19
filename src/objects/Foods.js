@@ -17,10 +17,15 @@
 //                     the sand a few seconds, then is gone for a long while
 //   cricket   (good)  a bug that hops about on land (not in level 1)
 //   shiny             a shiny marble on land (found once)
+//   goldenBloodworm, blackworm, daphnia (good, rare): turn up now and then
+//                     (design doc, section 16); found once per run, worth more energy
+//   gift              a shiny bubble hiding a decoration for the home tank (once per run)
+// The rare foods and the gift bubble are swap-in drawings (public/assets/drawings/).
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, EAT, ENERGY, SHRIMP, BAD } from '../config.js';
+import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE } from '../config.js';
+import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
 import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
@@ -37,6 +42,12 @@ const TYPES = {
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
   spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
+  // Rare finds and the gift bubble (design doc, section 16). size: the box (in pixels)
+  // the drawing is fitted into, whatever size its file is.
+  goldenBloodworm: { key: 'Rare_GoldenBloodworm', good: true, rare: true, once: true, energy: RARE.energy, size: 56 },
+  blackworm: { key: 'Rare_Blackworm', good: true, rare: true, once: true, energy: RARE.energy, size: 60 },
+  daphnia: { key: 'Rare_Daphnia', good: true, rare: true, once: true, energy: RARE.energy, size: 46 },
+  gift: { key: DRAW.giftBubble, good: true, gift: true, once: true, energy: 0, size: 72 },
 };
 
 export default class Foods {
@@ -49,7 +60,15 @@ export default class Foods {
   }
 
   add(type, x, y) {
-    const info = TYPES[type];
+    let info = TYPES[type];
+    if (info.size) {
+      // A swap-in drawing: fit it into its box, whatever size the file is.
+      const key = drawingKey(this.scene, info.key);
+      const tex = this.scene.textures.get(key).getSourceImage();
+      const box = drawingSize(info.key);
+      const fit = Math.min(info.size / Math.max(tex.width, 1), (info.size * box.height / box.width) / Math.max(tex.height, 1));
+      info = { ...info, key, scale: fit };
+    }
     if (info.onSand) y = this.scene.floorAt(x) - info.onSand * info.scale;
     const sprite = this.scene.add.image(x, y, info.key).setScale(info.scale).setDepth(15);
     const item = {
@@ -188,6 +207,8 @@ export default class Foods {
     const base = item.info.scale;
     switch (item.type) {
       case 'bloodworm':
+      case 'goldenBloodworm':
+      case 'blackworm':
         // Drifts in a lazy loop around home and wiggles.
         item.pos.set(item.home.x + Math.sin(t * 0.6) * 30, item.home.y + Math.sin(t * 0.9) * 14);
         s.rotation = Math.sin(t * 6) * 0.35;
@@ -265,6 +286,25 @@ export default class Foods {
           this.scene.tweens.add({ targets: item.pos, x: tx, duration: 400 });
           this.scene.tweens.add({ targets: item.pos, y: item.home.y - 40, duration: 200, yoyo: true, ease: 'Sine.easeOut' });
         }
+        break;
+      case 'daphnia':
+        // Hops up in little jerks, then sinks slowly, like a real water flea.
+        item.dartTimer -= dt;
+        if (item.dartTimer <= 0) {
+          item.dartTimer = Phaser.Math.FloatBetween(0.5, 0.9);
+          item.dartVel.set(Phaser.Math.Between(-30, 30), -150);
+        }
+        item.dartVel.y += 260 * dt;
+        item.dartVel.scale(Math.exp(-2.5 * dt));
+        item.pos.x = Phaser.Math.Clamp(item.pos.x + item.dartVel.x * dt, item.home.x - 60, item.home.x + 60);
+        item.pos.y = Phaser.Math.Clamp(item.pos.y + item.dartVel.y * dt, item.home.y - 70, item.home.y + 70);
+        s.rotation = Math.sin(t * 2) * 0.1;
+        break;
+      case 'gift':
+        // Bobs gently and twinkles.
+        item.pos.set(item.home.x, item.home.y + Math.sin(t * 1.6) * 8);
+        s.rotation = Math.sin(t * 0.8) * 0.08;
+        s.setScale(base * (1 + Math.sin(t * 3) * 0.05));
         break;
       case 'shiny':
         item.pos.copy(item.home);

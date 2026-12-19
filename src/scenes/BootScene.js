@@ -6,6 +6,11 @@ import { REAL_ART, ART } from '../art/artList.js';
 import { makePlaceholders } from '../art/placeholders.js';
 import { makeAxolotlTextures } from '../art/drawAxolotl.js';
 import { loadSave } from '../systems/save.js';
+import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawings.js';
+
+// Play-testing shortcut: add ?show=book (or tank, about, card) to the web
+// address to open that screen straight away.
+const SHORTCUTS = { book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene' };
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -29,12 +34,28 @@ export default class BootScene extends Phaser.Scene {
     for (const name of REAL_ART) {
       this.load.image(name, `assets/sprites/${name}.png`);
     }
+
+    // The list of swap-in drawings (public/assets/drawings/manifest.json).
+    queueManifest(this);
   }
 
   create() {
+    // Now load every swap-in drawing the list names, then carry on.
+    // (A missing or broken file just shows a "?" bubble instead.)
+    if (queueDrawings(this) > 0) {
+      this.load.once('complete', () => this.ready());
+      this.load.start();
+    } else {
+      this.ready();
+    }
+  }
+
+  ready() {
     makePlaceholders(this);
+    makeMissingDrawing(this);
     // The axolotl is drawn in the look chosen on the customizing screen.
     makeAxolotlTextures(this, loadSave().look);
-    this.scene.start('TitleScene');
+    const show = new URLSearchParams(window.location.search).get('show');
+    this.scene.start(SHORTCUTS[show] || 'TitleScene');
   }
 }
