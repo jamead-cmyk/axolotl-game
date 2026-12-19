@@ -36,6 +36,7 @@ import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
 import Foods from '../objects/Foods.js';
 import Plants from '../objects/Plants.js';
+import { coverAt, powerGulpArea } from '../objects/hiding.js';
 import EnergyMeter from '../ui/EnergyMeter.js';
 import LearnToPlay from '../ui/LearnToPlay.js';
 import Effects from '../systems/effects.js';
@@ -95,7 +96,9 @@ export default class PlayScene extends Phaser.Scene {
     this.buildWorld();
     // Hiding plants (design doc, section 9): behind the axolotl until it hides in one.
     this.plants = new Plants(this, LEVEL1.plants);
-    this.plantHide = null;                   // the plant it's hiding behind, if any
+    // Everything the axolotl can hide behind (objects/hiding.js): the plants for now.
+    this.covers = [...this.plants.list];
+    this.hideCover = null;                   // the cover it's hiding behind, if any
     this.lastTap = null;                     // the last quick tap, for double taps
 
     this.axolotl = new Axolotl(this, LEVEL1.start.x, LEVEL1.start.y, this.save.growthStep);
@@ -350,7 +353,7 @@ export default class PlayScene extends Phaser.Scene {
       startX: pointer.x,
       startY: pointer.y,
       charging: false,
-      hiding: Boolean(this.plantHide), // hiding in a plant: only taps count (no guiding or slingshot)
+      hiding: Boolean(this.hideCover), // hiding behind a cover: only taps count (no guiding or slingshot)
     };
     if (this.press.hiding) return;
 
@@ -406,7 +409,7 @@ export default class PlayScene extends Phaser.Scene {
     const still = Phaser.Math.Distance.Between(pointer.x, pointer.y, press.startX, press.startY) < MOVE.tapMaxMove;
 
     if (press.hiding) {
-      if (this.plantHide) this.hiddenTap(pointer, quick && still);
+      if (this.hideCover) this.hiddenTap(pointer, quick && still);
       return;
     }
 
@@ -434,7 +437,8 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
-  // ---------- hiding plants (design doc, section 9, "Hiding plants") ----------
+  // ---------- hiding behind a cover: the plants for now (design doc, section 9;
+  // objects/hiding.js says what a cover is) ----------
 
   // Is this tap the second of a double tap? (Remembers it if not.)
   isDoubleTap(pointer, from) {
@@ -451,16 +455,16 @@ export default class PlayScene extends Phaser.Scene {
     return null;
   }
 
-  // A quick tap while swimming: a double tap on a plant's middle hides behind it,
+  // A quick tap while swimming: a double tap on a cover's middle hides behind it,
   // if a dash would reach it (from where the axolotl was at the first tap).
   onTap(pointer, from) {
     const first = this.isDoubleTap(pointer, from);
     if (!first || this.finished || this.ceremony) return;
     const p = this.worldPoint(pointer);
-    const plant = this.plants.middleAt(p.x, p.y);
-    if (!plant) return;
-    if (this.canReachPlant(plant, first.axX, first.axY)) this.hideInPlant(plant);
-    else plant.rustle(); // too far: the leaves just shake
+    const cover = coverAt(this.covers, p.x, p.y);
+    if (!cover) return;
+    if (this.canReachCover(cover, first.axX, first.axY)) this.hideBehind(cover);
+    else cover.rustle(); // too far: the leaves just shake
   }
 
   // How far a tap dash goes (the juvenile's super dash goes farther), about.
@@ -469,38 +473,37 @@ export default class PlayScene extends Phaser.Scene {
     return MOVE.dashSpeed * this.axolotl.dashTime * 0.83;
   }
 
-  canReachPlant(plant, fromX, fromY) {
+  canReachCover(cover, fromX, fromY) {
     const ax = this.axolotl;
     if (!['water', 'floor', 'dash', 'hide'].includes(ax.mode)) return false;
     const reach = this.dashReach() + PLANT.reachExtra;
     // From where it was at the first tap, or from where it is now (the first tap's dash moved it closer).
-    const d = Math.min(plant.distanceToMiddle(fromX, fromY), plant.distanceToMiddle(ax.x, ax.y));
+    const d = Math.min(cover.distanceToMiddle(fromX, fromY), cover.distanceToMiddle(ax.x, ax.y));
     return d <= reach;
   }
 
-  // Tuck in behind a plant, head and tail tip showing.
-  hideInPlant(plant) {
+  // Tuck in behind a cover, facing you, tail sticking out to the side.
+  hideBehind(cover) {
     const ax = this.axolotl;
-    if (this.plantHide && this.plantHide !== plant) this.plantHide.setInFront(false);
+    if (this.hideCover && this.hideCover !== cover) this.hideCover.setInFront(false);
     this.press = null;
     this.lastTap = null;
-    const spot = plant.hideSpot();
-    ax.hideIn(spot.x, spot.y);
-    plant.setInFront(true);
-    plant.rustle();
-    this.plantHide = plant;
+    ax.hideIn(cover);
+    cover.setInFront(true);
+    cover.rustle();
+    this.hideCover = cover;
     sfx.rustle();
   }
 
   // Come out, swimming off toward (x, y).
-  leavePlant(x, y) {
-    const plant = this.plantHide;
-    if (!plant) return;
+  leaveCover(x, y) {
+    const cover = this.hideCover;
+    if (!cover) return;
     const ax = this.axolotl;
-    this.plantHide = null;
+    this.hideCover = null;
     this.lastTap = null;
-    plant.setInFront(false);
-    plant.rustle();
+    cover.setInFront(false);
+    cover.rustle();
     const dir = new Phaser.Math.Vector2(x - ax.x, y - ax.y);
     if (dir.length() < 1) dir.set(ax.facing, -0.3);
     dir.normalize();
@@ -508,24 +511,49 @@ export default class PlayScene extends Phaser.Scene {
     sfx.rustle();
   }
 
-  // The power gulp: sucks in everything within 50% more than its usual gulp, good and bad.
-  powerGulp() {
+  // The power gulp: sucks in everything, good and bad, within 50% more than its
+  // usual gulp: in a circle around the mouth, or, aimed (dir), in a cone of the
+  // same area (objects/hiding.js).
+  powerGulp(dir = null) {
     const ax = this.axolotl;
-    if (!ax.powerGulp()) return;
+    if (!ax.powerGulp(dir)) return;
     sfx.powerGulp();
     const mouth = ax.mouth();
-    const reach = EAT.suctionRadius * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * PLANT.powerReach;
-    // A swirl ring as wide as its reach, shrinking into the mouth.
-    const ring = this.add.image(mouth.x, mouth.y, ART.suction).setDepth(21).setAlpha(0.85)
-      .setDisplaySize(reach * 2, reach * 2);
+    const r = EAT.suctionRadius * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * PLANT.powerReach;
+    const area = powerGulpArea(mouth, r, dir, PLANT.coneAngle);
+    const duration = PLANT.powerTime * 1000;
+    if (!area.cone) {
+      // A swirl ring as wide as its reach, shrinking into the mouth.
+      const ring = this.add.image(mouth.x, mouth.y, ART.suction).setDepth(21).setAlpha(0.85)
+        .setDisplaySize(r * 2, r * 2);
+      this.tweens.add({
+        targets: ring, scale: ring.scale * 0.15, alpha: 0, angle: -220,
+        duration, ease: 'Sine.easeIn', onComplete: () => ring.destroy(),
+      });
+      return;
+    }
+    // A pale cone pointing where it was aimed, shrinking back into the mouth.
+    const angle = Math.atan2(dir.y, dir.x);
+    const cone = this.add.graphics({ x: mouth.x, y: mouth.y }).setDepth(21);
+    const pts = [{ x: 0, y: 0 }];
+    for (let i = 0; i <= 16; i++) {
+      const a = angle - area.half + (2 * area.half * i) / 16;
+      pts.push({ x: Math.cos(a) * area.reach, y: Math.sin(a) * area.reach });
+    }
+    cone.fillStyle(0xdff6ff, 0.35).fillPoints(pts, true);
+    cone.lineStyle(3, 0xffffff, 0.7);
+    cone.beginPath();
+    cone.moveTo(0, 0);
+    for (const q of pts) cone.lineTo(q.x, q.y);
+    cone.closePath();
+    cone.strokePath();
     this.tweens.add({
-      targets: ring, scale: ring.scale * 0.15, alpha: 0, angle: -220,
-      duration: PLANT.powerTime * 1000, ease: 'Sine.easeIn', onComplete: () => ring.destroy(),
+      targets: cone, scale: 0.1, alpha: 0, duration, ease: 'Sine.easeIn', onComplete: () => cone.destroy(),
     });
   }
 
-  // A tap or press while hiding: the head is a power gulp; a double tap
-  // outside the plant comes out (or, on another plant's middle in reach,
+  // A tap or press while hiding: on or near the head is a power gulp; a double tap
+  // outside the cover comes out (or, on another cover's middle in reach,
   // moves behind that one). Anything else gets a little "tap tap" hint.
   hiddenTap(pointer, quick) {
     const ax = this.axolotl;
@@ -534,11 +562,21 @@ export default class PlayScene extends Phaser.Scene {
       this.tapHint(p.x, p.y, 2);
       return;
     }
+    // Right on the head: a round power gulp. Near the head: aimed that way, in a cone.
     const head = ax.headPoint();
-    const headR = PLANT.headTap * (ax.baseScale / 0.5) + 12;
-    if (Phaser.Math.Distance.Between(p.x, p.y, head.x, head.y) < headR) {
+    const grow = ax.baseScale / 0.5;
+    const d = Phaser.Math.Distance.Between(p.x, p.y, head.x, head.y);
+    if (d < PLANT.headOn * grow) {
       this.lastTap = null;
       this.powerGulp();
+      return;
+    }
+    if (d < PLANT.headNear * grow) {
+      this.lastTap = null;
+      const mouth = ax.mouth();
+      const dir = new Phaser.Math.Vector2(p.x - mouth.x, p.y - mouth.y);
+      if (dir.length() < 1) dir.set(p.x - head.x, p.y - head.y);
+      this.powerGulp(dir.normalize());
       return;
     }
     const first = this.isDoubleTap(pointer);
@@ -546,14 +584,14 @@ export default class PlayScene extends Phaser.Scene {
       this.tapHint(p.x, p.y, 1);
       return;
     }
-    const plant = this.plantHide;
-    if (plant.contains(p.x, p.y)) {
-      plant.rustle();
+    const cover = this.hideCover;
+    if (cover.contains(p.x, p.y)) {
+      cover.rustle();
       return;
     }
-    const other = this.plants.middleAt(p.x, p.y);
-    if (other && other !== plant && this.canReachPlant(other, ax.x, ax.y)) this.hideInPlant(other);
-    else this.leavePlant(p.x, p.y);
+    const other = coverAt(this.covers, p.x, p.y);
+    if (other && other !== cover && this.canReachCover(other, head.x, head.y)) this.hideBehind(other);
+    else this.leaveCover(p.x, p.y);
   }
 
   // Little rings where the finger tapped (twice for "double tap").
@@ -799,7 +837,7 @@ export default class PlayScene extends Phaser.Scene {
   // Is the axolotl tucked inside a flower pot, or behind a hiding plant?
   // Turtles can't see it there.
   isHidden() {
-    return this.inPot() || Boolean(this.plantHide);
+    return this.inPot() || Boolean(this.hideCover);
   }
 
   inPot() {
@@ -932,11 +970,11 @@ export default class PlayScene extends Phaser.Scene {
     }
     const sucking = this.foods.update(dt, time, ax);
 
-    // Hiding plants sway; a hiding axolotl sways along with its plant.
+    // Hiding plants sway; a hiding axolotl moves along with its cover.
     this.plants.update(dt, time);
-    if (this.plantHide) {
-      if (ax.mode === 'hide') ax.hideAt.copy(this.plantHide.hideSpot());
-      else { this.plantHide.setInFront(false); this.plantHide = null; } // (something moved it out)
+    if (this.hideCover) {
+      if (ax.mode === 'hide') ax.updateCover();
+      else { this.hideCover.setInFront(false); this.hideCover = null; } // (something moved it out)
     }
 
     // Turtles: they warn, chase, and give a scare if they get almost touching.
@@ -947,12 +985,12 @@ export default class PlayScene extends Phaser.Scene {
       else sfx.hideOut();
       music.muffle('hide', this.hidden);
     }
-    ax.sprite.setAlpha(this.inPot() && !this.plantHide ? 0.75 : 1); // a little dimmer inside a pot
+    ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished);
       if (scared) this.onScare(turtle);
       // Hiding in a plant: turtles nearby lose track of it and swim out of the area.
-      if (this.plantHide && turtle.state !== 'backoff' &&
+      if (this.hideCover && turtle.state !== 'backoff' &&
           Phaser.Math.Distance.Between(turtle.x, turtle.y, ax.x, ax.y) < PLANT.predatorRadius) {
         turtle.leave(ax, PLANT.predatorLeave, PLANT.predatorLeaveSpeed);
       }

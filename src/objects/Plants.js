@@ -5,8 +5,8 @@
 // taller barteri with broad leaves) and a Java fern with long, narrow leaves.
 // The axolotl swims in front of them. A double tap on a plant's middle (the
 // middle 50% of its height), when a dash would reach it, tucks the axolotl in
-// behind it with its head and tail tip showing (PlayScene does the tapping;
-// Axolotl.js draws the peeking head and tail).
+// behind it, facing you, with its tail sticking out to the side. Each plant is
+// a "cover" (see hiding.js), so other things can be hidden behind the same way.
 //
 // Each plant is a swap-in drawing (public/assets/drawings/, see DRAWINGS.md):
 // save a new picture over the file with the same name and the game uses it.
@@ -14,6 +14,7 @@
 import Phaser from 'phaser';
 import { PLANT } from '../config.js';
 import { addDrawing } from '../art/drawings.js';
+import { coverAt, nearestCover } from './hiding.js';
 
 // The drawing for each kind of plant.
 export const PLANT_KINDS = {
@@ -115,19 +116,11 @@ export default class Plants {
 
   // The plant whose middle is at this spot (the nearest one if two overlap).
   middleAt(x, y) {
-    const hits = this.list.filter((p) => p.onMiddle(x, y));
-    hits.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
-    return hits[0] || null;
+    return coverAt(this.list, x, y);
   }
 
   // The plant nearest a spot.
   nearest(x, y) {
-    let best = null;
-    let bestD = Infinity;
-    for (const p of this.list) {
-      const d = p.distanceToMiddle(x, y);
-      if (d < bestD) { best = p; bestD = d; }
-    }
-    return best;
+    return nearestCover(this.list, x, y);
   }
 }
