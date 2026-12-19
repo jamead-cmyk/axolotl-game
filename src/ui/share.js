@@ -8,7 +8,7 @@
 // There are no accounts and nothing is sent anywhere by the game.
 
 import { ART } from '../art/artList.js';
-import { GROWTH } from '../config.js';
+import { stageFor, scaleFor, LAST_STEP } from '../systems/growth.js';
 import { MORPHS, normalizeLook, glows } from '../art/axolotlLook.js';
 import { RARE_MORPHS } from '../content/collection.js';
 
@@ -130,12 +130,16 @@ export function drawAxolotlCard(scene, info) {
   light.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = light;
   ctx.fillRect(0, 250, W, 820);
+  // The axolotl at its size: a baby is drawn smaller than an adult (visible growth).
+  const grown = 0.62 + 0.38 * ((scaleFor(info.growthStep) - scaleFor(0)) / (scaleFor(LAST_STEP) - scaleFor(0)));
   const axo = source(scene, ART.axolotlIdle);
-  if (axo) drawFit(ctx, axo, cx, cy, 800, 620);
+  if (axo) drawFit(ctx, axo, cx, cy + (1 - grown) * 200, 800 * grown, 620 * grown);
 
-  const steps = GROWTH.scales.length;
-  const size = Math.min(info.growthStep || 0, steps - 1) + 1;
-  text(ctx, `${morphName(info.look)}  ·  size ${size} of ${steps}`, W / 2, 1010, 50, '#ffffff', '#0b2a3a', 9);
+  // Its size's badge, beside the words below.
+  const stage = stageFor(info.growthStep);
+  const badge = source(scene, stage.badge);
+  if (badge) drawFit(ctx, badge, 140, 1042, 150, 150);
+  text(ctx, `${morphName(info.look)}  ·  ${stage.name}`, W / 2, 1010, 50, '#ffffff', '#0b2a3a', 9);
   text(ctx, `Foods found: ${info.found} of ${info.total}`, W / 2, 1075, 44, '#ffffff', '#0b2a3a', 9);
   footer(ctx, W, 1205);
   return canvas;

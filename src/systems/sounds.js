@@ -508,6 +508,19 @@ export const sfx = {
     [72, 76, 79, 84, 88].forEach((n, i) => pluck(n, t + i * 0.07, 0.07, 0.7));
   }),
 
+  // Growing into a new size (baby to juvenile, juvenile to adult): a little fanfare.
+  growUp: () => play('growUp', 1, (t) => {
+    const tune = [[67, 0], [72, 0.12], [76, 0.24], [79, 0.36], [84, 0.56]];
+    tune.forEach(([n, at], i) => {
+      const last = i === tune.length - 1;
+      pluck(n, t + at, last ? 0.11 : 0.08, last ? 1.8 : 0.7);
+    });
+    pluck(60, t + 0.56, 0.06, 1.8);
+    pluck(64, t + 0.56, 0.05, 1.8);
+    pluck(67, t + 0.56, 0.05, 1.8);
+    bubble(t + 0.2, 0.03);
+  }),
+
   // Enough energy for the finale (and the dress-up check mark): a two-note chime.
   ready: () => play('ready', 0.3, (t) => {
     pluck(79, t, 0.09);

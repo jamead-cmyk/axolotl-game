@@ -19,7 +19,8 @@ import { DRAW, addDrawing, addDrawingButton, drawingKey, drawingSize, fitImage }
 import { swimKey, restingKey } from '../art/drawAxolotl.js';
 import { glows } from '../art/axolotlLook.js';
 import { DECORATIONS } from '../content/collection.js';
-import { GROWTH, TANK } from '../config.js';
+import { TANK } from '../config.js';
+import { scaleFor, stageFor, stageProgress } from '../systems/growth.js';
 import { visitorFor, meetVisitor, checkMorphs, dayKey } from '../systems/progress.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
@@ -86,6 +87,7 @@ export default class HomeTankScene extends Phaser.Scene {
       sfx.page();
       this.scene.start('FoodBookScene', { back: 'HomeTankScene' });
     }).setDepth(60);
+    this.buildGrowthBadge(H);
 
     // Tap open water: a treat drops there.
     this.input.on('pointerup', (pointer, over) => {
@@ -188,12 +190,31 @@ export default class HomeTankScene extends Phaser.Scene {
     writeSave(this.save);
   }
 
+  // How big it has grown (design doc, section 16, "Visible growth"): its size's
+  // badge at the bottom left, ringed by how far it is to the next size.
+  // Tapping it opens the growth chart on the dress-up screen.
+  buildGrowthBadge(H) {
+    const x = 80;
+    const y = H - 80;
+    const progress = stageProgress(this.save);
+    const ring = this.add.graphics().setDepth(60);
+    ring.lineStyle(10, 0x0b2a3a, 0.35).strokeCircle(x, y, 58);
+    ring.lineStyle(10, progress.done ? 0xffd23f : 0x7fe0a0, 1);
+    ring.beginPath();
+    ring.arc(x, y, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, progress.share), false);
+    ring.strokePath();
+    const badge = addDrawingButton(this, x, y, stageFor(this.save.growthStep).badge, 0.55, () => {
+      sfx.tap();
+      this.scene.start('CustomizeScene', { tab: 'growth', next: 'HomeTankScene' });
+    }).setDepth(61);
+    return badge;
+  }
+
   // ---------- the axolotl ----------
 
   buildAxolotl() {
     const W = this.scale.width;
-    const step = Math.min(this.save.growthStep, GROWTH.scales.length - 1);
-    this.axScale = GROWTH.scales[step] * 1.5;
+    this.axScale = scaleFor(this.save.growthStep) * 1.5;
     this.glow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a)
       .setBlendMode(Phaser.BlendModes.ADD).setVisible(glows(this.save.look));
     this.ax = this.add.image(W / 2, (this.waterTop + this.sandY) / 2, ART.axolotlSwim).setDepth(20).setScale(this.axScale);

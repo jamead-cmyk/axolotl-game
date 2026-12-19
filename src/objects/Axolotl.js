@@ -15,7 +15,8 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, MOVE, ENERGY, GROWTH, THREAT } from '../config.js';
+import { LEVEL, MOVE, ENERGY, THREAT } from '../config.js';
+import { scaleFor, moveBoosts } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
 import { RESTING, restingKey, swimKey, walkingKey } from '../art/drawAxolotl.js';
 
@@ -72,8 +73,14 @@ export default class Axolotl {
   // ---------- size ----------
 
   setGrowth(step, animate) {
-    const scales = GROWTH.scales;
-    this.baseScale = scales[Math.min(step, scales.length - 1)];
+    this.baseScale = scaleFor(step);
+    // Moves each size unlocks (systems/growth.js): a juvenile's super dash goes
+    // farther; an adult's big gulp reaches farther (Foods.js uses gulpReach and gulpPull).
+    const boost = moveBoosts(step);
+    this.dashTime = MOVE.dashTime * boost.dashTime;
+    this.launchTime = MOVE.launchTime * boost.launchTime;
+    this.gulpReach = boost.gulpReach;
+    this.gulpPull = boost.gulpPull;
     if (animate) {
       this.popScale = 1.35; // a happy little puff when it grows
     }
@@ -264,8 +271,8 @@ export default class Axolotl {
       case 'air': this.updateAir(dt); break;
       case 'land': this.updateLand(dt); break;
       case 'flop': break; // a tween moves it; see startFlop()
-      case 'dash': this.updateDash(dt, MOVE.dashTime); break;
-      case 'launch': this.updateDash(dt, MOVE.launchTime); break;
+      case 'dash': this.updateDash(dt, this.dashTime); break;
+      case 'launch': this.updateDash(dt, this.launchTime); break;
       case 'charge': this.vel.scale(Math.exp(-8 * dt)); this.move(dt); break;
     }
 

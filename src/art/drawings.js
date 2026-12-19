@@ -44,6 +44,10 @@ export const DRAW = {
   buttonPrev: 'Button_Prev',
   buttonNext: 'Button_Next',
   aboutDrawings: ['About_Drawing_1', 'About_Drawing_2', 'About_Drawing_3'],
+  // growing up (visible growth; the size badges and move pictures are named in systems/growth.js)
+  growthTab: 'Growth_Tab',
+  growthChart: 'Growth_Chart',
+  growthRays: 'Growth_Rays',
 };
 
 let sizes = {}; // name -> { width, height } from the manifest
@@ -129,14 +133,18 @@ export function shadowKey(scene, key, color = '#274a5a') {
   if (!scene.textures.exists(key)) return key;
   const src = scene.textures.get(key).getSourceImage();
   if (!src || !src.width) return key;
-  const canvas = document.createElement('canvas');
-  canvas.width = src.width;
-  canvas.height = src.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(src, 0, 0);
-  ctx.globalCompositeOperation = 'source-in';
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  scene.textures.addCanvas(name, canvas);
-  return name;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = src.width;
+    canvas.height = src.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(src, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    scene.textures.addCanvas(name, canvas);
+    return name;
+  } catch (err) {
+    return key; // a picture that can't be copied: the caller dims it instead
+  }
 }

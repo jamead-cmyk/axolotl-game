@@ -11,6 +11,9 @@
 //   tail     three tail shapes
 //   eyes     three shapes, three sizes
 //   colors   body, gill and eye colors, each on its own
+//   growth   the growth chart (design doc, section 16, "Visible growth"): the
+//            axolotl as a baby, a juvenile and an adult, side by side at their
+//            sizes, with the move each size unlocks and how far it is to the next
 // At the bottom: a die (Surprise me), skip (start with the default look) or,
 // when opened from the title screen's paintbrush, home (keep the old look),
 // and the check mark (keep this look). The look saves in the browser and the
@@ -21,7 +24,10 @@ import { ART } from '../art/artList.js';
 import {
   MORPHS, RARE_MORPHS, CHOICES, COLORS, DEFAULT_LOOK, normalizeLook, withMorph, randomLook,
 } from '../art/axolotlLook.js';
-import { DRAW, addDrawingButton, drawingKey, fitImage } from '../art/drawings.js';
+import { DRAW, addDrawingButton, drawingKey, fitImage, shadowKey } from '../art/drawings.js';
+import {
+  STAGES, MOVES, LAST_STEP, scaleFor, stageIndex, stageProgress, foodsToReach,
+} from '../systems/growth.js';
 import { askName } from '../ui/nameInput.js';
 import { makeLookTexture, makeAxolotlTextures, restingFrame, VIEWS } from '../art/drawAxolotl.js';
 import { loadSave, writeSave } from '../systems/save.js';
@@ -36,6 +42,7 @@ const TABS = [
   { id: 'tail', icon: ART.tabTail },
   { id: 'eyes', icon: ART.tabEyes },
   { id: 'colors', icon: ART.tabColors },
+  { id: 'growth', drawing: DRAW.growthTab },
 ];
 
 let textureCount = 0; // gives every picture this screen draws its own name
@@ -103,8 +110,10 @@ export default class CustomizeScene extends Phaser.Scene {
     this.tabButtons = TABS.map((t, i) => {
       const x = px0 + step * (i + 0.5);
       const ring = this.add.circle(x, 76, step * 0.47, 0xffd23f, 1);
-      const icon = this.add.image(x, 76, t.icon).setScale((step * 0.8) / 96)
-        .setInteractive({ useHandCursor: true });
+      const icon = t.drawing
+        ? fitImage(this.add.image(x, 76, drawingKey(this, t.drawing)), step * 0.8, step * 0.8)
+        : this.add.image(x, 76, t.icon).setScale((step * 0.8) / 96);
+      icon.setInteractive({ useHandCursor: true });
       icon.on('pointerdown', () => {
         if (this.tab === t.id) return;
         this.tab = t.id;
@@ -221,6 +230,7 @@ export default class CustomizeScene extends Phaser.Scene {
     for (const t of this.tabButtons) t.ring.setVisible(t.id === this.tab);
     // Remove the old choices and their pictures.
     for (const item of this.optionItems) {
+      this.tweens.killTweensOf(item.objects);
       item.objects.forEach((o) => o.destroy());
       this.forget(item.key);
     }
@@ -264,9 +274,121 @@ export default class CustomizeScene extends Phaser.Scene {
           ['small', 'medium', 'big'].map((v) => option({ eyeSize: v }, 'portrait')),
         ], 1.25);
         break;
+      case 'growth':
+        this.growthChart();
+        break;
       default:
         this.colorRows();
     }
+  }
+
+  // ---------- the growth chart ----------
+
+  // Baby, juvenile and adult side by side, each drawn at its size in this look.
+  // Sizes not reached yet are dark shadows with a lock. A worm slides along the
+  // bar at the bottom as the axolotl eats its way to the next size.
+  growthChart() {
+    const { x0, x1, y0, y1 } = this.panel;
+    const w = x1 - x0;
+    const h = y1 - y0;
+    const save = loadSave();
+    const step = save.growthStep;
+    const now = stageIndex(step);
+    const progress = stageProgress(save);
+    const eatenSoFar = foodsToReach(STAGES[now].id) + progress.eaten;
+    const objects = [];
+    const add = (o) => { objects.push(o); return o; };
+
+    const bg = add(this.add.image((x0 + x1) / 2, (y0 + y1) / 2, drawingKey(this, DRAW.growthChart)));
+    fitImage(bg, w, h);
+
+    const colW = w / STAGES.length;
+    const baseline = y0 + h * 0.66;
+    const sideKey = this.picture(this.look, 'side');
+    const shadow = shadowKey(this, sideKey);
+    const full = scaleFor(LAST_STEP);
+
+    STAGES.forEach((stage, i) => {
+      const cx = x0 + colW * (i + 0.5);
+      const reached = i <= now;
+      if (i === now) {
+        const glow = add(this.add.graphics());
+        glow.fillStyle(0xffd23f, 0.35).fillRoundedRect(cx - colW / 2 + 6, y0 + 6, colW - 12, h - 52, 22);
+      }
+      // The badge for this size.
+      const badgeSize = Math.min(86, h * 0.2);
+      const badge = add(this.add.image(cx, y0 + badgeSize / 2 + 12, drawingKey(this, stage.badge)));
+      fitImage(badge, badgeSize, badgeSize);
+      if (!reached) badge.setAlpha(0.45);
+
+      // The axolotl at this size (for the size it's at now: its size right now),
+      // standing on the line.
+      const atStep = i === now ? step : stage.fromStep;
+      const scale = ((colW * 0.94) / 256) * (scaleFor(atStep) / full);
+      const feetY = baseline - 48 * scale;
+      const ax = add(this.add.image(cx, feetY, reached ? sideKey : shadow).setScale(scale));
+      if (!reached && shadow === sideKey) ax.setTint(0x274a5a).setAlpha(0.6);
+      if (i === now) {
+        this.tweens.add({ targets: ax, scale: scale * 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
+      if (!reached) {
+        const lock = add(this.add.image(cx, feetY, drawingKey(this, DRAW.morphLock)));
+        fitImage(lock, 40, 40);
+      }
+
+      // The move this size unlocks, under the line.
+      const move = stage.move && MOVES[stage.move];
+      if (move) {
+        const iconSize = Math.min(58, h * 0.14);
+        const icon = add(this.add.image(cx, baseline + h * 0.11, drawingKey(this, move.picture)));
+        fitImage(icon, iconSize, iconSize);
+        if (!reached) icon.setAlpha(0.45);
+      }
+
+      // Tap a size: what its move does, or how many more good foods to get there.
+      const hit = add(this.add.zone(cx, y0 + (h - 40) / 2, colW, h - 40).setInteractive({ useHandCursor: true }));
+      hit.on('pointerdown', () => {
+        sfx.pick(i);
+        let words = stage.name;
+        if (!reached) words = `${stage.name}: ${foodsToReach(stage.id) - eatenSoFar} more good foods`;
+        else if (move) words = `${move.name} ${move.how}`;
+        this.chartHint(cx, y0 + 4, words);
+      });
+    });
+
+    // The bar along the bottom: from baby to adult, filled as far as it has grown.
+    const barY = y1 - 22;
+    const left = x0 + colW * 0.5;
+    const right = x1 - colW * 0.5;
+    const share = progress.done ? 1 : (now + progress.share) / (STAGES.length - 1);
+    const fillX = left + (right - left) * share;
+    const bar = add(this.add.graphics());
+    bar.fillStyle(0x0b2a3a, 0.35).fillRoundedRect(left - 10, barY - 11, right - left + 20, 22, 11);
+    bar.fillStyle(progress.done ? 0xffd23f : 0x7fe0a0, 1).fillRoundedRect(left - 10, barY - 11, fillX - left + 20, 22, 11);
+    STAGES.forEach((stage, i) => {
+      const x = left + ((right - left) * i) / (STAGES.length - 1);
+      add(this.add.circle(x, barY, 14, i <= now ? 0xffd23f : 0xffffff).setStrokeStyle(4, 0x0b2a3a, 0.5));
+    });
+    if (!progress.done) {
+      const worm = add(this.add.image(fillX, barY - 24, ART.bloodworm).setScale(0.8));
+      this.tweens.add({ targets: worm, y: barY - 32, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+
+    this.optionItems.push({ key: sideKey, objects });
+    if (shadow !== sideKey) this.optionItems.push({ key: shadow, objects: [] });
+  }
+
+  // A few words over the chart for a couple of seconds.
+  chartHint(x, y, words) {
+    if (this.hint) this.hint.destroy();
+    this.hint = this.add.text(x, y, words, {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '22px', color: '#3a2430',
+      backgroundColor: '#ffe9a8', padding: { x: 10, y: 6 }, align: 'center',
+    }).setOrigin(0.5, 1).setDepth(10);
+    const { x0, x1 } = this.panel;
+    this.hint.x = Math.max(x0 + this.hint.width / 2, Math.min(x1 - this.hint.width / 2, x));
+    const hint = this.hint;
+    this.time.delayedCall(2400, () => hint.destroy());
   }
 
   // Rows of picture cards. zoom > 1 shows the head closer (for eyes).

@@ -472,6 +472,70 @@
    "height": 630,
    "group": "Sharing",
    "shows": "The picture shown when someone sends a link to the game (in messages and chats)."
+  },
+  {
+   "name": "Growth_Stage_Baby",
+   "file": "Growth_Stage_Baby.png",
+   "width": 180,
+   "height": 180,
+   "group": "Growing up",
+   "shows": "Size badge: baby (a small axolotl face and 1 star). Shown in the growing-up celebration, the growth chart, the home tank and the picture card."
+  },
+  {
+   "name": "Growth_Stage_Juvenile",
+   "file": "Growth_Stage_Juvenile.png",
+   "width": 180,
+   "height": 180,
+   "group": "Growing up",
+   "shows": "Size badge: juvenile (a bigger face and 2 stars)."
+  },
+  {
+   "name": "Growth_Stage_Adult",
+   "file": "Growth_Stage_Adult.png",
+   "width": 180,
+   "height": 180,
+   "group": "Growing up",
+   "shows": "Size badge: adult, fully grown (the biggest face, big gills and 3 stars)."
+  },
+  {
+   "name": "Growth_Move_SuperDash",
+   "file": "Growth_Move_SuperDash.png",
+   "width": 160,
+   "height": 160,
+   "group": "Growing up",
+   "shows": "Move a juvenile unlocks, the super dash: a fast arrow with speed lines."
+  },
+  {
+   "name": "Growth_Move_BigGulp",
+   "file": "Growth_Move_BigGulp.png",
+   "width": 160,
+   "height": 160,
+   "group": "Growing up",
+   "shows": "Move an adult unlocks, the big gulp: a wide-open mouth pulling in a worm."
+  },
+  {
+   "name": "Growth_Rays",
+   "file": "Growth_Rays.png",
+   "width": 512,
+   "height": 512,
+   "group": "Growing up",
+   "shows": "Burst of light that turns slowly behind the axolotl in the growing-up celebration. See-through between the rays."
+  },
+  {
+   "name": "Growth_Chart",
+   "file": "Growth_Chart.png",
+   "width": 640,
+   "height": 400,
+   "group": "Growing up",
+   "shows": "The growth chart page on the dress-up screen: a height chart with lines, sand along the bottom third (the axolotls stand on the line where the sand starts, about two thirds down)."
+  },
+  {
+   "name": "Growth_Tab",
+   "file": "Growth_Tab.png",
+   "width": 96,
+   "height": 96,
+   "group": "Growing up",
+   "shows": "Tab for the growth chart on the dress-up screen (a ruler and an up arrow)."
   }
  ]
 }

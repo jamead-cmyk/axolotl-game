@@ -36,7 +36,7 @@ export const LEVEL = {
 export const ENERGY = {
   start: 15,             // energy at the start of the level
   baseMax: 100,          // meter size when small; it grows with each growth step
-  maxPerGrowth: 10,      // how much bigger the meter gets per growth step
+  maxPerGrowth: 7,       // how much bigger the meter gets per growth step (142 when fully grown)
   finaleNeeded: 70,      // the marker on the meter: energy needed to break the log jam
   goodFood: 4,           // gained from a good food
   cherryShrimp: 6,       // gained from a red cherry shrimp (a little more: it's harder to catch)
@@ -144,10 +144,17 @@ export const TANK = {
   nightTo: 7,            // ...until this hour (7 AM), by the device's own clock
 };
 
-// Growth: the axolotl gets a little bigger every few good foods.
+// Growth (design doc, sections 5 and 16, "Visible growth"): the axolotl gets a
+// little bigger every few good foods, in small steps. The steps make three sizes,
+// baby, juvenile and adult; each new size has a little celebration and unlocks a
+// move. The names, pictures and rules are in systems/growth.js.
 export const GROWTH = {
-  foodPerStep: 7,                         // good foods needed for each step
-  scales: [0.5, 0.57, 0.64, 0.71, 0.78],  // size at each step (the last is fully grown for now)
+  foodPerStep: [6, 8, 10, 10, 12, 14],   // good foods to grow from each step to the next
+  scales: [0.5, 0.54, 0.58, 0.63, 0.68, 0.73, 0.8], // drawn size at each step
+  juvenileFrom: 3,       // the step where it becomes a juvenile (24 good foods in)
+  adultFrom: 6,          // the step where it becomes an adult, fully grown (60 good foods in)
+  superDash: { dashTime: 1.25, launchTime: 1.35 }, // juvenile: tap dashes and slingshot dashes last this much longer, so they go farther
+  bigGulp: { reach: 1.3, pull: 1.5 },    // adult: suction reaches this much farther and pulls this much harder (not on shrimp: sneak up on them as before)
 };
 
 // Where progress is saved in the browser.

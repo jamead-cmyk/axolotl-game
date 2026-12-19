@@ -47,6 +47,22 @@ After Play (and dressing up the first time), level 1's start screen has two butt
 
 Progress (growth, shiny finds, best time, your axolotl's look, everything collected) saves in the browser by itself.
 
+## Growing up
+
+Every few good foods the axolotl gets a little bigger (shiny finds, gifts and Learn to play don't count). The small steps make three sizes:
+
+- **Baby:** where everyone starts.
+- **Juvenile** (after 24 good foods): unlocks the **super dash**. Tap dashes and slingshot dashes last longer, so they go farther.
+- **Adult** (after 60 good foods, fully grown): unlocks the **big gulp**. Suction pulls worms in from farther away and faster. Shrimp still have to be caught by sneaking up from behind.
+
+Reaching a new size stops the level for a few seconds for a little celebration: the axolotl grows in three bounces in front of a burst of light, the new size's badge pops in, then the move it unlocks, with a fanfare. Tap to go on.
+
+- **Growth chart:** the last tab on the dress-up screen (a ruler) shows your axolotl as a baby, a juvenile and an adult side by side at their sizes, with each size's badge and move. Sizes not reached yet are dark shadows with a lock. A worm on the bar at the bottom shows how far it is to the next size. Tap a size to see its move, or how many more good foods to get there.
+- **Home tank:** the axolotl is its real size there too, and its size's badge sits at the bottom left, ringed by how far it is to the next size. Tap it to open the growth chart.
+- **Picture card:** shows the size by name with its badge, and a baby is drawn smaller than an adult.
+
+The numbers (good foods per step, sizes, how much farther the dashes go and the gulp reaches) are in `src/config.js` under `GROWTH`; the rules are in `src/systems/growth.js`. Saves from before the three sizes move to the nearest new step, so nobody shrinks.
+
 ## Coming back and sharing
 
 These are the ideas from section 16 of the design doc. On the title screen, left of Play: the home tank and the food book; right: the paintbrush and the camera (picture card); top left: the "i" (About).
@@ -58,7 +74,7 @@ These are the ideas from section 16 of the design doc. On the title screen, left
 - **Daily visitor:** one creature visits the home tank each day (a snail, a ghost shrimp, a tadpole and so on). Tap it to meet it and add it to the food book. There's no streak, so missing a day costs nothing.
 - **Rare morphs:** piebald (finish level 1), GFP, which glows (find a rare food), and mosaic (meet 3 daily visitors). They show as a third row on the dress-up screen's morph tab, locked until earned.
 - **Fact cards:** each finished level unlocks the next real axolotl fact. They're in the food book and can be shared or saved as a picture.
-- **Naming and the picture card:** the pencil on the dress-up screen (or on the card screen) names the axolotl. The camera makes a "Meet my axolotl" picture with its name, morph, size and foods found, in one of three frames. Share opens the device's own share menu (phones and tablets); Save downloads it, for keeping or printing.
+- **Naming and the picture card:** the pencil on the dress-up screen (or on the card screen) names the axolotl. The camera makes a "Meet my axolotl" picture with its name, morph, size (baby, juvenile or adult) and foods found, in one of three frames. Share opens the device's own share menu (phones and tablets); Save downloads it, for keeping or printing.
 - **About page:** the story in one line on the title screen, and on the About page with three of her drawings, the privacy promise, a button to share a link to the game, and a page for teachers and parents (`public/teachers.html`).
 - **Link preview:** sending a link to the game shows the picture `Share_LinkPreview.png` and a short description.
 
@@ -70,7 +86,7 @@ Every picture these features use is a PNG in `public/assets/drawings/`, listed i
 
 ### Play-testing shortcuts
 
-Add `?show=book`, `?show=tank`, `?show=about`, `?show=card` or `?show=dress` to the web address to open that screen straight away.
+Add `?show=book`, `?show=tank`, `?show=about`, `?show=card`, `?show=dress` or `?show=growth` (the growth chart) to the web address to open that screen straight away. `?show=juvenile` or `?show=adult` plays that size's growing-up celebration over the title screen, just to look; nothing is saved.
 
 ## Changing the numbers
 
@@ -119,8 +135,8 @@ src/
   objects/              the axolotl, the foods and the turtle
   levels/level1.js      where things go in level 1
   ui/                   the energy bar, Learn to play, screen-size helpers, the full-screen,
-                        music and sound buttons, pop-ups, the name box, picture cards and sharing
-  systems/              saving, collecting rules (progress.js), music and sound effects (made in code), little visual effects
+                        music and sound buttons, pop-ups, the growing-up celebration, the name box, picture cards and sharing
+  systems/              saving, collecting rules (progress.js), growing up (growth.js), music and sound effects (made in code), little visual effects
   art/                  picture names and the stand-in drawings
 public/assets/          art, maps and sounds the game loads
   drawings/             the swap-in drawings for the food book, home tank, sharing... (see DRAWINGS.md)

@@ -2,10 +2,12 @@
 // next time. Nothing leaves the device. There is no data collection.
 
 import { SAVE_KEY } from '../config.js';
+import { upgradeGrowth, clampStep, GROWTH_VERSION } from './growth.js';
 
 const EMPTY = {
-  growthStep: 0,       // how many growth steps the axolotl has taken
+  growthStep: 0,       // how many growth steps the axolotl has taken (see systems/growth.js)
   foodTowardNext: 0,   // good foods eaten toward the next growth step
+  growthVersion: GROWTH_VERSION, // older saves had five steps; loadSave moves them to the new ones
   levelsDone: [],      // finished level numbers, e.g. [1]
   bestTimes: {},       // best finish time per level, in seconds
   shinyFinds: 0,       // shiny things found on land, all time
@@ -30,7 +32,8 @@ export function loadSave() {
   try {
     const text = window.localStorage.getItem(SAVE_KEY);
     if (!text) return tidy({ ...EMPTY });
-    return tidy({ ...EMPTY, ...JSON.parse(text) });
+    const raw = JSON.parse(text);
+    return tidy(upgradeGrowth({ ...EMPTY, ...raw }, raw));
   } catch (err) {
     // Private browsing or a broken save: just start fresh.
     return tidy({ ...EMPTY });
@@ -49,6 +52,8 @@ function tidy(save) {
   }
   if (typeof save.name !== 'string') save.name = '';
   if (!Number.isFinite(save.playSinceRare)) save.playSinceRare = 0;
+  save.growthStep = clampStep(save.growthStep);
+  if (!Number.isFinite(save.foodTowardNext) || save.foodTowardNext < 0) save.foodTowardNext = 0;
   return save;
 }
 

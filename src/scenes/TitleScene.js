@@ -4,7 +4,8 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { GROWTH } from '../config.js';
+import { scaleFor, STAGES } from '../systems/growth.js';
+import { showGrowUp } from '../ui/growUp.js';
 import { onResize } from '../ui/layout.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
@@ -22,7 +23,7 @@ export default class TitleScene extends Phaser.Scene {
     super('TitleScene');
   }
 
-  create() {
+  create(data = {}) {
     initSounds(this);
     music.play('menu');
     const save = loadSave();
@@ -68,7 +69,7 @@ export default class TitleScene extends Phaser.Scene {
     });
 
     // The axolotl, at the size it has grown to, bobbing happily.
-    const scale = GROWTH.scales[Math.min(save.growthStep, GROWTH.scales.length - 1)] * 1.6;
+    const scale = scaleFor(save.growthStep) * 1.6;
     // A GFP axolotl glows (design doc, section 16, rare morphs).
     if (glows(save.look)) {
       const glow = this.add.image(cx, top + 400, ART.chargeGlow).setTint(0x8dff6a).setScale(scale * 1.3).setAlpha(0.6);
@@ -123,6 +124,15 @@ export default class TitleScene extends Phaser.Scene {
 
     // Anything new that hasn't had its pop-up yet (a rare morph, a fact card).
     this.time.delayedCall(400, () => showAnnouncements(this, loadSave, writeSave));
+
+    // Play-testing shortcut (?show=juvenile or ?show=adult): just show that
+    // size's growing-up celebration. Nothing is saved.
+    const preview = STAGES.find((s) => s.id === data.growUpPreview);
+    if (preview) {
+      this.time.delayedCall(600, () => showGrowUp(this, {
+        stage: preview, fromScale: scaleFor(preview.fromStep - 1), toScale: scaleFor(preview.fromStep),
+      }));
+    }
 
     // Music and sound on or off, bottom left.
     addSoundButtons(this);

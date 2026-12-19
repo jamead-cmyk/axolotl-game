@@ -1,6 +1,6 @@
 # Drawings to replace
 
-Every picture for the "Coming back" and sharing parts of the game (design doc, section 16) is a real PNG file in
+Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16) is a real PNG file in
 `public/assets/drawings/`. The game loads whatever file is there, so a new drawing needs **no code change**:
 
 1. Draw the picture (any size; the sizes below are what the stand-in uses and how big it shows on a 1280 x 720 screen).
@@ -124,3 +124,16 @@ The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row
 | File | Size (pixels) | What it shows |
 |---|---|---|
 | `Share_LinkPreview.png` | 1200 x 630 | The picture shown when someone sends a link to the game (in messages and chats). |
+
+## Growing up
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Growth_Stage_Baby.png` | 180 x 180 | Size badge: baby (a small axolotl face and 1 star). Shown in the growing-up celebration, the growth chart, the home tank and the picture card. |
+| `Growth_Stage_Juvenile.png` | 180 x 180 | Size badge: juvenile (a bigger face and 2 stars). |
+| `Growth_Stage_Adult.png` | 180 x 180 | Size badge: adult, fully grown (the biggest face, big gills and 3 stars). |
+| `Growth_Move_SuperDash.png` | 160 x 160 | Move a juvenile unlocks, the super dash: a fast arrow with speed lines. |
+| `Growth_Move_BigGulp.png` | 160 x 160 | Move an adult unlocks, the big gulp: a wide-open mouth pulling in a worm. |
+| `Growth_Rays.png` | 512 x 512 | Burst of light that turns slowly behind the axolotl in the growing-up celebration. See-through between the rays. |
+| `Growth_Chart.png` | 640 x 400 | The growth chart page on the dress-up screen: a height chart with lines, sand along the bottom third (the axolotls stand on the line where the sand starts, about two thirds down). |
+| `Growth_Tab.png` | 96 x 96 | Tab for the growth chart on the dress-up screen (a ruler and an up arrow). |

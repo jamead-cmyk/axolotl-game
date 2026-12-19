@@ -24,7 +24,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, GROWTH, RARE } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -43,6 +43,8 @@ import {
 } from '../systems/progress.js';
 import { BAD_FOODS, RARE_FOODS, DECORATIONS, GOOD_FOODS } from '../content/collection.js';
 import { glows } from '../art/axolotlLook.js';
+import { eatGood, scaleFor } from '../systems/growth.js';
+import { showGrowUp } from '../ui/growUp.js';
 
 // How far the pause button is from the right edge (the full-screen button is in the corner).
 const PAUSE_FROM_RIGHT = 130;
@@ -73,6 +75,7 @@ export default class PlayScene extends Phaser.Scene {
     this.guideTime = 0;
     this.leaving = false;
     this.slowMo = 1;
+    this.ceremony = false;                   // the growing-up celebration is showing (the level stands still)
     this.press = null;                       // the finger or mouse button being held
     this.leadDir = new Phaser.Math.Vector2(1, 0);
 
@@ -555,19 +558,42 @@ export default class PlayScene extends Phaser.Scene {
     sfx.spit();
   }
 
-  // Small growth steps tied to good food eaten. Saved right away.
+  // Small growth steps tied to good food eaten (systems/growth.js). Saved right away.
+  // A new size (juvenile, adult) gets a little celebration first.
   growTick() {
-    this.save.foodTowardNext += 1;
-    const lastStep = GROWTH.scales.length - 1;
-    if (this.save.foodTowardNext >= GROWTH.foodPerStep && this.save.growthStep < lastStep) {
-      this.save.foodTowardNext = 0;
-      this.save.growthStep += 1;
-      this.maxEnergy += ENERGY.maxPerGrowth;
-      this.axolotl.setGrowth(this.save.growthStep, true);
-      this.effects.growBurst(this.axolotl.x, this.axolotl.y);
-      this.meter.set(this.energy, this.maxEnergy);
-    }
+    const result = eatGood(this.save);
     writeSave(this.save);
+    if (!result.grew) return;
+    this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;
+    this.meter.set(this.energy, this.maxEnergy);
+    if (result.newStage) {
+      this.growUp(result.newStage);
+      return;
+    }
+    this.axolotl.setGrowth(this.save.growthStep, true);
+    this.effects.growBurst(this.axolotl.x, this.axolotl.y);
+  }
+
+  // The celebration for a new size. The level stands still until it's over,
+  // then the axolotl puffs up to its new size, with the new move unlocked.
+  growUp(stage) {
+    const ax = this.axolotl;
+    this.ceremony = true;
+    this.press = null;
+    ax.stopGuiding();
+    if (ax.mode === 'charge') this.cancelCharge();
+    this.setSlowMo(1);
+    sfx.chargeStop();
+    showGrowUp(this, {
+      stage,
+      fromScale: ax.baseScale,
+      toScale: scaleFor(this.save.growthStep),
+      onDone: () => {
+        this.ceremony = false;
+        ax.setGrowth(this.save.growthStep, true);
+        this.effects.growBurst(ax.x, ax.y);
+      },
+    });
   }
 
   // ---------- the finale ----------
@@ -705,6 +731,9 @@ export default class PlayScene extends Phaser.Scene {
     // The camera catches up the same amount each second at any frame rate.
     const frames = realDt * 60;
     cam.setLerp(1 - Math.pow(1 - 0.08, frames), 1 - Math.pow(1 - 0.06, frames));
+
+    // Growing up: everything stands still while the celebration shows.
+    if (this.ceremony) return;
 
     if (!this.finished) this.elapsed += realDt;
     if (!this.learnMode && !this.finished) {

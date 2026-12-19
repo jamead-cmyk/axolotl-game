@@ -152,10 +152,14 @@ export default class Foods {
       const dist = Phaser.Math.Distance.Between(mouth.x, mouth.y, fx, fy);
       // (A shrimp mid-dart is too quick to be sucked in.)
       const darting = item.info.dart && item.dartLeft > 0;
-      if (item.info.good && canEat && !darting && dist < suctionR) {
+      // An adult's big gulp (systems/growth.js) reaches farther and pulls harder,
+      // but not on shrimp: they're still caught by sneaking up from behind.
+      const gulp = item.info.dart ? 1 : axolotl.gulpReach || 1;
+      const pull = item.info.dart ? 1 : axolotl.gulpPull || 1;
+      if (item.info.good && canEat && !darting && dist < suctionR * gulp) {
         const pullDir = new Phaser.Math.Vector2(mouth.x - fx, mouth.y - fy).normalize();
-        item.pull.x += pullDir.x * EAT.suctionPull * dt;
-        item.pull.y += pullDir.y * EAT.suctionPull * dt;
+        item.pull.x += pullDir.x * EAT.suctionPull * pull * dt;
+        item.pull.y += pullDir.y * EAT.suctionPull * pull * dt;
         sucking = true;
       } else {
         item.pull.scale(Math.exp(-3 * dt)); // drift back home
