@@ -131,6 +131,28 @@ export const THREAT = {
   escapeSpeed: 820,      // the axolotl's own escape dash
 };
 
+// Hiding plants (design doc, section 9, "Hiding plants"): light green Anubias and
+// Java fern plants on the sand. The axolotl swims in front of them; a double tap
+// on a plant's middle (when a dash would reach it) tucks it in behind, with its
+// head and tail tip showing. Turtles can't see it there and swim away.
+export const PLANT = {
+  middleFrom: 0.25,      // the plant's "middle" for the double tap: from this far up its height...
+  middleTo: 0.75,        // ...to this far up (the middle 50%)
+  doubleTapTime: 350,    // milliseconds: two taps closer together than this are a double tap
+  doubleTapMove: 60,     // ...and less than this many pixels apart on screen
+  reachExtra: 20,        // pixels of slack on "a dash would reach it"
+  hideSpot: 0.5,         // the axolotl hides at this height up the plant (its middle)
+  swayAngle: 2.2,        // how far a plant sways, in degrees each way
+  swaySpeed: 0.55,       // sways per second, roughly
+  headTap: 50,           // a tap this close to the head (at baby size; more when bigger) is a power gulp
+  powerReach: 1.5,       // the power gulp reaches 50% farther than the axolotl's gulp does now
+  powerPull: 2.5,        // ...and pulls this much harder, so things in range arrive in time
+  powerTime: 0.75,       // seconds a power gulp sucks
+  predatorRadius: 560,   // turtles this close swim away while the axolotl hides in a plant
+  predatorLeave: 5,      // ...for this many seconds at a time (again if they come back)
+  predatorLeaveSpeed: 240, // how fast they swim off
+};
+
 // Rare finds and gifts (design doc, section 16, "Coming back").
 export const RARE = {
   chance: 0.35,          // chance that a rare food turns up somewhere in a level run

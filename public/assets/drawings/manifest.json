@@ -560,6 +560,30 @@
    "height": 96,
    "group": "Growing up",
    "shows": "Tab for the growth chart on the dress-up screen (a ruler and an up arrow)."
+  },
+  {
+   "name": "Plant_AnubiasNana",
+   "file": "Plant_AnubiasNana.png",
+   "width": 150,
+   "height": 130,
+   "group": "Hiding plants",
+   "shows": "Hiding plant: a small Anubias nana, light green, with round leaves on short stems growing from a brown rhizome. Its root is at the bottom middle."
+  },
+  {
+   "name": "Plant_AnubiasBarteri",
+   "file": "Plant_AnubiasBarteri.png",
+   "width": 180,
+   "height": 210,
+   "group": "Hiding plants",
+   "shows": "Hiding plant: a taller Anubias barteri, light green, with broad heart-shaped leaves on long stems. Its root is at the bottom middle."
+  },
+  {
+   "name": "Plant_JavaFern",
+   "file": "Plant_JavaFern.png",
+   "width": 160,
+   "height": 260,
+   "group": "Hiding plants",
+   "shows": "Hiding plant: a Java fern, light green, with long lance-shaped leaves arching up and out. Its root is at the bottom middle."
   }
  ]
 }

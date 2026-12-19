@@ -107,6 +107,21 @@ export const LEVEL1 = {
     { x: 1900, y: 320 }, { x: 3520, y: 320 },
   ],
 
+  // Hiding plants (design doc, section 9, "Hiding plants"): light green Anubias
+  // and Java fern growing on the sand and the stone piles (like real ones, tied
+  // to rocks). kind picks the drawing (see objects/Plants.js); x is the level
+  // position of its root. They're spaced 900 to 960 apart, so one or two are
+  // on screen at any time (on screens up to about 1600 wide; the game is
+  // 1280 wide), and kept clear of the hydra.
+  plants: [
+    { kind: 'javaFern', x: 150 },          // under the dock, by the start
+    { kind: 'anubiasNana', x: 1050 },      // between two pots (Learn to play uses this one)
+    { kind: 'anubiasBarteri', x: 1950 },   // the first turtle's part
+    { kind: 'javaFern', x: 2890 },
+    { kind: 'anubiasNana', x: 3850 },      // the second turtle's part
+    { kind: 'anubiasBarteri', x: 4750 },   // past the big pot
+  ],
+
   // Good foods: bloodworms and earthworms (half as many as at first, December 19,
   // 2026), plus the cherry shrimp below. Bad foods are few.
   // Earthworms in the water slowly sink to the sand and wriggle there.

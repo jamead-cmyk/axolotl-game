@@ -569,6 +569,19 @@ export const sfx = {
   // ...and a little pop coming out.
   hideOut: () => play('hideOut', 0.4, (t) => tone(600, 1000, t, 0.07, 0.035)),
 
+  // Hiding plants (design doc, section 9): the leaves rustle when the axolotl
+  // tucks in behind them or comes out...
+  rustle: () => play('rustle', 0.15, (t) => {
+    hiss(t, 0.22, 0.04, { kind: 'bandpass', q: 3, from: 2400, to: 1700, echo: 0.6 });
+    hiss(t + 0.09, 0.2, 0.03, { kind: 'bandpass', q: 3, from: 1900, to: 2700, echo: 0.6 });
+  }),
+  // ...and the power gulp: a long, deep suck that slides down, then a pop.
+  powerGulp: () => play('powerGulp', 0.3, (t) => {
+    hiss(t, 0.6, 0.13, { kind: 'bandpass', q: 5, from: 2600, to: 260, attack: 0.08, echo: 0.8 });
+    tone(340, 90, t, 0.6, 0.12, { attack: 0.05 });
+    tone(520, 1100, t + 0.62, 0.07, 0.05);
+  }),
+
   // A food coming back: a very faint pop.
   respawn: () => play('respawn', 0.2, (t) => tone(900, 1300, t, 0.06, 0.018, { echo: 0.5 })),
 

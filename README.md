@@ -43,6 +43,7 @@ After Play (and dressing up the first time), level 1's start screen has two butt
 - **Bottom and jumping:** on the sand it walks. Guide it above the waterline to jump, as high as its energy allows.
 - **The dock (land):** at the far left, climb onto the floating dock for an earthworm and a shiny marble. Walking there slowly uses energy; at zero it flops back into the water.
 - **Turtles:** two baby snapping turtles paddle about. When one notices you it shakes, makes yellow ripple rings and an "uh-oh" sound, then swims over slowly. Swim away, or hide inside a flower pot. If it gets almost touching, the axolotl startles and dashes off on its own, losing a little energy, and the turtle backs off for a few seconds.
+- **Hiding plants:** light green Anubias and Java fern plants sway on the sand; the axolotl swims in front of them. Double-tap (or double-click) the middle half of a plant when it's close enough that a dash would reach, and the axolotl tucks in behind it with its head and tail tip sticking out. Turtles can't see it there and swim away. Tap its head for a power gulp, which reaches 50% farther than its usual gulp (an adult's big gulp included) and sucks in every good food in range, shrimp too. Double-tap outside the plant to come out (or on another plant in reach to move behind that one). The numbers are in `src/config.js` under `PLANT`; the plants' places are in `src/levels/level1.js`.
 - **Finale:** fill the energy bar past the flag (it turns gold). Then press on the axolotl, pull back and let go like a slingshot to smash the sticks plugging the big pot at the far right, and swim into the glow.
 
 Progress (growth, shiny finds, best time, your axolotl's look, everything collected) saves in the browser by itself.
@@ -104,7 +105,7 @@ normal, flipped, normal, so it scrolls about four screens wide. How it maps to t
 - **Sand:** the walkable ground. The axolotl walks along the sand and up over the stone piles.
 - **Flower pots:** hiding spots. Inside a pot's mouth the turtles can't see the axolotl.
 - **The big pot in the last copy:** the finish. A pile of sticks (drawn by the game) plugs it until the finale.
-- **Plants and the painted bubbles:** decoration only.
+- **The painted plants and bubbles:** decoration only. (The light green hiding plants are drawn by the game, from the drawings in `public/assets/drawings/`.)
 - **Top edge:** the waterline. The room wall above the tank and the floating dock are drawn by the game.
 
 To use a new painting, save it with the same name (1920 x 1080, JPG, ideally under 500 KB).

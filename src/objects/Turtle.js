@@ -8,7 +8,8 @@
 //   - The scare: if it gets almost touching, the axolotl startles and dashes
 //     away on its own, losing a little energy (PlayScene.onScare does this).
 //   - Short reset: after a scare it swims away for a few seconds.
-//   - Hiding: inside a flower pot, the axolotl can't be seen.
+//   - Hiding: inside a flower pot, or behind a hiding plant, the axolotl
+//     can't be seen. Behind a plant, nearby turtles also swim away.
 //
 // Its "moods" (states):
 //   patrol  - paddling slowly around its part of the tank
@@ -139,6 +140,13 @@ export default class Turtle {
     this.vel.copy(away);
     if (Math.abs(away.x) > 1) this.facing = Math.sign(away.x);
     this.setState('backoff', seconds);
+  }
+
+  // The axolotl hid in a plant (design doc, section 9, "Hiding plants"): it
+  // loses track of it and paddles off, out of the area, for a while.
+  leave(ax, seconds, speed) {
+    this.backOff(ax, seconds);
+    this.vel.setLength(speed);
   }
 
   swimTo(tx, ty, speed, dt) {

@@ -1,6 +1,6 @@
 # Drawings to replace
 
-Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16) is a real PNG file in
+Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16) and the hiding plants (section 9) is a real PNG file in
 `public/assets/drawings/`. The game loads whatever file is there, so a new drawing needs **no code change**:
 
 1. Draw the picture (any size; the sizes below are what the stand-in uses and how big it shows on a 1280 x 720 screen).
@@ -140,3 +140,17 @@ The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row
 | `Growth_Rays.png` | 512 x 512 | Burst of light that turns slowly behind the axolotl in the growing-up celebration. See-through between the rays. |
 | `Growth_Chart.png` | 640 x 400 | The growth chart page on the dress-up screen: a height chart with lines, sand along the bottom third (the axolotls stand on the line where the sand starts, about two thirds down). |
 | `Growth_Tab.png` | 96 x 96 | Tab for the growth chart on the dress-up screen (a ruler and an up arrow). |
+
+## Hiding plants
+
+Light green plants in level 1 that the axolotl can hide behind (design doc, section 9). Draw each one
+standing up, with its root at the **bottom middle** of the picture: the game plants that spot on the sand
+and sways the plant around it. The axolotl hides behind the middle of the picture, so leafy middles hide it
+best. Its head and tail tip are drawn on top of the plant from the axolotl's own picture, so no extra
+"hiding" drawing is needed. Taller or wider pictures make taller or wider plants.
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Plant_AnubiasNana.png` | 150 x 130 | A small Anubias nana: round leaves on short stems growing from a brown rhizome (the creeping stem along the bottom). Light green. |
+| `Plant_AnubiasBarteri.png` | 180 x 210 | A taller Anubias barteri: broad, heart-shaped leaves on long stems. Light green. |
+| `Plant_JavaFern.png` | 160 x 260 | A Java fern: long, pointed leaves arching up and out from the rhizome. Light green. |

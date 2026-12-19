@@ -15,6 +15,8 @@
 //   jump   - guide it up past the water
 //   land   - onto the dock, walk, and flop back when energy runs out
 //   hide   - into a pot while a turtle looks around
+//   plant  - double-tap a plant's middle to hide behind it, tap the head for
+//            a power gulp, double-tap outside to come out
 //   sling  - press on the axolotl, pull back, let go
 //
 // Each move is a little script (a generator function) that moves the hand
@@ -88,6 +90,11 @@ const STEPS = [
     id: 'hide', icons: [ART.turtle],
     touch: 'A turtle! Hide in a pot. It can\'t see you in there.',
     mouse: 'A turtle! Hide in a pot. It can\'t see you in there.',
+  },
+  {
+    id: 'plant', icons: ['Plant_AnubiasBarteri'], // a swap-in drawing (public/assets/drawings/)
+    touch: 'Double-tap the middle of a plant to hide behind it. Tap its head for a power gulp. Double-tap away to come out.',
+    mouse: 'Double-click the middle of a plant to hide behind it. Click its head for a power gulp. Double-click away to come out.',
   },
   {
     id: 'sling', icons: [ART.logJam],
@@ -462,6 +469,66 @@ export default class LearnToPlay {
     yield* this.wait(0.3);
   }
 
+  // Two quick presses where the hand is (a double tap or double click).
+  *doubleTap() {
+    for (let i = 0; i < 2; i++) {
+      this.press();
+      yield* this.wait(0.08);
+      this.release();
+      yield* this.wait(0.12);
+    }
+  }
+
+  *plant() {
+    const ax = this.ax;
+    const scene = this.scene;
+    const plant = scene.plants.nearest(ax.x, ax.y);
+    if (!plant) return;
+    // Swim up beside the plant, close enough for a dash to reach it.
+    const side = ax.x < plant.x ? -1 : 1;
+    const mid = plant.hideSpot();
+    const beside = { x: plant.x + side * (plant.width * 0.5 + 90), y: mid.y - 20 };
+    yield* this.showHand(ax.x + side * -60, ax.y - 30);
+    this.press();
+    const dist = Phaser.Math.Distance.Between(ax.x, ax.y, beside.x, beside.y);
+    yield* this.move(beside, Phaser.Math.Clamp(dist / 330, 0.8, 2.6));
+    yield* this.until(() => Phaser.Math.Distance.Between(ax.x, ax.y, beside.x, beside.y) < 70, 3);
+    this.release();
+    yield* this.wait(0.3);
+
+    // Double-tap the plant's middle: it tucks in behind, head and tail tip out.
+    yield* this.move(() => plant.hideSpot(), 0.7);
+    yield* this.doubleTap();
+    scene.hideInPlant(plant);
+    yield* this.wait(0.3);
+    yield* this.hideHand();
+    yield* this.wait(1.0);
+
+    // Two worms drift by, a little way off...
+    const head = ax.headPoint();
+    const reach = 58 * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * 1.5;
+    scene.foods.add('bloodworm', head.x + ax.facing * reach * 0.75, head.y - reach * 0.35);
+    scene.foods.add('bloodworm', head.x + ax.facing * reach * 0.55, head.y + reach * 0.45);
+    yield* this.wait(0.8);
+    // ...and a tap on the head pulls them in with a power gulp.
+    yield* this.showHand(head.x + 40, head.y + 60);
+    yield* this.move(() => ax.headPoint(), 0.5);
+    this.press();
+    yield* this.wait(0.1);
+    this.release();
+    scene.powerGulp();
+    yield* this.wait(1.6);
+
+    // Double-tap out in the open water to come out.
+    const out = { x: plant.x + side * (plant.width * 0.5 + 160), y: mid.y - 120 };
+    yield* this.move(out, 0.8);
+    yield* this.doubleTap();
+    scene.leavePlant(out.x, out.y);
+    yield* this.wait(0.3);
+    yield* this.hideHand();
+    yield* this.wait(0.8);
+  }
+
   *sling() {
     const ax = this.ax;
     const scene = this.scene;
@@ -506,6 +573,7 @@ export default class LearnToPlay {
       if (step.keepHold && this.stepTime <= STEP_TIMEOUT) continue;
       // Tidy up between moves.
       if (this.pressed) this.release();
+      if (this.scene.plantHide) this.scene.leavePlant(this.ax.x + this.ax.facing * 120, this.ax.y - 60);
       if (this.ax.mode === 'charge') this.ax.cancelCharge();
       this.scene.setSlowMo(1);
       if (this.hand.alpha > 0) yield* this.hideHand();

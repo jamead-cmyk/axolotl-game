@@ -10,6 +10,12 @@
 //   - Baby snapping turtles paddle about. When one notices you it makes ripples
 //     and an "uh-oh" sound; swim away or hide in a flower pot. If it gets almost
 //     touching, the axolotl gets a scare and dashes off, losing a little energy.
+//   - Light green plants (Anubias and Java fern) sway on the sand. The axolotl
+//     swims in front of them. Double-tap a plant's middle, close enough that a
+//     dash would reach it, and it hides behind it, head and tail tip showing.
+//     Turtles can't see it there and swim away. Tap its head for a power gulp,
+//     which sucks in every good food in range. Double-tap outside the plant to
+//     come out.
 //   - Fill the energy bar past the flag, then press on the axolotl, pull back
 //     and let go (a slingshot) to smash the sticks plugging the big pot at the
 //     far right, and swim into the glow.
@@ -24,11 +30,12 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
 import Foods from '../objects/Foods.js';
+import Plants from '../objects/Plants.js';
 import EnergyMeter from '../ui/EnergyMeter.js';
 import LearnToPlay from '../ui/LearnToPlay.js';
 import Effects from '../systems/effects.js';
@@ -86,6 +93,10 @@ export default class PlayScene extends Phaser.Scene {
     if (this.learnMode) this.energy = Math.min(this.maxEnergy, ENERGY.finaleNeeded + 10);
 
     this.buildWorld();
+    // Hiding plants (design doc, section 9): behind the axolotl until it hides in one.
+    this.plants = new Plants(this, LEVEL1.plants);
+    this.plantHide = null;                   // the plant it's hiding behind, if any
+    this.lastTap = null;                     // the last quick tap, for double taps
 
     this.axolotl = new Axolotl(this, LEVEL1.start.x, LEVEL1.start.y, this.save.growthStep);
     // A GFP axolotl (a rare morph, design doc section 16) has a soft green glow.
@@ -339,7 +350,9 @@ export default class PlayScene extends Phaser.Scene {
       startX: pointer.x,
       startY: pointer.y,
       charging: false,
+      hiding: Boolean(this.plantHide), // hiding in a plant: only taps count (no guiding or slingshot)
     };
+    if (this.press.hiding) return;
 
     // Pressed on the axolotl (a big invisible zone): start the slingshot.
     const zone = MOVE.chargeZone * (ax.baseScale / 0.5);
@@ -358,6 +371,7 @@ export default class PlayScene extends Phaser.Scene {
     const press = this.press;
     if (!press || press.pointer.id !== pointer.id) return;
     const ax = this.axolotl;
+    if (press.hiding) return;
 
     if (press.charging) {
       const p = this.worldPoint(pointer);
@@ -388,6 +402,13 @@ export default class PlayScene extends Phaser.Scene {
     if (!press || press.pointer.id !== pointer.id) return;
     this.press = null;
     const ax = this.axolotl;
+    const quick = this.time.now - press.startTime < MOVE.tapMaxTime;
+    const still = Phaser.Math.Distance.Between(pointer.x, pointer.y, press.startX, press.startY) < MOVE.tapMaxMove;
+
+    if (press.hiding) {
+      if (this.plantHide) this.hiddenTap(pointer, quick && still);
+      return;
+    }
 
     if (press.charging) {
       this.setSlowMo(1);
@@ -395,6 +416,9 @@ export default class PlayScene extends Phaser.Scene {
         ax.launch();
       } else {
         ax.cancelCharge();
+        // A quick tap near the axolotl (inside the slingshot's touch zone) can
+        // still be half of a double tap on a plant.
+        if (quick && still) this.onTap(pointer);
       }
       return;
     }
@@ -402,16 +426,148 @@ export default class PlayScene extends Phaser.Scene {
     ax.stopGuiding();
 
     // A quick tap: dash toward that spot.
-    const quick = this.time.now - press.startTime < MOVE.tapMaxTime;
-    const still = Phaser.Math.Distance.Between(pointer.x, pointer.y, press.startX, press.startY) < MOVE.tapMaxMove;
-    if (quick && still && ax.canDash()) {
+    if (quick && still) {
       const p = this.worldPoint(pointer);
-      ax.dash(p.x, p.y);
+      const from = { x: ax.x, y: ax.y };
+      if (ax.canDash()) ax.dash(p.x, p.y);
+      this.onTap(pointer, from);
+    }
+  }
+
+  // ---------- hiding plants (design doc, section 9, "Hiding plants") ----------
+
+  // Is this tap the second of a double tap? (Remembers it if not.)
+  isDoubleTap(pointer, from) {
+    const now = this.time.now;
+    const prev = this.lastTap;
+    const double = prev && now - prev.time < PLANT.doubleTapTime &&
+      Phaser.Math.Distance.Between(pointer.x, pointer.y, prev.x, prev.y) < PLANT.doubleTapMove;
+    if (double) {
+      this.lastTap = null;
+      return prev;
+    }
+    const ax = this.axolotl;
+    this.lastTap = { time: now, x: pointer.x, y: pointer.y, axX: from ? from.x : ax.x, axY: from ? from.y : ax.y };
+    return null;
+  }
+
+  // A quick tap while swimming: a double tap on a plant's middle hides behind it,
+  // if a dash would reach it (from where the axolotl was at the first tap).
+  onTap(pointer, from) {
+    const first = this.isDoubleTap(pointer, from);
+    if (!first || this.finished || this.ceremony) return;
+    const p = this.worldPoint(pointer);
+    const plant = this.plants.middleAt(p.x, p.y);
+    if (!plant) return;
+    if (this.canReachPlant(plant, first.axX, first.axY)) this.hideInPlant(plant);
+    else plant.rustle(); // too far: the leaves just shake
+  }
+
+  // How far a tap dash goes (the juvenile's super dash goes farther), about.
+  dashReach() {
+    // Full speed for most of the dash, easing off at the end: about 83% of speed x time.
+    return MOVE.dashSpeed * this.axolotl.dashTime * 0.83;
+  }
+
+  canReachPlant(plant, fromX, fromY) {
+    const ax = this.axolotl;
+    if (!['water', 'floor', 'dash', 'hide'].includes(ax.mode)) return false;
+    const reach = this.dashReach() + PLANT.reachExtra;
+    // From where it was at the first tap, or from where it is now (the first tap's dash moved it closer).
+    const d = Math.min(plant.distanceToMiddle(fromX, fromY), plant.distanceToMiddle(ax.x, ax.y));
+    return d <= reach;
+  }
+
+  // Tuck in behind a plant, head and tail tip showing.
+  hideInPlant(plant) {
+    const ax = this.axolotl;
+    if (this.plantHide && this.plantHide !== plant) this.plantHide.setInFront(false);
+    this.press = null;
+    this.lastTap = null;
+    const spot = plant.hideSpot();
+    ax.hideIn(spot.x, spot.y);
+    plant.setInFront(true);
+    plant.rustle();
+    this.plantHide = plant;
+    sfx.rustle();
+  }
+
+  // Come out, swimming off toward (x, y).
+  leavePlant(x, y) {
+    const plant = this.plantHide;
+    if (!plant) return;
+    const ax = this.axolotl;
+    this.plantHide = null;
+    this.lastTap = null;
+    plant.setInFront(false);
+    plant.rustle();
+    const dir = new Phaser.Math.Vector2(x - ax.x, y - ax.y);
+    if (dir.length() < 1) dir.set(ax.facing, -0.3);
+    dir.normalize();
+    ax.leaveHide(dir.x, dir.y);
+    sfx.rustle();
+  }
+
+  // The power gulp: sucks in every good food within 50% more than its usual gulp.
+  powerGulp() {
+    const ax = this.axolotl;
+    if (!ax.powerGulp()) return;
+    sfx.powerGulp();
+    const mouth = ax.mouth();
+    const reach = EAT.suctionRadius * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * PLANT.powerReach;
+    // A swirl ring as wide as its reach, shrinking into the mouth.
+    const ring = this.add.image(mouth.x, mouth.y, ART.suction).setDepth(21).setAlpha(0.85)
+      .setDisplaySize(reach * 2, reach * 2);
+    this.tweens.add({
+      targets: ring, scale: ring.scale * 0.15, alpha: 0, angle: -220,
+      duration: PLANT.powerTime * 1000, ease: 'Sine.easeIn', onComplete: () => ring.destroy(),
+    });
+  }
+
+  // A tap or press while hiding: the head is a power gulp; a double tap
+  // outside the plant comes out (or, on another plant's middle in reach,
+  // moves behind that one). Anything else gets a little "tap tap" hint.
+  hiddenTap(pointer, quick) {
+    const ax = this.axolotl;
+    const p = this.worldPoint(pointer);
+    if (!quick) {
+      this.tapHint(p.x, p.y, 2);
+      return;
+    }
+    const head = ax.headPoint();
+    const headR = PLANT.headTap * (ax.baseScale / 0.5) + 12;
+    if (Phaser.Math.Distance.Between(p.x, p.y, head.x, head.y) < headR) {
+      this.lastTap = null;
+      this.powerGulp();
+      return;
+    }
+    const first = this.isDoubleTap(pointer);
+    if (!first) {
+      this.tapHint(p.x, p.y, 1);
+      return;
+    }
+    const plant = this.plantHide;
+    if (plant.contains(p.x, p.y)) {
+      plant.rustle();
+      return;
+    }
+    const other = this.plants.middleAt(p.x, p.y);
+    if (other && other !== plant && this.canReachPlant(other, ax.x, ax.y)) this.hideInPlant(other);
+    else this.leavePlant(p.x, p.y);
+  }
+
+  // Little rings where the finger tapped (twice for "double tap").
+  tapHint(x, y, times) {
+    for (let i = 0; i < times; i++) {
+      this.time.delayedCall(i * 180, () => {
+        this.effects.burst(ART.foodPop, x, y, { scale: 1.6, alpha: 0, duration: 400 }, 95).setScale(0.4);
+      });
     }
   }
 
   onLeave() {
     if (!this.press) return;
+    if (this.press.hiding) { this.press = null; return; }
     if (this.press.charging) this.cancelCharge();
     this.press = null;
     this.axolotl.stopGuiding();
@@ -639,8 +795,13 @@ export default class PlayScene extends Phaser.Scene {
 
   // ---------- threats ----------
 
-  // Is the axolotl tucked inside a flower pot? Turtles can't see it there.
+  // Is the axolotl tucked inside a flower pot, or behind a hiding plant?
+  // Turtles can't see it there.
   isHidden() {
+    return this.inPot() || Boolean(this.plantHide);
+  }
+
+  inPot() {
     const ax = this.axolotl;
     if (ax.mode === 'land' || ax.mode === 'air' || ax.mode === 'flop') return false;
     return LEVEL1.hideSpots.some((pot) =>
@@ -748,7 +909,7 @@ export default class PlayScene extends Phaser.Scene {
     // Guiding: aim at the finger (just ahead of it on touch), every frame,
     // so holding still at the screen edge keeps it swimming as the camera moves.
     const press = this.press;
-    if (press && !press.charging && !this.finished) {
+    if (press && !press.charging && !press.hiding && !this.finished) {
       const p = this.worldPoint(press.pointer);
       if (press.pointer.wasTouch) {
         p.x += this.leadDir.x * MOVE.touchLead;
@@ -770,6 +931,13 @@ export default class PlayScene extends Phaser.Scene {
     }
     const sucking = this.foods.update(dt, time, ax);
 
+    // Hiding plants sway; a hiding axolotl sways along with its plant.
+    this.plants.update(dt, time);
+    if (this.plantHide) {
+      if (ax.mode === 'hide') ax.hideAt.copy(this.plantHide.hideSpot());
+      else { this.plantHide.setInFront(false); this.plantHide = null; } // (something moved it out)
+    }
+
     // Turtles: they warn, chase, and give a scare if they get almost touching.
     const wasHidden = this.hidden;
     this.hidden = this.isHidden();
@@ -778,10 +946,15 @@ export default class PlayScene extends Phaser.Scene {
       else sfx.hideOut();
       music.muffle('hide', this.hidden);
     }
-    ax.sprite.setAlpha(this.hidden ? 0.75 : 1); // a little dimmer inside a pot
+    ax.sprite.setAlpha(this.inPot() && !this.plantHide ? 0.75 : 1); // a little dimmer inside a pot
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished);
       if (scared) this.onScare(turtle);
+      // Hiding in a plant: turtles nearby lose track of it and swim out of the area.
+      if (this.plantHide && turtle.state !== 'backoff' &&
+          Phaser.Math.Distance.Between(turtle.x, turtle.y, ax.x, ax.y) < PLANT.predatorRadius) {
+        turtle.leave(ax, PLANT.predatorLeave, PLANT.predatorLeaveSpeed);
+      }
     }
 
     this.checkObstacle();

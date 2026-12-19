@@ -28,7 +28,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE } from '../config.js';
+import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
 import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
@@ -135,6 +135,7 @@ export default class Foods {
     item.alive = false;
     item.sprite.setVisible(false);
     item.pull.set(0, 0);
+    item.captured = false;
     item.respawnIn = item.info.once ? Infinity : seconds;
   }
 
@@ -150,6 +151,10 @@ export default class Foods {
     const suctionR = EAT.suctionRadius * sizeBoost;
     const mouthR = EAT.mouthRadius * sizeBoost;
     const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
+    // A power gulp (hiding in a plant, design doc section 9): it reaches 50%
+    // farther than the axolotl's gulp does now (an adult's big gulp included)
+    // and catches every good food in range, shrimp too, until it's eaten.
+    const powerR = axolotl.powerTime > 0 ? suctionR * (axolotl.gulpReach || 1) * PLANT.powerReach : 0;
     // What the shrimp see: the mouth, and which way the axolotl is moving.
     const shrimpEnv = {
       mouth,
@@ -168,7 +173,17 @@ export default class Foods {
         continue;
       }
 
-      if (item.info.dart) this.moveShrimp(item, dt, time, shrimpEnv);
+      // Caught by a power gulp: it stops moving on its own and is pulled in.
+      if (powerR > 0 && item.info.good && !item.captured && canEat) {
+        const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x + item.pull.x, item.pos.y + item.pull.y);
+        if (d < powerR) item.captured = true;
+      }
+      if (item.captured && !canEat) item.captured = false; // (charging a slingshot: let it go)
+
+      if (item.captured) {
+        // (Its own movement waits; a shrimp's dart stops.)
+        item.dartLeft = 0;
+      } else if (item.info.dart) this.moveShrimp(item, dt, time, shrimpEnv);
       else this.moveItem(item, dt, time);
       if (!item.alive) continue; // (a bottle cap can leave the sand this frame)
 
@@ -176,6 +191,20 @@ export default class Foods {
       const fx = item.pos.x + item.pull.x;
       const fy = item.pos.y + item.pull.y;
       const dist = Phaser.Math.Distance.Between(mouth.x, mouth.y, fx, fy);
+      if (item.captured) {
+        const pullDir = new Phaser.Math.Vector2(mouth.x - fx, mouth.y - fy);
+        const step = Math.min(dist, EAT.suctionPull * PLANT.powerPull * dt);
+        if (dist > 0.1) {
+          pullDir.scale(step / dist);
+          item.pull.x += pullDir.x;
+          item.pull.y += pullDir.y;
+        }
+        item.sprite.setPosition(item.pos.x + item.pull.x, item.pos.y + item.pull.y);
+        sucking = true;
+        const left = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.sprite.x, item.sprite.y);
+        if (canEat && left < mouthR) this.scene.onGoodFood(item);
+        continue;
+      }
       // (A shrimp mid-dart is too quick to be sucked in.)
       const darting = item.info.dart && item.dartLeft > 0;
       // An adult's big gulp (systems/growth.js) reaches farther and pulls harder,
