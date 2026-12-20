@@ -833,14 +833,21 @@ export default class PlayScene extends Phaser.Scene {
     sfx.chargeStop();
     sfx.dizzy();
     // Dizzy stars circling its head.
-    const stars = this.add.container(ax.x, ax.y - ax.bottom - 20).setDepth(32);
+    const stars = this.add.container(ax.x, ax.sprite.getBounds().top + 6).setDepth(32);
     const g = this.add.graphics();
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2;
-      starShape(g, Math.cos(a) * 38, Math.sin(a) * 12, 11);
-    }
+    const drawStars = (turn) => {
+      g.clear();
+      for (let i = 0; i < 3; i++) {
+        const a = turn + (i / 3) * Math.PI * 2;
+        starShape(g, Math.cos(a) * 46, Math.sin(a) * 14, 14);
+      }
+    };
+    drawStars(0);
     stars.add(g);
-    this.tweens.add({ targets: g, angle: 360, duration: 900, repeat: -1 });
+    const orbit = { turn: 0 };
+    this.tweens.add({
+      targets: orbit, turn: Math.PI * 2, duration: 900, repeat: -1, onUpdate: () => drawStars(orbit.turn),
+    });
     this.tweens.add({ targets: ax.sprite, angle: { from: -12, to: 12 }, duration: 220, yoyo: true, repeat: 3 });
     const cam = this.cameras.main;
     this.time.delayedCall(HEALTH.dizzyTime * 1000, () => {
@@ -920,7 +927,10 @@ export default class PlayScene extends Phaser.Scene {
           const m = ax.mouth();
           const type = bad[n % bad.length];
           const item = this.foods.add(type, m.x, m.y);
-          if (item) this.onBadFood(item);
+          if (item) {
+            this.onBadFood(item);
+            item.respawnIn = Infinity; // (the preview's extra bad foods don't come back)
+          }
         }
       },
     });
