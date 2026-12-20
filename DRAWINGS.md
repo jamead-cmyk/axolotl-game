@@ -72,7 +72,7 @@ The snapping turtles in level 1 are put together from four pictures, so the neck
 | `Threat_SnappingTurtle_Neck.png` | 64 x 28 | Snapping turtle: a piece of wrinkly neck, drawn sideways. The game stretches it as long as the neck needs to be (short at rest, long when it strikes), so keep it simple: an even tube. |
 | `Threat_SnappingTurtle_Head.png` | 84 x 60 | Snapping turtle: the head with its jaws shut, hooked beak, grumpy eye. Facing right. The back of the head (where the neck joins) is at the left edge, the beak tip at the right edge. |
 | `Threat_SnappingTurtle_HeadOpen.png` | 84 x 60 | Snapping turtle: the same head with its jaws wide open, for the strike. Keep the back of the head and the eye in the same place as in the shut one. |
-| `Critter_Hatchling.png` | 96 x 64 | Hatchling: a tiny, cute baby turtle with a round shell, big head and big eye. Harmless; just paddles around. Facing right. Shown small, about 50 pixels wide. |
+| `Critter_Hatchling.png` | 96 x 64 | Hatchling: a small, cute baby turtle with a round shell, big head and big eye, in light colors (pale tan shell, light green skin) so it's easy to tell from the dark snapping turtles. Harmless; just paddles around. Facing right. Shown about 65 pixels wide. |
 
 ## Home tank
 

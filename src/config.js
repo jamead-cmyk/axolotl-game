@@ -181,7 +181,7 @@ export const THREAT = {
 // just paddle around their part of the tank. They're harmless: they never chase,
 // strike, scare or eat anything.
 export const HATCHLING = {
-  size: 50,              // drawn about this many pixels wide
+  size: 65,              // drawn about this many pixels wide (30% bigger than at first, 50, on Dec 20 2026)
   speed: [35, 55],       // paddling speed, pixels a second (each one picks its own)
   breathChance: 0.3,     // when it picks a new spot, the chance it goes up for air instead
   breathTime: [1.5, 3],  // seconds it floats at the top for a breath

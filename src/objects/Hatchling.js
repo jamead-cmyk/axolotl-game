@@ -1,4 +1,4 @@
-// Hatchling.js: a tiny baby turtle that just paddles around (design doc,
+// Hatchling.js: a small, light-colored baby turtle that just paddles around (design doc,
 // section 9, "Snapping turtles"). It's harmless: it never chases, strikes,
 // scares or eats anything, and the axolotl can swim right past it. Now and then
 // it paddles up to the top for a breath of air, like a real turtle.
