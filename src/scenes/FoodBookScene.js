@@ -152,6 +152,7 @@ export default class FoodBookScene extends Phaser.Scene {
     if (label) {
       objects.push(this.add.text(cx, cy + h * 0.36, label, {
         fontFamily: FONT, fontSize: `${Math.round(Math.min(26, w / 8))}px`, color: INK, align: 'center',
+        wordWrap: { width: w - 14 }, // a long name (on a full page of small cards) goes onto two lines
       }).setOrigin(0.5));
     }
 

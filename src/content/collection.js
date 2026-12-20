@@ -50,6 +50,19 @@ export const RARE_FOODS = [
     fact: 'Cherry shrimp come in many colors. Keepers bred this sunny yellow one.' },
   { id: 'greenCherryShrimp', picture: 'Rare_CherryShrimp_Green', name: 'Green cherry shrimp',
     fact: 'Green ones are called green jade shrimp. They hide well among water plants.' },
+  // Very rare cherry shrimp morphs: real color varieties that keepers have bred.
+  { id: 'orangeCherryShrimp', picture: 'Rare_CherryShrimp_Orange', name: 'Orange sakura shrimp',
+    fact: 'Orange sakura shrimp can be soft peach or bright tangerine.' },
+  { id: 'blackRoseShrimp', picture: 'Rare_CherryShrimp_BlackRose', name: 'Black rose shrimp',
+    fact: 'Black rose shrimp are a deep, velvety black.' },
+  { id: 'chocolateShrimp', picture: 'Rare_CherryShrimp_Chocolate', name: 'Chocolate shrimp',
+    fact: 'Chocolate shrimp are a rich brown, like dark chocolate.' },
+  { id: 'snowballShrimp', picture: 'Rare_CherryShrimp_Snowball', name: 'Snowball shrimp',
+    fact: 'Snowball shrimp are bright white. They are the same kind as cherry shrimp.' },
+  { id: 'redRiliShrimp', picture: 'Rare_CherryShrimp_RedRili', name: 'Red rili shrimp',
+    fact: 'Rili shrimp have a see-through middle between a colored head and tail.' },
+  { id: 'carbonRiliShrimp', picture: 'Rare_CherryShrimp_CarbonRili', name: 'Carbon rili shrimp',
+    fact: 'Carbon rili shrimp are glossy black, with a see-through middle.' },
   { id: 'shiny', picture: ART.shiny, name: 'Shiny marble',
     fact: 'A shiny marble from the dock. Too big to swallow, so it is a treasure to keep.' },
 ];
@@ -58,7 +71,8 @@ export const RARE_FOODS = [
 export const RARE_FOOD_IDS = ['goldenBloodworm', 'blackworm', 'daphnia'];
 
 // The rare cherry shrimp colors (a cherry shrimp turns up in one now and then).
-export const RARE_SHRIMP_IDS = ['blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp'];
+export const RARE_SHRIMP_IDS = ['blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp',
+  'orangeCherryShrimp', 'blackRoseShrimp', 'chocolateShrimp', 'snowballShrimp', 'redRiliShrimp', 'carbonRiliShrimp'];
 
 // ---------- the home tank ----------
 

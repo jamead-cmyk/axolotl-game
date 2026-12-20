@@ -12,7 +12,10 @@
 //                     (sneak up from behind). See shrimpBrain.js.
 //   blue / yellow / green cherry shrimp (good, rare): the same shrimp in a rare
 //                     color. Each cherry shrimp that appears has a small chance
-//                     (SHRIMP.rareColorChance per color) of being one; they
+//                     (SHRIMP.rareColorChance per color) of being one, and a
+//                     smaller one (SHRIMP.veryRareColorChance) of being a very
+//                     rare morph: orange sakura, black rose, chocolate,
+//                     snowball, red rili or carbon rili; they
 //                     twinkle now and then and go on the food book's rare page
 //   spiny shrimp  (bad)  LIGHT gray with a dark outline, dark stripes and spines;
 //                     darts away head-on just like the cherry shrimp
@@ -51,12 +54,19 @@ const TYPES = {
   bottleCap: { key: ART.bottleCap, good: false, scale: 1.19 }, // 40% bigger than at first (0.85)
   // dart: shoots backward when approached head-on (flick: its tail-flick picture)
   cherryShrimp: { key: ART.cherryShrimp, flick: ART.cherryShrimpFlick, good: true, dart: true, scale: SHRIMP.scale, energy: ENERGY.cherryShrimp },
-  spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.scale },
+  spinyShrimp: { key: ART.spinyShrimp, flick: ART.spinyShrimpFlick, good: false, dart: true, scale: SHRIMP.spinyScale, stand: SHRIMP.standHeight * SHRIMP.spinyScale / SHRIMP.scale },
   // Rare cherry shrimp colors: swap-in drawings, one picture each (no "_Flick"
   // picture: the shrimp squeezes and tips for the flick instead).
   blueCherryShrimp: { key: 'Rare_CherryShrimp_Blue', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   yellowCherryShrimp: { key: 'Rare_CherryShrimp_Yellow', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   greenCherryShrimp: { key: 'Rare_CherryShrimp_Green', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  // Very rare cherry shrimp morphs (real color varieties keepers have bred), 1% each.
+  orangeCherryShrimp: { key: 'Rare_CherryShrimp_Orange', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  blackRoseShrimp: { key: 'Rare_CherryShrimp_BlackRose', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  chocolateShrimp: { key: 'Rare_CherryShrimp_Chocolate', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  snowballShrimp: { key: 'Rare_CherryShrimp_Snowball', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  redRiliShrimp: { key: 'Rare_CherryShrimp_RedRili', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
+  carbonRiliShrimp: { key: 'Rare_CherryShrimp_CarbonRili', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   // Snails (design doc, section 4, "Snails"): swap-in drawings that crawl on the
   // sand and stone piles. snail: its crawling speed and how far it wanders.
   bladderSnail: { key: 'Food_Snail_Bladder', good: true, snail: { speed: SNAIL.goodSpeed, pace: SNAIL.goodPace }, size: SNAIL.goodSize },
@@ -69,12 +79,26 @@ const TYPES = {
   gift: { key: DRAW.giftBubble, good: true, gift: true, once: true, energy: 0, size: 72 },
 };
 
-// Which color a cherry shrimp turns up in: usually red, now and then a rare one.
-const RARE_SHRIMP_TYPES = ['blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp'];
+// Which color a cherry shrimp turns up in: usually red, now and then a rare one
+// (blue, yellow, green), and once in a long while a very rare one.
+export const SHRIMP_COLORS = [
+  ['blueCherryShrimp', SHRIMP.rareColorChance],
+  ['yellowCherryShrimp', SHRIMP.rareColorChance],
+  ['greenCherryShrimp', SHRIMP.rareColorChance],
+  ['orangeCherryShrimp', SHRIMP.veryRareColorChance],
+  ['blackRoseShrimp', SHRIMP.veryRareColorChance],
+  ['chocolateShrimp', SHRIMP.veryRareColorChance],
+  ['snowballShrimp', SHRIMP.veryRareColorChance],
+  ['redRiliShrimp', SHRIMP.veryRareColorChance],
+  ['carbonRiliShrimp', SHRIMP.veryRareColorChance],
+];
 export function cherryShrimpColor(rand = Math.random) {
-  const roll = rand();
-  const i = Math.floor(roll / SHRIMP.rareColorChance);
-  return i < RARE_SHRIMP_TYPES.length ? RARE_SHRIMP_TYPES[i] : 'cherryShrimp';
+  let roll = rand();
+  for (const [type, chance] of SHRIMP_COLORS) {
+    if (roll < chance) return type;
+    roll -= chance;
+  }
+  return 'cherryShrimp';
 }
 
 export default class Foods {

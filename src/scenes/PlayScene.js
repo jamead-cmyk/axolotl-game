@@ -70,7 +70,9 @@ export default class PlayScene extends Phaser.Scene {
     // ?show=turtles: a practice tank that follows a snapping turtle, dropping
     // food in front of it and, now and then, the axolotl (nothing is saved).
     this.turtlePreviewOn = Boolean(data.turtlePreview);
-    this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn;
+    // ?show=shrimp: every cherry shrimp color in a row (just to look: nothing is saved).
+    this.shrimpPreviewOn = Boolean(data.shrimpPreview);
+    this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -149,7 +151,8 @@ export default class PlayScene extends Phaser.Scene {
       this.intro = false;
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
-      this.coach = this.hidePreviewOn || this.turtlePreviewOn ? null : new LearnToPlay(this);
+      this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ? null : new LearnToPlay(this);
+      if (this.shrimpPreviewOn) this.time.delayedCall(300, () => this.shrimpPreview());
       if (this.hidePreviewOn) this.time.delayedCall(300, () => this.hidePreview());
       if (this.turtlePreviewOn) this.time.delayedCall(300, () => this.turtlePreview());
     } else {
@@ -685,6 +688,36 @@ export default class PlayScene extends Phaser.Scene {
         }
       },
     });
+  }
+
+  // ?show=shrimp: a red cherry shrimp, every rare and very rare color and a
+  // spiny shrimp, hovering in two rows in open water, with the axolotl resting
+  // on the sand below. Just to look: nothing is saved.
+  shrimpPreview() {
+    const types = [
+      'cherryShrimp', 'blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp', 'spinyShrimp', 'orangeCherryShrimp',
+      'blackRoseShrimp', 'chocolateShrimp', 'snowballShrimp', 'redRiliShrimp', 'carbonRiliShrimp',
+    ];
+    const cx = 1100;
+    types.forEach((type, i) => {
+      const row = i < 6 ? 0 : 1;
+      const inRow = row === 0 ? 6 : types.length - 6;
+      const col = row === 0 ? i : i - 6;
+      const x = cx + (col - (inRow - 1) / 2) * 150;
+      const item = this.foods.add(type, x, 470 + row * 150);
+      // Keep the red one red (a cherry shrimp spot can roll a rare color).
+      if (type === 'cherryShrimp' && item.type !== 'cherryShrimp') {
+        item.cherrySpot = false;
+        item.type = 'cherryShrimp';
+        item.info = this.foods.infoFor('cherryShrimp');
+        item.sprite.setTexture(item.info.key);
+      }
+    });
+    const ax = this.axolotl;
+    ax.sprite.setPosition(cx, this.floorAt(cx) - 30);
+    ax.setMode('water');
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(cx, 590);
   }
 
   // Little rings where the finger tapped (twice for "double tap").
