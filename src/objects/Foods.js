@@ -296,6 +296,8 @@ export default class Foods {
     const t = time / 1000 + item.phase;
     if (updateShrimp(item, dt, time / 1000, env)) {
       item.pull.set(0, 0);
+      // A startled cherry shrimp ends the sneak streak (systems/sneak.js).
+      if (item.info.good && this.scene.onShrimpStartled) this.scene.onShrimpStartled(item);
       if (this.onScreen(item.pos.x, item.pos.y)) {
         sfx.shrimpFlick();
         this.scene.effects.shrimpFlick(item.pos.x, item.pos.y, item.dir);

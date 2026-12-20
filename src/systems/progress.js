@@ -7,7 +7,8 @@
 //   - Decorations: one gift bubble hides in each level run until all are found.
 //   - Daily visitor: one per calendar day (the same for everyone), no streaks.
 //   - Rare morphs: earned by milestones.
-//   - Fact cards: one new card each time a level is finished.
+//   - Fact cards: one new card each time a level is finished, plus milestone cards.
+//   - Sneak streak rewards: see sneak.js.
 
 import {
   GOOD_FOODS, BAD_FOODS, RARE_FOODS, RARE_FOOD_IDS, RARE_SHRIMP_IDS, DECORATIONS, VISITORS, RARE_MORPHS, FACTS,
@@ -90,7 +91,7 @@ export function rareEaten(save) {
 
 // The decoration a gift bubble holds this run (null once all are found).
 export function giftForRun(save, rand = Math.random) {
-  const left = DECORATIONS.filter((d) => !save.decor.includes(d.id));
+  const left = DECORATIONS.filter((d) => !d.sneak && !save.decor.includes(d.id));
   if (!left.length) return null;
   return left[Math.floor(rand() * left.length) % left.length].id;
 }
@@ -111,11 +112,19 @@ export function meetVisitor(save, id, key = dayKey()) {
 
 // Unlock the next fact card (after finishing a level). Returns its id, or null.
 export function unlockNextFact(save) {
-  const next = FACTS.find((f) => !save.facts.includes(f.id));
+  const next = FACTS.find((f) => !f.milestone && !save.facts.includes(f.id));
   if (!next) return null;
   save.facts.push(next.id);
   addFresh(save, next.id);
   return next.id;
+}
+
+// Unlock one particular fact card (a milestone card). Returns true the first time.
+export function unlockFact(save, id) {
+  if (save.facts.includes(id) || !FACTS.some((f) => f.id === id)) return false;
+  save.facts.push(id);
+  addFresh(save, id);
+  return true;
 }
 
 // The rules for the rare morphs.
@@ -123,6 +132,7 @@ const EARN = {
   piebald: (s) => s.levelsDone.includes(1),
   gfp: (s) => [...RARE_FOOD_IDS, ...RARE_SHRIMP_IDS].some((id) => s.book[id]),
   mosaic: (s) => Object.keys(s.visitors).length >= 3,
+  firefly: (s) => (s.sneakBest || 0) >= 10,
 };
 
 // Earn any rare morphs whose rule is now met. Returns the newly earned ids.

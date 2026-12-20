@@ -260,6 +260,20 @@ export const RARE = {
   seeBadFoodRadius: 260, // a bad food goes in the food book's "don't eat" page once the axolotl gets this close
 };
 
+// The sneak streak (design doc, section 16, "Sneaking up on shrimp"): cherry
+// shrimp (any color) eaten in a row in one level run without startling one.
+// A cherry shrimp darting away from a head-on approach ends the streak; a spiny
+// shrimp darting away doesn't (you're meant to stay away from those).
+export const SNEAK = {
+  bonusFrom: 5,          // from this many in a row on, every streak shrimp is a little bonus...
+  bonusHeal: 1,          // ...a quarter heart back (up to four hearts)
+  bonusEnergy: 3,        // ...and this much extra energy
+  milestoneEvery: 5,     // every 5 in a row (5, 10, 15, ...) is a big moment...
+  milestoneHeal: 4,      // ...a whole heart back
+  milestoneEnergy: 10,   // ...and this much extra energy
+  showFrom: 2,           // the streak counter (top left) shows from this many in a row
+};
+
 // The home tank (design doc, section 16, "Coming back").
 export const TANK = {
   swimSpeed: 90,         // how fast the axolotl swims about on its own

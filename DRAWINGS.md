@@ -92,6 +92,8 @@ The snapping turtles in level 1 are put together from pictures, so the neck can 
 | `Decor_MossBall.png` | 90 x 90 | Decoration: a round, fuzzy green moss ball. |
 | `Decor_TreasureChest.png` | 150 x 120 | Decoration: a treasure chest with the lid open and gold inside. |
 | `Decor_SmoothStone.png` | 150 x 90 | Decoration: a big smooth stone (too big to swallow, so it's safe). |
+| `Decor_ChollaWood.png` | 110 x 90 | Decoration: a hollow piece of cholla wood full of holes, with a little red shrimp peeking out. Earned by sneaking up on 5 shrimp in a row. |
+| `Decor_GoldShrimp.png` | 100 x 100 | Decoration: a golden cherry shrimp trophy on a little stand. Earned by sneaking up on 20 shrimp in a row. |
 
 ## Rare morphs
 
@@ -100,6 +102,7 @@ The snapping turtles in level 1 are put together from pictures, so the neck can 
 | `Morph_Piebald.png` | 160 x 128 | Badge for the piebald morph: a white axolotl head with dark patches. Earned by finishing level 1. |
 | `Morph_GFP.png` | 160 x 128 | Badge for the GFP morph: a pale green axolotl head that glows. Earned by finding a rare food. |
 | `Morph_Mosaic.png` | 160 x 128 | Badge for the mosaic morph: an axolotl head with dark and gold patches. Earned by meeting 3 daily visitors. |
+| `Morph_Firefly.png` | 160 x 128 | Badge for the firefly morph: a dark axolotl head with green gills and a soft green glow. Earned by sneaking up on 10 shrimp in a row. |
 | `Morph_Lock.png` | 64 x 64 | A small padlock, shown over a rare morph that isn't earned yet. |
 
 ## Daily visitors
@@ -144,6 +147,7 @@ The snapping turtles in level 1 are put together from pictures, so the neck can 
 | `Fact_Suction.png` | 240 x 180 | Fact card picture: an open mouth sucking in a worm. |
 | `Fact_Hydra.png` | 240 x 180 | Fact card picture: a hydra next to a jellyfish (they're relatives). |
 | `Fact_Lungs.png` | 240 x 180 | Fact card picture: an axolotl at the surface with an air bubble. |
+| `Fact_ShrimpFlick.png` | 240 x 180 | Fact card picture: a cherry shrimp shooting backward, tail first, with speed lines. Earned by sneaking up on 15 shrimp in a row. |
 
 ## About page
 

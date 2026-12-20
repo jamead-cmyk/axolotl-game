@@ -639,6 +639,33 @@ export const sfx = {
     pluck(91, t + 0.42, 0.05, 0.8);
   }),
 
+  // ----- the sneak streak (design doc, section 16, "Sneaking up on shrimp") -----
+
+  // A streak shrimp from 5 in a row on: a quick sparkly two-note lift that
+  // starts a step higher each time (in the music's key).
+  sneakBonus: (count = 5) => play('sneakBonus', 0.2, (t) => {
+    const i = Math.min(Math.max(count - 5, 0), SCALE.length - 3);
+    pluck(SCALE[i] + 12, t + 0.45, 0.05, 0.5);
+    pluck(SCALE[i + 2] + 12, t + 0.52, 0.06, 0.8);
+  }),
+
+  // Every 5 in a row: a short, bright fanfare with a shimmer on top.
+  sneakMilestone: () => play('sneakMilestone', 0.8, (t) => {
+    const at = t + 0.4;
+    [[72, 0], [76, 0.1], [79, 0.2], [84, 0.3], [88, 0.48]].forEach(([n, d], i, all) => {
+      const last = i === all.length - 1;
+      pluck(n, at + d, last ? 0.1 : 0.07, last ? 1.6 : 0.6);
+    });
+    [91, 93, 96].forEach((n, i) => pluck(n, at + 0.55 + i * 0.06, 0.03, 0.6));
+    bubble(at + 0.2, 0.03);
+  }),
+
+  // The streak ends (a cherry shrimp was startled): a soft, falling "poof". Not a scold.
+  sneakBreak: () => play('sneakBreak', 0.5, (t) => {
+    tone(hz(79), hz(72), t, 0.25, 0.05, { type: 'triangle', echo: 0.6 });
+    hiss(t, 0.18, 0.03, { kind: 'bandpass', q: 1.5, from: 1600, to: 500, echo: 0.4 });
+  }),
+
   // ----- collecting (design doc, section 16) -----
 
   // Something new for the food book, the home tank or a rare morph: a twinkly run up and a bell.

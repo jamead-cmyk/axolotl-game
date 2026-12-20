@@ -25,6 +25,7 @@ const EMPTY = {
   fresh: [],           // food book entries found since the book was last opened
   playSinceRare: 0,    // seconds of level play since the last rare food
   cardFrame: 0,        // the frame last picked for the picture card
+  sneakBest: 0,        // the longest sneak streak ever: cherry shrimp eaten in a row without startling one (systems/sneak.js)
   announce: [],        // new things still to show in a pop-up: { kind: 'morph' | 'fact' | 'decor', id }
 };
 
@@ -67,6 +68,7 @@ function tidy(save) {
   }
   if (typeof save.name !== 'string') save.name = '';
   if (!Number.isFinite(save.playSinceRare)) save.playSinceRare = 0;
+  if (!Number.isFinite(save.sneakBest) || save.sneakBest < 0) save.sneakBest = 0;
   save.growthStep = clampStep(save.growthStep);
   if (!Number.isFinite(save.foodTowardNext) || save.foodTowardNext < 0) save.foodTowardNext = 0;
   return save;

@@ -18,10 +18,11 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=turtles follows a snapping turtle as it goes after food and the axolotl, its strikes and swim strokes slowed down to watch (nothing is saved).
 // ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
 // ?show=hearts eats bad foods and gets bitten until the hearts run out, then wakes up (nothing is saved).
+// ?show=sneak eats cherry shrimp one after another to show the sneak streak, its bonuses and milestones (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene',
+  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene',
 };
 const SHORTCUT_DATA = {
   dress: { next: 'TitleScene' },
@@ -34,6 +35,7 @@ const SHORTCUT_DATA = {
   turtles: { turtlePreview: true },
   shrimp: { shrimpPreview: true },
   hearts: { heartsPreview: true },
+  sneak: { sneakPreview: true },
 };
 
 export default class BootScene extends Phaser.Scene {

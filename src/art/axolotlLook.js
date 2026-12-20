@@ -22,7 +22,7 @@ export const MORPHS = [
   { id: 'lavender',     body: 0xb9a5cc, gills: 0xc98db0, eyes: 0x2c2234 }, // silvery purple
 ];
 
-// Rare morphs to earn (design doc, section 16): piebald, GFP and mosaic.
+// Rare morphs to earn (design doc, section 16): piebald, GFP, mosaic and firefly.
 // Their colors, patterns and how to earn them are in content/collection.js.
 export { RARE_MORPHS };
 
@@ -86,9 +86,10 @@ export function withMorph(look, morphId) {
   return { ...look, morph: m.id, body: m.body, gills: m.gills, eyes: m.eyes, pattern };
 }
 
-// GFP axolotls glow (a soft green light around them).
+// GFP and firefly axolotls glow (a soft green light around them): any rare
+// morph marked glow in content/collection.js.
 export function glows(look) {
-  return Boolean(look && look.morph === 'gfp');
+  return Boolean(look && RARE_MORPHS.some((m) => m.glow && m.id === look.morph));
 }
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];

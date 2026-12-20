@@ -34,7 +34,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -53,9 +53,12 @@ import { onResize } from '../ui/layout.js';
 import { foundBanner } from '../ui/newThing.js';
 import {
   rareForRun, giftForRun, addPlayTime, rareEaten, recordEaten, recordSeen, awardDecor,
-  checkMorphs, unlockNextFact,
+  checkMorphs, unlockNextFact, unlockFact,
 } from '../systems/progress.js';
-import { BAD_FOODS, RARE_FOODS, DECORATIONS, GOOD_FOODS } from '../content/collection.js';
+import { sneakShrimpEaten } from '../systems/sneak.js';
+import {
+  BAD_FOODS, RARE_FOODS, DECORATIONS, GOOD_FOODS, FACTS, RARE_MORPHS,
+} from '../content/collection.js';
 import { glows } from '../art/axolotlLook.js';
 import { eatGood, scaleFor } from '../systems/growth.js';
 import { showGrowUp } from '../ui/growUp.js';
@@ -80,8 +83,12 @@ export default class PlayScene extends Phaser.Scene {
     // ?show=hearts: a practice tank where the axolotl eats bad foods and gets
     // bitten until its hearts run out, then wakes up (nothing is saved).
     this.heartsPreviewOn = Boolean(data.heartsPreview);
+    // ?show=sneak: a practice tank where the axolotl eats cherry shrimp one after
+    // another, to see the sneak streak's bonuses, milestones and unlocks, and a
+    // startle ending it (nothing is saved).
+    this.sneakPreviewOn = Boolean(data.sneakPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
-      this.heartsPreviewOn;
+      this.heartsPreviewOn || this.sneakPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -98,6 +105,7 @@ export default class PlayScene extends Phaser.Scene {
     this.finished = false;
     this.elapsed = 0;
     this.goodEaten = 0;
+    this.sneak = 0;                          // the sneak streak: cherry shrimp eaten in a row without startling one (systems/sneak.js)
     this.guideTime = 0;
     this.leaving = false;
     this.slowMo = 1;
@@ -166,7 +174,8 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn ? null : new LearnToPlay(this);
+      if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
       if (this.shrimpPreviewOn) this.time.delayedCall(300, () => this.shrimpPreview());
       if (this.hidePreviewOn) this.time.delayedCall(300, () => this.hidePreview());
@@ -282,6 +291,14 @@ export default class PlayScene extends Phaser.Scene {
     }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
     this.updateShinyCount();
 
+    // The sneak streak (design doc, section 16): a cherry shrimp and how many in
+    // a row, shown from 2 in a row. It glows gold from 5 on, when the bonuses start.
+    this.sneakIcon = this.add.image(46, 196, ART.cherryShrimp).setScrollFactor(0).setDepth(100)
+      .setScale(0.62).setVisible(false);
+    this.sneakText = this.add.text(76, 196, '', {
+      fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 5,
+    }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
+
     // Pause button, top right.
     // The pause button sits left of the full-screen button, which has the top-right corner.
     // In Learn to play, a skip (fast-forward) button takes its place and starts the level.
@@ -320,6 +337,118 @@ export default class PlayScene extends Phaser.Scene {
     }
 
     this.suctionFx = this.add.image(0, 0, ART.suction).setDepth(21).setVisible(false).setScale(0.6);
+  }
+
+  // ---------- the sneak streak (design doc, section 16, "Sneaking up on shrimp") ----------
+
+  // Show the streak counter: hidden below 2 in a row, gold from 5 on.
+  updateSneakCount(pop = false) {
+    const n = this.sneak;
+    const show = n >= SNEAK.showFrom;
+    this.sneakIcon.setVisible(show);
+    this.sneakText.setText(show ? `x${n}` : '');
+    this.sneakText.setColor(n >= SNEAK.bonusFrom ? '#ffd23f' : '#ffffff');
+    if (show && pop) {
+      this.tweens.killTweensOf([this.sneakIcon, this.sneakText]);
+      this.sneakIcon.setScale(0.62).setAlpha(1).setX(46);
+      this.sneakText.setScale(1).setAlpha(1).setX(76);
+      this.tweens.add({ targets: this.sneakIcon, scale: 0.8, duration: 120, yoyo: true, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: this.sneakText, scale: 1.3, duration: 120, yoyo: true, ease: 'Sine.easeOut' });
+    }
+  }
+
+  // A cherry shrimp (any color) was eaten: one more in the streak.
+  // The save the streak uses: a scratch one in the ?show=sneak preview (nothing is saved).
+  sneakSave() {
+    if (!this.sneakPreviewOn) return this.save;
+    if (!this.sneakScratch) this.sneakScratch = { sneakBest: 0, decor: [], facts: [], fresh: [], morphs: [], announce: [] };
+    return this.sneakScratch;
+  }
+
+  sneakShrimp() {
+    const r = sneakShrimpEaten(this.sneakSave(), this.sneak);
+    this.sneak = r.count;
+    this.updateSneakCount(true);
+    const ax = this.axolotl;
+    if (r.milestone) {
+      // Every 5 in a row: a whole heart back, more energy, a fanfare and a big "x5!".
+      this.heal(SNEAK.milestoneHeal);
+      this.setEnergy(this.energy + SNEAK.milestoneEnergy);
+      sfx.sneakMilestone();
+      this.effects.sparkle(ax.x, ax.y);
+      this.time.delayedCall(150, () => this.effects.sparkle(ax.x, ax.y));
+      this.showSneakMilestone(r.count);
+    } else if (r.bonus) {
+      // 5 in a row and up: a quarter heart back and a little extra energy.
+      this.heal(SNEAK.bonusHeal);
+      this.setEnergy(this.energy + SNEAK.bonusEnergy);
+      sfx.sneakBonus(r.count);
+    }
+    if (r.unlock) this.time.delayedCall(1600, () => this.sneakUnlock(r.unlock));
+    if (!this.sneakPreviewOn) writeSave(this.save);
+  }
+
+  // A big gold "x10!" with a cherry shrimp, in the middle near the top, for a moment.
+  showSneakMilestone(count) {
+    const W = this.scale.width;
+    const box = this.add.container(W / 2, 170).setScrollFactor(0).setDepth(890).setScale(0.3).setAlpha(0);
+    const icon = this.add.image(-70, 0, ART.cherryShrimp).setScale(1.1);
+    const text = this.add.text(-20, 0, `x${count}!`, {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '64px', color: '#ffd23f',
+      stroke: '#7a3a10', strokeThickness: 8,
+    }).setOrigin(0, 0.5);
+    box.add([icon, text]);
+    this.tweens.add({
+      targets: box, scale: 1, alpha: 1, duration: 300, ease: 'Back.easeOut',
+      onComplete: () => this.tweens.add({
+        targets: box, y: 140, alpha: 0, delay: 900, duration: 400, ease: 'Sine.easeIn',
+        onComplete: () => box.destroy(),
+      }),
+    });
+  }
+
+  // The first time ever the streak reaches 5, 10, 15 or 20: something to keep.
+  sneakUnlock(u) {
+    if (this.sneakPreviewOn) {
+      // The preview only shows the banner (nothing is saved).
+      const pic = u.kind === 'decor' ? DECORATIONS.find((e) => e.id === u.id).picture
+        : u.kind === 'morph' ? RARE_MORPHS.find((e) => e.id === u.id).badge : FACTS.find((e) => e.id === u.id).picture;
+      foundBanner(this, pic, { decor: 'For your tank!', morph: 'New morph!', fact: 'New fact card!' }[u.kind]);
+      return;
+    }
+    if (u.kind === 'decor' && awardDecor(this.save, u.id)) {
+      const d = DECORATIONS.find((e) => e.id === u.id);
+      foundBanner(this, d.picture, 'For your tank!');
+    } else if (u.kind === 'morph') {
+      this.earnMorphs(); // (checkMorphs reads save.sneakBest; the pop-up comes after the level)
+      const m = RARE_MORPHS.find((e) => e.id === u.id);
+      if (m && this.save.morphs.includes(m.id)) foundBanner(this, m.badge, 'New morph!');
+    } else if (u.kind === 'fact' && unlockFact(this.save, u.id)) {
+      const f = FACTS.find((e) => e.id === u.id);
+      this.save.announce.push({ kind: 'fact', id: u.id });
+      foundBanner(this, f.picture, 'New fact card!');
+    }
+    writeSave(this.save);
+  }
+
+  // A cherry shrimp darted away (Foods calls this): the streak ends. No other cost.
+  onShrimpStartled() {
+    if ((this.learnMode && !this.sneakPreviewOn) || this.finished || this.sneak === 0) return;
+    const shown = this.sneak >= SNEAK.showFrom;
+    this.sneak = 0;
+    if (shown) {
+      sfx.sneakBreak();
+      // The counter gives a little shake and fades away.
+      const parts = [this.sneakIcon, this.sneakText];
+      this.tweens.killTweensOf(parts);
+      this.tweens.add({
+        targets: parts, x: '+=6', duration: 50, yoyo: true, repeat: 3,
+        onComplete: () => this.tweens.add({
+          targets: parts, alpha: 0, duration: 300,
+          onComplete: () => { parts.forEach((o) => o.setAlpha(1)); this.updateSneakCount(); },
+        }),
+      });
+    } else this.updateSneakCount();
   }
 
   updateShinyCount() {
@@ -936,6 +1065,48 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
+  // ?show=sneak: every 1.1 seconds the axolotl eats a cherry shrimp. At 12 in a
+  // row a shrimp is startled and the streak ends; then it goes on to 20, so every
+  // bonus, milestone and unlock banner shows once. Nothing is saved.
+  sneakPreview() {
+    const ax = this.axolotl;
+    const cx = 2200;
+    ax.sprite.setPosition(cx, 520);
+    ax.setMode('water');
+    this.setEnergy(30);
+    this.setHealth(HEALTH.hearts * 4 - 6); // (some hearts missing, to see them come back)
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(cx, 520);
+    this.time.delayedCall(600, () => this.followAxolotl());
+    const plan = [...Array(12).fill('eat'), 'startle', 'pause', ...Array(20).fill('eat')];
+    let n = 0;
+    this.time.addEvent({
+      delay: 1100,
+      repeat: plan.length - 1,
+      callback: () => {
+        const step = plan[n++];
+        if (step === 'startle') {
+          const m = ax.mouth();
+          const item = this.foods.add('cherryShrimp', m.x + 160, m.y);
+          if (item) {
+            item.respawnIn = Infinity;
+            sfx.shrimpFlick();
+            this.effects.shrimpFlick(item.pos.x, item.pos.y, item.dir);
+            this.onShrimpStartled(item);
+            this.time.delayedCall(500, () => this.foods.eat(item, Infinity));
+          }
+        } else if (step === 'eat') {
+          const m = ax.mouth();
+          const item = this.foods.add('cherryShrimp', m.x, m.y);
+          if (item) {
+            this.onGoodFood(item);
+            item.respawnIn = Infinity; // (the preview's extra shrimp don't come back)
+          }
+        }
+      },
+    });
+  }
+
   // ?show=hearts: a practice tank with a snapping turtle. Every 1.6 seconds the
   // axolotl eats a bad food or the turtle bites it, a quarter heart each time,
   // until the hearts run out; then it hides on its own until they're full. Energy stays put
@@ -1014,6 +1185,8 @@ export default class PlayScene extends Phaser.Scene {
     const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare;
     // A rare find gives back a whole heart.
     if (item.info.rare) this.heal(HEALTH.rareFind);
+    // A cherry shrimp of any color adds to the sneak streak.
+    if (item.info.dart && (!this.learnMode || this.sneakPreviewOn)) this.sneakShrimp();
     sfx.yum(sparkly ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
     if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {

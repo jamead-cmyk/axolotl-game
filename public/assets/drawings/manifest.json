@@ -274,6 +274,22 @@
    "shows": "Decoration: a big smooth stone (too big to swallow, so it's safe)."
   },
   {
+   "name": "Decor_ChollaWood",
+   "file": "Decor_ChollaWood.png",
+   "width": 110,
+   "height": 90,
+   "group": "Home tank",
+   "shows": "Decoration: a hollow piece of cholla wood full of holes, with a little red shrimp peeking out. Earned by sneaking up on 5 shrimp in a row."
+  },
+  {
+   "name": "Decor_GoldShrimp",
+   "file": "Decor_GoldShrimp.png",
+   "width": 100,
+   "height": 100,
+   "group": "Home tank",
+   "shows": "Decoration: a golden cherry shrimp trophy on a little stand. Earned by sneaking up on 20 shrimp in a row."
+  },
+  {
    "name": "Morph_Piebald",
    "file": "Morph_Piebald.png",
    "width": 160,
@@ -296,6 +312,14 @@
    "height": 128,
    "group": "Rare morphs",
    "shows": "Badge for the mosaic morph: an axolotl head with dark and gold patches. Earned by meeting 3 daily visitors."
+  },
+  {
+   "name": "Morph_Firefly",
+   "file": "Morph_Firefly.png",
+   "width": 160,
+   "height": 128,
+   "group": "Rare morphs",
+   "shows": "Badge for the firefly morph: a dark axolotl head with green gills and a soft green glow. Earned by sneaking up on 10 shrimp in a row."
   },
   {
    "name": "Morph_Lock",
@@ -528,6 +552,14 @@
    "height": 180,
    "group": "Sharing",
    "shows": "Fact card picture: an axolotl at the surface with an air bubble."
+  },
+  {
+   "name": "Fact_ShrimpFlick",
+   "file": "Fact_ShrimpFlick.png",
+   "width": 240,
+   "height": 180,
+   "group": "Sharing",
+   "shows": "Fact card picture: a cherry shrimp shooting backward, tail first, with speed lines. Earned by sneaking up on 15 shrimp in a row."
   },
   {
    "name": "About_Drawing_1",

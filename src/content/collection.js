@@ -78,6 +78,8 @@ export const RARE_SHRIMP_IDS = ['blueCherryShrimp', 'yellowCherryShrimp', 'green
 
 // Decorations, found in gift bubbles in the levels, placed in the home tank.
 // sand: true sits on the sand; false can float anywhere.
+// sneak: earned by a sneak streak of this many shrimp (systems/sneak.js), never
+// found in a gift bubble.
 export const DECORATIONS = [
   { id: 'anubias', picture: 'Decor_Anubias', name: 'Water plant', sand: true },
   { id: 'shell', picture: 'Decor_Shell', name: 'Seashell', sand: true },
@@ -86,6 +88,8 @@ export const DECORATIONS = [
   { id: 'mossBall', picture: 'Decor_MossBall', name: 'Moss ball', sand: true },
   { id: 'chest', picture: 'Decor_TreasureChest', name: 'Treasure chest', sand: true },
   { id: 'stone', picture: 'Decor_SmoothStone', name: 'Smooth stone', sand: true },
+  { id: 'chollaWood', picture: 'Decor_ChollaWood', name: 'Cholla wood', sand: true, sneak: 5 },
+  { id: 'goldShrimp', picture: 'Decor_GoldShrimp', name: 'Golden shrimp trophy', sand: true, sneak: 20 },
 ];
 
 // Daily visitors: one comes to the home tank each day (the same one for everyone
@@ -119,6 +123,8 @@ export const RARE_MORPHS = [
     how: 'Find a rare food', body: 0xdcef9a, gills: 0x9fdc6a, eyes: 0x2a3a1c, pattern: 'none', glow: true },
   { id: 'mosaic', badge: 'Morph_Mosaic', name: 'Mosaic',
     how: 'Meet 3 daily visitors', body: 0x6d6b3c, gills: 0xc98db0, eyes: 0x1d1b12, pattern: 'mosaic' },
+  { id: 'firefly', badge: 'Morph_Firefly', name: 'Firefly (glows)',
+    how: 'Sneak up on 10 shrimp in a row', body: 0x3a3340, gills: 0x9fdc6a, eyes: 0x15101a, pattern: 'none', glow: true },
 ];
 
 // ---------- fact cards ----------
@@ -146,6 +152,9 @@ export const FACTS = [
     text: 'Hydra are tiny animals related to jellyfish. They sting with their little arms.' },
   { id: 'lungs', picture: 'Fact_Lungs',
     text: 'Axolotls have lungs as well as gills, and sometimes swim up for a gulp of air.' },
+  // Milestone cards (milestone: true) aren't handed out for finishing levels.
+  { id: 'shrimpFlick', picture: 'Fact_ShrimpFlick', milestone: true,
+    text: 'A scared shrimp flicks its tail and shoots backward. That\'s why sneaking up from behind works.' },
 ];
 
 // Every food book entry in one list, with its page.
