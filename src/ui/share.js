@@ -59,6 +59,13 @@ function text(ctx, str, x, y, size, fill, stroke, strokeWidth = 0) {
   ctx.fillText(str, x, y);
 }
 
+// The biggest font size, up to size, at which str fits in maxWidth.
+function fitSize(ctx, str, size, maxWidth) {
+  ctx.font = `${size}px ${FONT}`;
+  const w = ctx.measureText(str).width;
+  return w > maxWidth ? Math.max(40, Math.floor((size * maxWidth) / w)) : size;
+}
+
 // Wrap words into lines no wider than maxWidth. Returns the lines.
 function wrap(ctx, str, size, maxWidth) {
   ctx.font = `${size}px ${FONT}`;
@@ -114,13 +121,11 @@ export function drawAxolotlCard(scene, info) {
   const frame = source(scene, CARD_FRAMES[info.frame % CARD_FRAMES.length]);
   if (frame) ctx.drawImage(frame, 0, 0, W, H);
 
-  const name = (info.name || '').trim();
-  if (name) {
-    text(ctx, 'Meet', W / 2, 190, 64, '#ffffff', '#0b2a3a', 10);
-    text(ctx, name, W / 2, 300, 120, '#ffd6e6', '#e0538a', 18);
-  } else {
-    text(ctx, 'Meet my axolotl!', W / 2, 240, 96, '#ffd6e6', '#e0538a', 16);
-  }
+  // "Meet Albus" (or whatever the player named it). A long name is drawn
+  // smaller so it stays inside the card.
+  const name = (info.name || '').trim() || 'Albus';
+  text(ctx, 'Meet', W / 2, 190, 64, '#ffffff', '#0b2a3a', 10);
+  text(ctx, name, W / 2, 300, fitSize(ctx, name, 120, 880), '#ffd6e6', '#e0538a', 18);
 
   // A soft light behind the axolotl (a green glow for a GFP axolotl).
   const cx = W / 2;

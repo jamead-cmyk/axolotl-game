@@ -21,6 +21,7 @@ export function cleanName(text) {
 }
 
 // Open the box. onDone(name) runs with the new name, or isn't called if closed with X.
+// An empty name means "not named", which the game shows as Albus (systems/save.js).
 export function askName(current, onDone) {
   const old = document.getElementById('name-box');
   if (old) old.remove();
@@ -30,7 +31,7 @@ export function askName(current, onDone) {
   box.innerHTML = `
     <div class="name-card" role="dialog" aria-label="Name your axolotl">
       <input type="text" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="words"
-             spellcheck="false" aria-label="Name" placeholder="Name">
+             spellcheck="false" aria-label="Name" placeholder="Albus">
       <div class="name-buttons">
         <button type="button" class="name-dice" aria-label="Random name">🎲</button>
         <button type="button" class="name-cancel" aria-label="Cancel">✕</button>

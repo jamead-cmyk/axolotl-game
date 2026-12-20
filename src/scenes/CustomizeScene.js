@@ -30,7 +30,7 @@ import {
 } from '../systems/growth.js';
 import { askName } from '../ui/nameInput.js';
 import { makeLookTexture, makeAxolotlTextures, restingFrame, VIEWS } from '../art/drawAxolotl.js';
-import { loadSave, writeSave } from '../systems/save.js';
+import { loadSave, writeSave, axolotlName } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
@@ -92,7 +92,7 @@ export default class CustomizeScene extends Phaser.Scene {
     this.showName();
     addDrawingButton(this, lx + W * 0.17, 78, DRAW.buttonName, 0.62, () => {
       sfx.tap();
-      askName(loadSave().name, (name) => {
+      askName(axolotlName(loadSave()), (name) => {
         const save = loadSave();
         save.name = name;
         writeSave(save);
@@ -157,9 +157,15 @@ export default class CustomizeScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.cleanUp());
   }
 
+  // The name (Albus until the player picks one), made smaller if a long one
+  // would run into the pencil.
   showName() {
-    const name = loadSave().name;
-    this.nameText.setText(name || '');
+    const W = this.scale.width;
+    const room = Math.max(160, 2 * (W * 0.17 - 50));
+    this.nameText.setFontSize(34).setText(axolotlName(loadSave()));
+    if (this.nameText.width > room) {
+      this.nameText.setFontSize(Math.max(18, Math.floor((34 * room) / this.nameText.width)));
+    }
   }
 
   update(time) {
