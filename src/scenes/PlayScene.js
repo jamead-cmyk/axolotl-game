@@ -6,7 +6,8 @@
 //     Bad foods (hydra, bottle caps, spiny shrimp, trumpet snails) cost a quarter heart.
 //   - Four hearts at the top left, above the energy bar. Bad food and bites cost
 //     a quarter heart each; a rare find gives a whole heart back. Out of hearts,
-//     it gets dizzy and wakes up by the last plant it passed, hearts full.
+//     it looks worried, swims to the nearest plant and hides there 15 seconds
+//     while its hearts fill back up; then the player has control again.
 //   - A quick tap makes it dash toward that spot.
 //   - Guide it above the water to jump. Climb onto the floating dock (far left)
 //     for earthworms and a shiny find.
@@ -106,8 +107,8 @@ export default class PlayScene extends Phaser.Scene {
 
     // Health (design doc, section 9, "Health"): four hearts, counted in quarters.
     this.health = HEALTH.hearts * 4;
-    this.safeTime = 0;                       // seconds left after waking up when nothing takes a heart
-    this.knockedOut = false;                 // out of hearts: dizzy, then wakes up a little way back
+    this.knockedOut = false;                 // out of hearts: it hides on its own while its hearts fill back up
+    this.recovery = null;                    // what it's doing while out of hearts (worried, swim, hide)
 
     // Energy
     this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;
@@ -791,7 +792,7 @@ export default class PlayScene extends Phaser.Scene {
   // Lose some quarter hearts (a bad food, a bite). Right after waking up,
   // nothing takes a heart for a few seconds.
   hurt(quarters) {
-    if (this.knockedOut || this.finished || this.safeTime > 0) return;
+    if (this.knockedOut || this.finished) return;
     const ax = this.axolotl;
     this.setHealth(this.health - quarters);
     // A little piece of heart pops out of the axolotl and floats away.
@@ -814,8 +815,10 @@ export default class PlayScene extends Phaser.Scene {
     this.hearts.set(this.health);
   }
 
-  // Out of hearts: it gets dizzy, the screen fades, and it wakes up with four
-  // full hearts a little way back (by the last hiding plant it passed). Energy,
+  // Out of hearts (design doc, section 9, "Health"): it looks surprised and
+  // worried, then swims on its own to the nearest thing it can hide behind and
+  // stays there 15 seconds while its hearts fill back up. Then the player has
+  // control again (it's still hiding; double-tap outside to come out). Energy,
   // growing and everything found are kept: mistakes never end the game.
   knockOut() {
     const ax = this.axolotl;
@@ -824,82 +827,115 @@ export default class PlayScene extends Phaser.Scene {
       this.time.delayedCall(500, () => this.setHealth(HEALTH.hearts * 4));
       return;
     }
-    this.knockedOut = true;
+    if (ax.mode === 'charge' || (this.press && this.press.charging)) this.cancelCharge();
+    this.knockedOut = true;                 // the player has no control until it's better
     this.press = null;
-    if (this.hideCover) { this.hideCover.setInFront(false); this.hideCover = null; }
-    if (ax.mode === 'charge') this.cancelCharge();
+    this.lastTap = null;
     ax.stopGuiding();
-    ax.vel.set(0, 0);
     sfx.chargeStop();
-    sfx.dizzy();
-    // Dizzy stars circling its head.
-    const stars = this.add.container(ax.x, ax.sprite.getBounds().top + 6).setDepth(32);
-    const g = this.add.graphics();
-    const drawStars = (turn) => {
-      g.clear();
-      for (let i = 0; i < 3; i++) {
-        const a = turn + (i / 3) * Math.PI * 2;
-        starShape(g, Math.cos(a) * 46, Math.sin(a) * 14, 14);
-      }
-    };
-    drawStars(0);
-    stars.add(g);
-    const orbit = { turn: 0 };
-    const spin = this.tweens.add({
-      targets: orbit, turn: Math.PI * 2, duration: 900, repeat: -1, onUpdate: () => drawStars(orbit.turn),
-    });
-    this.tweens.add({ targets: ax.sprite, angle: { from: -12, to: 12 }, duration: 220, yoyo: true, repeat: 3 });
-    const cam = this.cameras.main;
-    this.time.delayedCall(HEALTH.dizzyTime * 1000, () => {
-      cam.fadeOut(450, 11, 42, 58);
-      this.time.delayedCall(480, () => {
-        spin.stop();
-        stars.destroy();
-        this.wakeUp();
-        cam.fadeIn(500, 11, 42, 58);
-      });
-    });
-  }
-
-  wakeUp() {
-    const ax = this.axolotl;
-    const spot = this.wakeSpot(ax.x);
-    ax.sprite.setPosition(spot.x, spot.y).setAngle(0);
-    ax.vel.set(0, 0);
-    ax.setMode('water');
-    ax.stopGuiding();
-    this.cameras.main.centerOn(spot.x, spot.y);
+    sfx.worried();
     // Turtles nearby give it room.
     for (const turtle of this.turtles) {
-      if (Phaser.Math.Distance.Between(turtle.x, turtle.y, spot.x, spot.y) < 700) turtle.backOff(ax, HEALTH.wakeSafe + 2);
+      if (Phaser.Math.Distance.Between(turtle.x, turtle.y, ax.x, ax.y) < 700) turtle.backOff(ax, 5);
     }
-    this.knockedOut = false;
-    this.setHealth(HEALTH.hearts * 4);
-    this.safeTime = HEALTH.wakeSafe;
-    sfx.ready();
+    // Surprised and worried: wide eyes, a little tremble and a drop of sweat.
+    this.recovery = { phase: 'worried', time: HEALTH.worriedTime, cover: null, refill: 0 };
+    ax.showFace(ART.axolotlStartle, HEALTH.worriedTime + 0.5);
+    ax.vel.scale(0.2);
+    this.tweens.add({
+      targets: ax.sprite, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 6,
+      onComplete: () => ax.sprite.setAngle(0),
+    });
+    this.sweatDrop();
   }
 
-  // Where to wake up: in the water above the last hiding plant it passed (or the start).
-  wakeSpot(fromX) {
-    let x = LEVEL1.start.x;
-    for (const p of LEVEL1.plants) {
-      if (p.x > LEVEL1.start.x && p.x <= fromX) x = Math.max(x, p.x);
-    }
-    const y = Math.max(LEVEL.waterY + 160, Math.min(LEVEL1.start.y, this.floorAt(x) - 220));
-    return { x, y };
-  }
-
-  // Just after waking up: it blinks while nothing can take a heart.
-  updateSafe(dt) {
-    if (this.safeTime <= 0) return;
-    this.safeTime = Math.max(0, this.safeTime - dt);
+  // A light blue drop of sweat beside its head, sliding down.
+  sweatDrop() {
     const ax = this.axolotl;
-    ax.sprite.setVisible(this.safeTime <= 0 || Math.floor(this.safeTime * 8) % 2 === 0);
+    const g = this.add.graphics().setDepth(32);
+    g.fillStyle(0xbfe9ff, 1);
+    g.lineStyle(2, 0x0b2a3a, 0.8);
+    g.beginPath();
+    g.moveTo(0, -14);
+    g.lineTo(7.5, 1);
+    g.arc(0, 4, 8, -0.4, Math.PI + 0.4, false);
+    g.closePath();
+    g.fillPath();
+    g.strokePath();
+    const top = ax.sprite.getBounds().top;
+    g.setPosition(ax.x + 34 * ax.facing, top + 18);
+    this.tweens.add({
+      targets: g, y: g.y + 26, alpha: { from: 1, to: 0 }, duration: HEALTH.worriedTime * 1000 + 300, ease: 'Sine.easeIn',
+      onComplete: () => g.destroy(),
+    });
+  }
+
+  // The nearest thing it can hide behind (a plant, for now).
+  nearestCover() {
+    const ax = this.axolotl;
+    let best = null;
+    let bestD = Infinity;
+    for (const cover of this.covers) {
+      const spot = cover.hideSpot();
+      const d = Phaser.Math.Distance.Between(ax.x, ax.y, spot.x, spot.y);
+      if (d < bestD) { bestD = d; best = cover; }
+    }
+    return best;
+  }
+
+  // Every frame while out of hearts: worried, then swimming to cover, then
+  // hiding while the hearts fill back up.
+  updateRecovery(dt) {
+    const r = this.recovery;
+    if (!r) return;
+    const ax = this.axolotl;
+    r.time -= dt;
+    if (r.phase === 'worried') {
+      ax.vel.scale(Math.max(0, 1 - 6 * dt));
+      if (r.time > 0) return;
+      if (this.hideCover) {
+        r.phase = 'hide';
+        r.time = HEALTH.recoverTime;
+        return;
+      }
+      r.cover = this.nearestCover();
+      r.phase = r.cover ? 'swim' : 'hide';
+      r.time = r.cover ? HEALTH.swimMax : HEALTH.recoverTime;
+      return;
+    }
+    if (r.phase === 'swim') {
+      const spot = r.cover.hideSpot();
+      ax.guide(spot.x, spot.y);
+      const close = Phaser.Math.Distance.Between(ax.x, ax.y, spot.x, spot.y) < HEALTH.arriveDistance;
+      // (If it can't get there quickly, say from the dock, it slips in anyway.)
+      if (close || r.time <= 0) {
+        ax.stopGuiding();
+        if (ax.mode !== 'water' && ax.mode !== 'floor' && ax.mode !== 'hide') ax.setMode('water');
+        this.hideBehind(r.cover);
+        r.phase = 'hide';
+        r.time = HEALTH.recoverTime;
+      }
+      return;
+    }
+    // Hiding: a quarter heart comes back at a steady pace, full after 15 seconds.
+    const total = HEALTH.hearts * 4;
+    const step = HEALTH.recoverTime / total;
+    r.refill += dt;
+    while (r.refill >= step && this.health < total) {
+      r.refill -= step;
+      this.setHealth(this.health + 1);
+    }
+    if (r.time <= 0) {
+      this.setHealth(total);
+      this.recovery = null;
+      this.knockedOut = false;
+      sfx.ready();
+    }
   }
 
   // ?show=hearts: a practice tank with a snapping turtle. Every 1.6 seconds the
   // axolotl eats a bad food or the turtle bites it, a quarter heart each time,
-  // until the hearts run out; then it gets dizzy and wakes up. Energy stays put
+  // until the hearts run out; then it hides on its own until they're full. Energy stays put
   // (bad foods and bites don't cost energy). Nothing is saved.
   heartsPreview() {
     const ax = this.axolotl;
@@ -916,7 +952,12 @@ export default class PlayScene extends Phaser.Scene {
       delay: 1600,
       loop: true,
       callback: () => {
-        if (this.knockedOut || this.safeTime > 0) return;
+        if (this.knockedOut) return;
+        // Hiding (after the hearts came back): come out to carry on.
+        if (this.hideCover) {
+          this.leaveCover(ax.x + 200, ax.y - 120);
+          return;
+        }
         n += 1;
         const turtle = this.turtles[0];
         if (n % 3 === 0 && turtle) {
@@ -1235,9 +1276,7 @@ export default class PlayScene extends Phaser.Scene {
     cam.setLerp(1 - Math.pow(1 - 0.08, frames), 1 - Math.pow(1 - 0.06, frames));
 
     // Growing up: everything stands still while the celebration shows.
-    // Out of hearts: the same, while the axolotl is dizzy and wakes up.
-    if (this.ceremony || this.knockedOut) return;
-    this.updateSafe(realDt);
+    if (this.ceremony) return;
 
     if (!this.finished) this.elapsed += realDt;
     if (!this.learnMode && !this.finished) {
@@ -1267,6 +1306,9 @@ export default class PlayScene extends Phaser.Scene {
     }
     if (press && press.charging && ax.mode !== 'charge') this.cancelCharge();
 
+    // Out of hearts: it moves on its own (the player has no control).
+    this.updateRecovery(dt);
+
     ax.update(dt, time);
     if (this.gfpGlow) {
       this.gfpGlow.setPosition(ax.x, ax.y).setScale(ax.baseScale * 1.4).setAlpha(0.45 + Math.sin(time / 400) * 0.1);
@@ -1291,7 +1333,7 @@ export default class PlayScene extends Phaser.Scene {
     ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
     for (const hatchling of this.hatchlings) hatchling.update(dt, time);
     for (const turtle of this.turtles) {
-      const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished);
+      const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished || this.knockedOut);
       if (scared) this.onScare(turtle);
       // Hiding in a plant: turtles nearby lose track of it and swim out of the area.
       if (this.hideCover && turtle.state !== 'backoff' &&
@@ -1356,18 +1398,4 @@ export default class PlayScene extends Phaser.Scene {
         .setTint(strong ? 0xffd23f : 0xffffff);
     });
   }
-}
-
-// A five-pointed yellow star (the dizzy stars when the hearts run out).
-function starShape(g, x, y, r) {
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 === 0 ? r : r * 0.45;
-    pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr });
-  }
-  g.fillStyle(0xffd23f, 1);
-  g.fillPoints(pts, true);
-  g.lineStyle(2, 0x0b2a3a, 0.9);
-  g.strokePoints(pts, true);
 }

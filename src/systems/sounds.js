@@ -576,11 +576,10 @@ export const sfx = {
     hiss(t + 0.04, 0.25, 0.06, { kind: 'bandpass', q: 1.5, from: 700, to: 2200, attack: 0.02 });
   }),
 
-  // Out of hearts: a dizzy "woo-woo-woo" sliding down, like a cartoon spin.
-  dizzy: () => play('dizzy', 1, (t) => {
-    tone(880, 660, t, 0.25, 0.04, { vibrato: { rate: 9, depth: 60 } });
-    tone(660, 523, t + 0.28, 0.25, 0.04, { vibrato: { rate: 9, depth: 50 } });
-    tone(523, 392, t + 0.56, 0.45, 0.04, { vibrato: { rate: 7, depth: 40 } });
+  // Out of hearts: a surprised, worried "uh-oh" (up, then down, shaky).
+  worried: () => play('worried', 1, (t) => {
+    tone(660, 880, t, 0.16, 0.05, { vibrato: { rate: 14, depth: 30 } });
+    tone(587, 440, t + 0.2, 0.4, 0.05, { vibrato: { rate: 10, depth: 35 } });
   }),
 
   // A little shaky squeak (a power gulp with too little energy).

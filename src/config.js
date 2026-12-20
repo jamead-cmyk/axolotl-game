@@ -52,14 +52,16 @@ export const ENERGY = {
 
 // Health (design doc, section 9, "Health"): four hearts, counted in quarters.
 // Bad food and predator bites cost health, not energy. Mistakes never end the
-// game: out of hearts, the axolotl gets dizzy and wakes up a little way back.
+// game: out of hearts, the axolotl hides on its own until its hearts are full.
 export const HEALTH = {
   hearts: 4,             // hearts at the start of every level run (4 hearts = 16 quarters)
   badFood: 1,            // quarters lost for each bad food eaten (a quarter heart)
   bite: 1,               // quarters lost for each predator bite (a quarter heart)
   rareFind: 4,           // quarters given back by a rare find (a whole heart)
-  wakeSafe: 3,           // seconds after waking up when nothing can take a heart (it blinks)
-  dizzyTime: 1.4,        // seconds of dizzy stars before the screen fades
+  worriedTime: 1.0,      // out of hearts: seconds it looks surprised and worried before swimming off
+  swimMax: 6,            // ...seconds it may take to reach cover before it just slips in
+  arriveDistance: 120,   // ...how close to the cover's hiding spot counts as there
+  recoverTime: 15,       // ...seconds hidden while the hearts fill back up; then the player has control
 };
 
 // Movement speeds are in pixels per second.
