@@ -650,7 +650,8 @@ export default class PlayScene extends Phaser.Scene {
   // ?show=turtles: the camera follows the first snapping turtle. Every few
   // seconds a bloodworm or a snail lands in front of it (it goes after it and
   // strikes), and every fourth time the axolotl turns up in front of it
-  // instead (it warns, chases and strikes). A hatchling paddles nearby.
+  // instead (it warns, chases and strikes). Strikes play 6 times slower here.
+  // A hatchling paddles nearby.
   // Just to look: nothing is saved. Tapping still works as usual.
   turtlePreview() {
     const turtle = this.turtles[0];
@@ -659,6 +660,8 @@ export default class PlayScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.stopFollow();
     cam.startFollow(turtle.look.container, false, 0.1, 0.1);
+    // Strikes play 6 times slower here, so they can be seen (and screenshotted) step by step.
+    for (const t of this.turtles) t.strikeSlowdown = 6;
     const a = turtle.area;
     this.hatchlings.push(new Hatchling(this, { x: turtle.x - 220, y: turtle.y - 80, minX: a.minX, maxX: a.maxX, minY: a.minY, maxY: a.maxY }));
     let n = 0;

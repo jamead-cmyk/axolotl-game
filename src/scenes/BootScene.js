@@ -14,7 +14,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // name box open). ?show=juvenile or ?show=adult plays that
 // size's growing-up celebration over the title screen (just to look: nothing is saved).
 // ?show=hide opens a practice tank hiding behind a plant, doing power gulps (nothing is saved).
-// ?show=turtles follows a snapping turtle as it goes after food and the axolotl (nothing is saved).
+// ?show=turtles follows a snapping turtle as it goes after food and the axolotl, its strikes slowed down to watch (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',

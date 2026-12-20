@@ -246,7 +246,8 @@ export default class Turtle {
   updateStrike(dt, ax) {
     const s = this.strike;
     const look = this.look;
-    s.t += dt;
+    // (The ?show=turtles preview plays strikes slowly, so a screenshot can catch them.)
+    s.t += dt / (this.strikeSlowdown || 1);
     const t1 = ST.cock;
     const t2 = t1 + ST.shoot;
     const t3 = t2 + ST.snap;
