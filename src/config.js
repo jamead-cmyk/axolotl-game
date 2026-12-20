@@ -33,12 +33,13 @@ export const LEVEL = {
 };
 
 // Energy: one meter powers dashes, jumps and walking on land.
+const GOOD_FOOD = 4;      // energy from a good food (a worm); the power gulp's cost follows it
 export const ENERGY = {
   start: 15,             // energy at the start of the level
   baseMax: 100,          // meter size when small; it grows with each growth step
   maxPerGrowth: 7,       // how much bigger the meter gets per growth step (142 when fully grown)
   finaleNeeded: 70,      // the marker on the meter: energy needed to break the log jam
-  goodFood: 4,           // gained from a good food
+  goodFood: GOOD_FOOD,   // gained from a good food (4)
   cherryShrimp: 6,       // gained from a red cherry shrimp (a little more: it's harder to catch)
   landBug: 10,           // gained from an earthworm (or bug) found on land
   shinyFind: 8,          // gained from a shiny find on land
@@ -48,7 +49,7 @@ export const ENERGY = {
   landWalkPerSec: 3,     // cost per second while walking on land
   chargedDash: 15,       // cost of a charged (slingshot) dash
   scare: 6,              // lost when a threat gives the axolotl a scare (never below 0)
-  powerGulp: 6,          // cost of a power gulp while hiding (design doc, section 9); with less, it can't do one
+  powerGulp: GOOD_FOOD * 0.75, // cost of a power gulp while hiding: 75% of a good food's energy (3); with less, it can't do one (design doc, section 9)
 };
 
 // Movement speeds are in pixels per second.
