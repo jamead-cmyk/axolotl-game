@@ -1,51 +1,78 @@
 // Turtle.js: a baby snapping turtle, the threat in level 1.
 //
 // It's cartoony and a bit grumpy, never scary, and it can't hurt the axolotl.
-// It follows the design's threat rules:
+// It follows the design's threat rules (design doc, section 9):
 //   - Fair warning: when it notices the axolotl, it stops, makes ripple rings
 //     and a two-note "uh-oh" sound before it swims over. A quick player can
 //     swim away or hide first.
-//   - The scare: if it gets almost touching, the axolotl startles and dashes
-//     away on its own, losing a little energy (PlayScene.onScare does this).
+//   - The strike: like a real snapping turtle, it pulls its head back for a
+//     moment, then shoots its neck out with its jaws open and snaps them shut.
+//     Pulling back is the tell, so a quick player can still dodge.
+//   - The scare: if the snap reaches the axolotl, or the turtle gets almost
+//     touching, the axolotl startles and dashes away on its own, losing a
+//     little energy (PlayScene.onScare does this).
 //   - Short reset: after a scare it swims away for a few seconds.
 //   - Hiding: inside a flower pot, or behind a hiding plant, the axolotl
 //     can't be seen. Behind a plant, nearby turtles also swim away.
+//   - Food: it also goes after good and bad foods that come close enough, and
+//     snaps them up (they come back later, like any eaten food). The axolotl
+//     comes first: if it notices the axolotl, it forgets the food.
 //
 // Its "moods" (states):
-//   patrol  - paddling slowly around its part of the tank
+//   patrol  - paddling around its part of the tank
+//   hunt    - going after a food it noticed
 //   warn    - noticed the axolotl: ripples and sound, not moving yet
-//   chase   - swimming toward the axolotl (much slower than the axolotl)
+//   chase   - swimming toward the axolotl (slower than the axolotl)
 //   backoff - swimming away after a scare or after giving up
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, THREAT } from '../config.js';
+import { LEVEL, THREAT, EAT, BAD } from '../config.js';
 import { sfx } from '../systems/sounds.js';
+import TurtleLook from '../art/turtleLook.js';
 
-const SCALE = 0.8;        // the placeholder picture is 200 x 120
+const SCALE = 0.8;        // the drawings' boxes are drawn at this size
 const RADIUS = 52;        // roughly how big its body is, for "almost touching"
+const ST = THREAT.strike;
+
+// Can a turtle go after this food? Foods in the water only, and never a rare
+// find, the gift bubble or anything found once.
+export function turtleCanEat(item) {
+  if (!item.alive || item.captured) return false;
+  const info = item.info;
+  if (info.rare || info.gift || info.once || info.land) return false;
+  if (!item.sprite.visible) return false;
+  return item.sprite.y > LEVEL.waterY + 30;
+}
 
 export default class Turtle {
   constructor(scene, cfg) {
     this.scene = scene;
     this.area = cfg; // minX, maxX, minY, maxY: where it likes to be
-    this.sprite = scene.add.image(cfg.x, cfg.y, ART.turtle).setScale(SCALE).setDepth(18);
+    this.look = new TurtleLook(scene, cfg.x, cfg.y, SCALE, 18);
+    this.look.neckLen = ST.restNeck;
     this.vel = new Phaser.Math.Vector2(0, 0);
     this.goal = new Phaser.Math.Vector2(cfg.x, cfg.y);
     this.state = 'patrol';
     this.timer = 0;
     this.ringTimer = 0;
+    this.scanTimer = Math.random() * 0.3;
     this.facing = 1;
+    this.prey = null;        // the food it's going after
+    this.strike = null;      // the strike under way, if any
+    this.strikeWait = 0;     // seconds before it can strike again
     this.pickGoal();
   }
 
-  get x() { return this.sprite.x; }
-  get y() { return this.sprite.y; }
+  get x() { return this.look.x; }
+  get y() { return this.look.y; }
   get radius() { return RADIUS; }
+  get striking() { return Boolean(this.strike); }
 
   setState(state, seconds = 0) {
     this.state = state;
     this.timer = seconds;
+    if (state !== 'hunt') this.prey = null;
   }
 
   pickGoal() {
@@ -60,7 +87,7 @@ export default class Turtle {
     if (ax.y < LEVEL.waterY) return false;
     // Only around its own part of the tank.
     const a = this.area;
-    if (ax.x < a.minX - 250 || ax.x > a.maxX + 250) return false;
+    if (ax.x < a.minX - THREAT.lookAround || ax.x > a.maxX + THREAT.lookAround) return false;
     return true;
   }
 
@@ -71,21 +98,48 @@ export default class Turtle {
 
   update(dt, time, ax, hidden) {
     this.timer -= dt;
+    this.strikeWait -= dt;
     const dist = Phaser.Math.Distance.Between(this.x, this.y, ax.x, ax.y);
     const sees = this.canSee(ax, hidden);
+    this.sees = sees;
+    let scared = false;
+
+    // Noticing the axolotl beats everything but a strike under way.
+    const notice = () => {
+      if (sees && dist < THREAT.noticeRadius) {
+        this.setState('warn', THREAT.warnTime);
+        this.ringTimer = 0;
+        this.facing = Math.sign(ax.x - this.x) || 1;
+        sfx.warn();
+        return true;
+      }
+      return false;
+    };
 
     switch (this.state) {
       case 'patrol':
-        this.swimTo(this.goal.x, this.goal.y, THREAT.patrolSpeed, dt);
+        if (!this.strike) this.swimTo(this.goal.x, this.goal.y, THREAT.patrolSpeed, dt);
         if (Phaser.Math.Distance.Between(this.x, this.y, this.goal.x, this.goal.y) < 30) this.pickGoal();
-        if (sees && dist < THREAT.noticeRadius) {
-          // Fair warning first.
-          this.setState('warn', THREAT.warnTime);
-          this.ringTimer = 0;
-          this.facing = Math.sign(ax.x - this.x) || 1;
-          sfx.warn();
+        if (!this.strike && !notice()) this.lookForFood(dt);
+        break;
+
+      case 'hunt': {
+        const item = this.prey;
+        if (!this.strike) {
+          if (notice()) break;
+          if (!item || !turtleCanEat(item) || this.timer <= 0 || !this.inReachOfHome(item.sprite.x)) {
+            this.pickGoal();
+            this.setState('patrol');
+            break;
+          }
+          // Swim to where the food would be just ahead of its beak.
+          const side = Math.sign(item.sprite.x - this.x) || this.facing;
+          const ahead = this.look.attach.x + ST.restNeck + this.look.headLen * 0.6;
+          this.swimTo(item.sprite.x - side * ahead, item.sprite.y - this.look.attach.y, THREAT.chaseSpeed, dt);
+          if (this.inStrikeReach(item.sprite.x, item.sprite.y)) this.startStrike({ item });
         }
         break;
+      }
 
       case 'warn':
         this.vel.scale(Math.exp(-6 * dt));
@@ -100,7 +154,10 @@ export default class Turtle {
         break;
 
       case 'chase':
-        this.swimTo(ax.x, ax.y, THREAT.chaseSpeed, dt);
+        if (!this.strike) {
+          this.swimTo(ax.x, ax.y, THREAT.chaseSpeed, dt);
+          if (sees && this.inStrikeReach(ax.x, ax.y)) this.startStrike({ axolotl: ax });
+        }
         // A soft paddling pulse that gets louder as it gets closer.
         this.paddleTimer = (this.paddleTimer || 0) - dt;
         if (this.paddleTimer <= 0) {
@@ -108,7 +165,7 @@ export default class Turtle {
           sfx.paddle(Phaser.Math.Clamp(1 - dist / (THREAT.noticeRadius * 1.5), 0, 1));
         }
         // Gives up if the axolotl hides, gets away, or after a while.
-        if (!sees || dist > THREAT.noticeRadius * 1.5 || this.timer <= 0) {
+        if (!this.strike && (!sees || dist > THREAT.noticeRadius * 1.5 || this.timer <= 0)) {
           this.backOff(ax, 2.5);
         }
         break;
@@ -123,13 +180,163 @@ export default class Turtle {
         break;
     }
 
+    if (this.strike) {
+      // It stays nearly still while it strikes.
+      this.vel.scale(Math.exp(-6 * dt));
+      this.move(dt);
+      if (this.updateStrike(dt, ax)) scared = true;
+    }
+
     this.keepInArea(dt);
     this.animate(time);
 
     // Almost touching? (Only while it's paying attention, and never during the reset.)
-    const scared = (this.state === 'chase' || this.state === 'warn' || this.state === 'patrol') &&
-      sees && this.gapTo(ax) < THREAT.scareDistance;
+    if ((this.state === 'chase' || this.state === 'warn' || this.state === 'patrol' || this.state === 'hunt') &&
+      sees && this.gapTo(ax) < THREAT.scareDistance) scared = true;
     return scared;
+  }
+
+  // Patrolling: every so often, look for the nearest food that's close enough.
+  lookForFood(dt) {
+    this.scanTimer -= dt;
+    if (this.scanTimer > 0 || this.strikeWait > 0) return;
+    this.scanTimer = 0.3;
+    const foods = this.scene.foods;
+    if (!foods) return;
+    let best = null;
+    let bestD = THREAT.foodNotice;
+    for (const item of foods.items) {
+      if (!turtleCanEat(item) || !this.inReachOfHome(item.sprite.x)) continue;
+      const d = Phaser.Math.Distance.Between(this.x, this.y, item.sprite.x, item.sprite.y);
+      if (d < bestD) { best = item; bestD = d; }
+    }
+    if (best) {
+      this.setState('hunt', THREAT.huntTime);
+      this.prey = best;
+    }
+  }
+
+  inReachOfHome(x) {
+    return x > this.area.minX - 300 && x < this.area.maxX + 300;
+  }
+
+  // Where its neck would have to point (and how far) to reach a spot, from where it is now.
+  aimAt(tx, ty) {
+    const a = this.look.attachWorld();
+    const dx = (tx - a.x) * this.facing;
+    const dy = ty - a.y;
+    const angle = Math.atan2(dy, dx);
+    const need = Math.hypot(dx, dy) - this.look.headLen * 0.85;
+    return { dx, angle, need };
+  }
+
+  // In front of it, not too far up or down, and close enough for the neck to reach?
+  inStrikeReach(tx, ty) {
+    if (this.strikeWait > 0) return false;
+    const aim = this.aimAt(tx, ty);
+    return aim.dx > 0 && Math.abs(aim.angle) <= ST.maxAngle && aim.need <= ST.maxNeck;
+  }
+
+  // target: { item } for a food, or { axolotl } for the axolotl.
+  startStrike(target) {
+    this.strike = { t: 0, target, need: ST.restNeck, angle: 0, hit: null, checked: false };
+  }
+
+  // The strike, step by step. Returns true at the moment the snap reaches the axolotl.
+  updateStrike(dt, ax) {
+    const s = this.strike;
+    const look = this.look;
+    s.t += dt;
+    const t1 = ST.cock;
+    const t2 = t1 + ST.shoot;
+    const t3 = t2 + ST.snap;
+    const t4 = t3 + ST.hold;
+    const t5 = t4 + ST.back;
+    const target = s.target ? (s.target.item ? s.target.item.sprite : s.target.axolotl) : null;
+    let scared = false;
+
+    if (s.t < t1) {
+      // Pull the head back in and aim (still following the target).
+      if (target) {
+        const aim = this.aimAt(target.x, target.y);
+        s.angle = Phaser.Math.Clamp(aim.angle, -ST.maxAngle, ST.maxAngle);
+        s.need = Phaser.Math.Clamp(aim.need, ST.restNeck, ST.maxNeck);
+      }
+      const k = s.t / t1;
+      look.neckLen = Phaser.Math.Linear(ST.restNeck, 0, k);
+      look.angle = Phaser.Math.Linear(0, s.angle, k * 0.5);
+      look.lean = -5 * k;
+      look.open = false;
+    } else if (s.t < t2) {
+      // Shoot! The neck flies out with the jaws open.
+      if (!s.shot) {
+        s.shot = true;
+        sfx.lunge();
+      }
+      const k = Phaser.Math.Easing.Quadratic.Out((s.t - t1) / ST.shoot);
+      look.neckLen = Phaser.Math.Linear(0, s.need, k);
+      look.angle = s.angle;
+      look.lean = Phaser.Math.Linear(-5, 6, k);
+      look.open = true;
+    } else if (s.t < t3) {
+      // Snap the jaws shut: did it get what it went for?
+      look.neckLen = s.need;
+      look.angle = s.angle;
+      look.lean = 6;
+      look.open = false;
+      if (!s.checked) {
+        s.checked = true;
+        scared = this.checkBite(ax);
+      }
+    } else if (s.t < t4) {
+      look.neckLen = s.need + Math.sin((s.t - t3) * 60) * 1.5; // a little shake, neck out
+    } else if (s.t < t5) {
+      // Slowly pull the head back in.
+      const k = Phaser.Math.Easing.Sine.InOut((s.t - t4) / ST.back);
+      look.neckLen = Phaser.Math.Linear(s.need, ST.restNeck, k);
+      look.angle = Phaser.Math.Linear(s.angle, 0, k);
+      look.lean = Phaser.Math.Linear(6, 0, k);
+    } else {
+      look.neckLen = ST.restNeck;
+      look.angle = 0;
+      look.lean = 0;
+      this.strike = null;
+      this.strikeWait = ST.cooldown;
+      if (this.state === 'hunt') {
+        this.pickGoal();
+        this.setState('patrol');
+      }
+    }
+    return scared;
+  }
+
+  // The jaws just snapped shut at the beak tip.
+  checkBite(ax) {
+    const s = this.strike;
+    const mouth = this.look.mouthWorld();
+    const scene = this.scene;
+    const onScreen = scene.cameras.main.worldView.contains(mouth.x, mouth.y);
+    if (onScreen) sfx.snap();
+    if (!s.target) return false;
+    if (s.target.item) {
+      const item = s.target.item;
+      if (!turtleCanEat(item)) return false;
+      const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, item.sprite.x, item.sprite.y);
+      if (d > ST.bite) return false;
+      // Gulp! It's gone for now and comes back later, like any eaten food.
+      let wait = EAT.badRespawn;
+      if (item.info.good) wait = scene.foods.goodRespawnTime();
+      if (item.type === 'bottleCap') wait = Phaser.Math.FloatBetween(...BAD.capRespawn);
+      scene.foods.eat(item, wait);
+      if (scene.effects) scene.effects.foodPop(mouth.x, mouth.y);
+      if (this.prey === item) this.prey = null;
+      return false;
+    }
+    // At the axolotl: it only counts if it can still see it (not hidden) and the
+    // beak tip reached it.
+    if (!this.sees) return false;
+    const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, ax.x, ax.y);
+    return d < ax.halfWidth * 0.7 + 18;
   }
 
   // After a scare (or giving up): swim away for a few seconds.
@@ -139,6 +346,11 @@ export default class Turtle {
     away.setLength(THREAT.chaseSpeed * 1.2);
     this.vel.copy(away);
     if (Math.abs(away.x) > 1) this.facing = Math.sign(away.x);
+    if (this.strike) {
+      // A strike under way finishes pulling back, but can't catch anything now.
+      this.strike.target = null;
+      this.strike.checked = true;
+    }
     this.setState('backoff', seconds);
   }
 
@@ -160,19 +372,18 @@ export default class Turtle {
   }
 
   move(dt) {
-    this.sprite.x += this.vel.x * dt;
-    this.sprite.y += this.vel.y * dt;
+    this.look.setPosition(this.x + this.vel.x * dt, this.y + this.vel.y * dt);
   }
 
   // Stay in the water, above the sand, and not too far from home.
   keepInArea() {
-    const s = this.sprite;
     const a = this.area;
-    s.x = Phaser.Math.Clamp(s.x, a.minX - 300, a.maxX + 300);
-    s.x = Phaser.Math.Clamp(s.x, LEVEL.bankEndX + 150, LEVEL.width - 60);
+    let x = Phaser.Math.Clamp(this.x, a.minX - 300, a.maxX + 300);
+    x = Phaser.Math.Clamp(x, LEVEL.bankEndX + 150, LEVEL.width - 60);
     const top = LEVEL.waterY + 50;
-    const bottom = this.scene.floorAt(s.x) - 40;
-    s.y = Phaser.Math.Clamp(s.y, top, bottom);
+    const bottom = this.scene.floorAt(x) - 40;
+    const y = Phaser.Math.Clamp(this.y, top, bottom);
+    this.look.setPosition(x, y);
   }
 
   // The warning cue: a ring that spreads out and fades.
@@ -185,13 +396,22 @@ export default class Turtle {
   }
 
   animate(time) {
-    const s = this.sprite;
-    s.setFlipX(this.facing < 0);
+    const look = this.look;
+    // Facing doesn't flip in the middle of a strike.
+    if (!this.strike) look.setFacing(this.facing);
     // Paddling bob; a nervous little shake while it warns.
     const bob = Math.sin(time / 260) * 0.05;
-    s.rotation = this.state === 'warn' ? Math.sin(time / 40) * 0.06 : bob;
+    const tilt = this.state === 'warn' ? Math.sin(time / 40) * 0.06 : bob * (this.strike ? 0.2 : 1);
     const puff = this.state === 'warn' ? 1.08 : 1;
-    s.setScale(SCALE * puff, SCALE * (1 + Math.sin(time / 200) * 0.02));
-    s.setAlpha(this.state === 'backoff' ? 0.75 : 1);
+    look.setBodyPose(tilt, puff, 1 + Math.sin(time / 200) * 0.02);
+    if (!this.strike) {
+      // The head bobs gently in and out while it paddles.
+      look.neckLen = ST.restNeck + Math.sin(time / 300) * 2;
+      look.angle = Math.sin(time / 420) * 0.08;
+      look.open = false;
+      look.lean = 0;
+    }
+    look.layout();
+    look.setAlpha(this.state === 'backoff' ? 0.75 : 1);
   }
 }

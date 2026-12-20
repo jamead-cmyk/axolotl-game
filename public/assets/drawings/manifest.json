@@ -600,6 +600,46 @@
    "height": 260,
    "group": "Hiding plants",
    "shows": "Hiding plant: a Java fern, light green, with long lance-shaped leaves arching up and out. Its root is at the bottom middle."
+  },
+  {
+   "name": "Threat_SnappingTurtle_Body",
+   "file": "Threat_SnappingTurtle_Body.png",
+   "width": 200,
+   "height": 120,
+   "group": "Turtles",
+   "shows": "Snapping turtle: the body with no head: shell with ridges, legs, pointy tail. Facing right. The neck comes out of the front of the shell at about 156, 66 (keep that spot there)."
+  },
+  {
+   "name": "Threat_SnappingTurtle_Neck",
+   "file": "Threat_SnappingTurtle_Neck.png",
+   "width": 64,
+   "height": 28,
+   "group": "Turtles",
+   "shows": "Snapping turtle: a piece of wrinkly neck, drawn sideways. The game stretches it as long as the neck needs to be (short at rest, long when it strikes), so keep it simple: an even tube."
+  },
+  {
+   "name": "Threat_SnappingTurtle_Head",
+   "file": "Threat_SnappingTurtle_Head.png",
+   "width": 84,
+   "height": 60,
+   "group": "Turtles",
+   "shows": "Snapping turtle: the head with its jaws shut, hooked beak, grumpy eye. Facing right. The back of the head (where the neck joins) is at the left edge, the beak tip at the right edge."
+  },
+  {
+   "name": "Threat_SnappingTurtle_HeadOpen",
+   "file": "Threat_SnappingTurtle_HeadOpen.png",
+   "width": 84,
+   "height": 60,
+   "group": "Turtles",
+   "shows": "Snapping turtle: the same head with its jaws wide open, for the strike. Keep the back of the head and the eye in the same place as in the shut one."
+  },
+  {
+   "name": "Critter_Hatchling",
+   "file": "Critter_Hatchling.png",
+   "width": 96,
+   "height": 64,
+   "group": "Turtles",
+   "shows": "Hatchling: a tiny, cute baby turtle with a round shell, big head and big eye. Harmless; just paddles around. Facing right. Shown small, about 50 pixels wide."
   }
  ]
 }

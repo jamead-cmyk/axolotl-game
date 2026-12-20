@@ -34,6 +34,7 @@ import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
+import Hatchling from '../objects/Hatchling.js';
 import Foods from '../objects/Foods.js';
 import Plants from '../objects/Plants.js';
 import { coverAt, powerGulpArea } from '../objects/hiding.js';
@@ -66,7 +67,10 @@ export default class PlayScene extends Phaser.Scene {
     // Play-testing shortcut ?show=hide (BootScene): a practice tank, like Learn
     // to play but with no lesson, hiding behind a plant and power gulping.
     this.hidePreviewOn = Boolean(data.hidePreview);
-    this.learnMode = Boolean(data.learn) || this.hidePreviewOn;
+    // ?show=turtles: a practice tank that follows a snapping turtle, dropping
+    // food in front of it and, now and then, the axolotl (nothing is saved).
+    this.turtlePreviewOn = Boolean(data.turtlePreview);
+    this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -110,8 +114,10 @@ export default class PlayScene extends Phaser.Scene {
       ? this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a).setBlendMode(Phaser.BlendModes.ADD)
       : null;
     this.foods = new Foods(this, LEVEL1.foods);
-    // The turtles stay away while learning to play.
-    this.turtles = this.learnMode ? [] : LEVEL1.turtles.map((cfg) => new Turtle(this, cfg));
+    // The turtles and hatchlings stay away while learning to play.
+    const withTurtles = !this.learnMode || this.turtlePreviewOn;
+    this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
+    this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
     this.hidden = false;
     this.scares = 0;
 
@@ -143,8 +149,9 @@ export default class PlayScene extends Phaser.Scene {
       this.intro = false;
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
-      this.coach = this.hidePreviewOn ? null : new LearnToPlay(this);
+      this.coach = this.hidePreviewOn || this.turtlePreviewOn ? null : new LearnToPlay(this);
       if (this.hidePreviewOn) this.time.delayedCall(300, () => this.hidePreview());
+      if (this.turtlePreviewOn) this.time.delayedCall(300, () => this.turtlePreview());
     } else {
       this.coach = null;
       this.playIntro();
@@ -640,6 +647,43 @@ export default class PlayScene extends Phaser.Scene {
     });
   }
 
+  // ?show=turtles: the camera follows the first snapping turtle. Every few
+  // seconds a bloodworm or a snail lands in front of it (it goes after it and
+  // strikes), and every fourth time the axolotl turns up in front of it
+  // instead (it warns, chases and strikes). A hatchling paddles nearby.
+  // Just to look: nothing is saved. Tapping still works as usual.
+  turtlePreview() {
+    const turtle = this.turtles[0];
+    if (!turtle) return;
+    const ax = this.axolotl;
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.startFollow(turtle.look.container, false, 0.1, 0.1);
+    const a = turtle.area;
+    this.hatchlings.push(new Hatchling(this, { x: turtle.x - 220, y: turtle.y - 80, minX: a.minX, maxX: a.maxX, minY: a.minY, maxY: a.maxY }));
+    let n = 0;
+    this.time.addEvent({
+      delay: 3200,
+      loop: true,
+      callback: () => {
+        this.setEnergy(this.maxEnergy);
+        if (turtle.striking || turtle.state === 'warn' || turtle.state === 'chase') return;
+        n += 1;
+        const side = turtle.facing;
+        if (n % 4 === 0) {
+          // The axolotl, out in the open in front of it.
+          ax.sprite.setPosition(turtle.x + side * 330, turtle.y - 20);
+          ax.setMode('water');
+          ax.vel.set(0, 0);
+        } else {
+          const x = turtle.x + side * 170;
+          if (n % 4 === 2) this.foods.add('bladderSnail', x, this.floorAt(x) - 20);
+          else this.foods.add('bloodworm', x, turtle.y + 10);
+        }
+      },
+    });
+  }
+
   // Little rings where the finger tapped (twice for "double tap").
   tapHint(x, y, times) {
     for (let i = 0; i < times; i++) {
@@ -1033,6 +1077,7 @@ export default class PlayScene extends Phaser.Scene {
       music.muffle('hide', this.hidden);
     }
     ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
+    for (const hatchling of this.hatchlings) hatchling.update(dt, time);
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished);
       if (scared) this.onScare(turtle);
