@@ -114,10 +114,14 @@ export const SHRIMP = {
   turnEvery: [3, 7],     // seconds between turning around on its own (never while the axolotl is close)
   standHeight: 11,       // its middle sits this far above the sand
   scale: 0.85,           // drawn size
+  spinyScale: 1.02,      // the spiny shrimp (bad) is drawn 20% bigger than the cherry shrimp
   // Rare colors (design doc, section 16, "Rare finds"): each cherry shrimp that
   // appears has this chance of being blue, the same of being yellow and the same
   // of being green, so each color is about 3% as common as the red ones.
   rareColorChance: 0.03,
+  // Very rare morphs (real color varieties): orange sakura, black rose, chocolate,
+  // snowball, red rili and carbon rili, each this chance (1 in 100 shrimp).
+  veryRareColorChance: 0.01,
   rareTwinkleEvery: [1.2, 2.2], // seconds between a rare one's twinkles
 };
 

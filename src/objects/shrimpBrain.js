@@ -20,6 +20,11 @@
 
 import { SHRIMP } from '../config.js';
 
+// How high its middle sits above the sand (a bigger shrimp stands a little higher).
+function standOf(item) {
+  return (item.info && item.info.stand) || SHRIMP.standHeight;
+}
+
 function rand(a, b) {
   return a + Math.random() * (b - a);
 }
@@ -35,7 +40,7 @@ export function initShrimp(item, floorY) {
   item.rest = 0;                             // seconds before it can dart again
   item.turnIn = rand(SHRIMP.turnEvery[0], SHRIMP.turnEvery[1]);
   item.hoverY = item.home.y;
-  if (item.walker) item.pos.y = floorY - SHRIMP.standHeight;
+  if (item.walker) item.pos.y = floorY - standOf(item);
 }
 
 // After being eaten and coming back.
@@ -45,7 +50,7 @@ export function resetShrimp(item, floorY) {
   item.dartLeft = 0;
   item.rest = 0;
   item.pos.x = item.home.x;
-  item.pos.y = item.walker ? floorY - SHRIMP.standHeight : item.home.y;
+  item.pos.y = item.walker ? floorY - standOf(item) : item.home.y;
   item.hoverY = item.home.y;
 }
 
@@ -117,7 +122,7 @@ export function updateShrimp(item, dt, time, env) {
     const stepping = Math.sin(time * 1.7 + item.phase) > -0.2;
     if (stepping && !atWall) p.x += item.dir * SHRIMP.walkSpeed * dt;
     // Settle back down onto the sand after a dart.
-    const ground = env.floorAt(p.x) - SHRIMP.standHeight;
+    const ground = env.floorAt(p.x) - standOf(item);
     if (p.y < ground) p.y = Math.min(ground, p.y + 70 * dt);
     else p.y = ground;
   } else {
@@ -139,7 +144,7 @@ export function updateShrimp(item, dt, time, env) {
   if (p.x < env.minX) { p.x = env.minX; item.dartVel.x = Math.max(0, item.dartVel.x); }
   if (p.x > env.maxX) { p.x = env.maxX; item.dartVel.x = Math.min(0, item.dartVel.x); }
   const top = env.waterY + 30;
-  const bottom = env.floorAt(p.x) - SHRIMP.standHeight;
+  const bottom = env.floorAt(p.x) - standOf(item);
   if (p.y < top) { p.y = top; item.dartVel.y = Math.max(0, item.dartVel.y); }
   if (p.y > bottom) { p.y = bottom; item.dartVel.y = Math.min(0, item.dartVel.y); }
   if (!item.walker) item.hoverY = Math.min(Math.max(item.hoverY, top), bottom);

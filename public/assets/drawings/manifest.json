@@ -122,6 +122,54 @@
    "shows": "Rare food: a green cherry shrimp (same shape as the red one: smooth, curved back, long feelers, fan tail). Facing right."
   },
   {
+   "name": "Rare_CherryShrimp_Orange",
+   "file": "Rare_CherryShrimp_Orange.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Very rare food: an orange sakura cherry shrimp (soft peach to bright tangerine), the same shape as the red one. Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_BlackRose",
+   "file": "Rare_CherryShrimp_BlackRose.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Very rare food: a black rose cherry shrimp (deep, velvety black), the same shape as the red one. Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_Chocolate",
+   "file": "Rare_CherryShrimp_Chocolate.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Very rare food: a chocolate cherry shrimp (rich dark brown), the same shape as the red one. Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_Snowball",
+   "file": "Rare_CherryShrimp_Snowball.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Very rare food: a snowball cherry shrimp (bright white, no dark outline or stripes), the same shape as the red one. Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_RedRili",
+   "file": "Rare_CherryShrimp_RedRili.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Very rare food: a red rili cherry shrimp (red head and tail, see-through middle), the same shape as the red one. Facing right."
+  },
+  {
+   "name": "Rare_CherryShrimp_CarbonRili",
+   "file": "Rare_CherryShrimp_CarbonRili.png",
+   "width": 128,
+   "height": 80,
+   "group": "Rare finds",
+   "shows": "Very rare food: a carbon rili cherry shrimp (glossy black head and tail, see-through middle), the same shape as the red one. Facing right."
+  },
+  {
    "name": "Food_Snail_Bladder",
    "file": "Food_Snail_Bladder.png",
    "width": 96,

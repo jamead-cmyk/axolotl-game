@@ -14,10 +14,11 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // size's growing-up celebration over the title screen (just to look: nothing is saved).
 // ?show=hide opens a practice tank hiding behind a plant, doing power gulps (nothing is saved).
 // ?show=turtles follows a snapping turtle as it goes after food and the axolotl (nothing is saved).
+// ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', turtles: 'PlayScene',
+  hide: 'PlayScene', turtles: 'PlayScene', shrimp: 'PlayScene',
 };
 const SHORTCUT_DATA = {
   dress: { next: 'TitleScene' },
@@ -26,6 +27,7 @@ const SHORTCUT_DATA = {
   adult: { growUpPreview: 'adult' },
   hide: { hidePreview: true },
   turtles: { turtlePreview: true },
+  shrimp: { shrimpPreview: true },
 };
 
 export default class BootScene extends Phaser.Scene {

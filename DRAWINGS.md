@@ -45,6 +45,12 @@ The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row
 | `Rare_CherryShrimp_Blue.png` | 128 x 80 | Rare food: a blue cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
 | `Rare_CherryShrimp_Yellow.png` | 128 x 80 | Rare food: a yellow cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
 | `Rare_CherryShrimp_Green.png` | 128 x 80 | Rare food: a green cherry shrimp, the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough: it squeezes for the tail flick. |
+| `Rare_CherryShrimp_Orange.png` | 128 x 80 | Very rare food: an orange sakura cherry shrimp (soft peach to bright tangerine), the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough. |
+| `Rare_CherryShrimp_BlackRose.png` | 128 x 80 | Very rare food: a black rose cherry shrimp (deep, velvety black), the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough. |
+| `Rare_CherryShrimp_Chocolate.png` | 128 x 80 | Very rare food: a chocolate cherry shrimp (rich dark brown), the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough. |
+| `Rare_CherryShrimp_Snowball.png` | 128 x 80 | Very rare food: a snowball cherry shrimp (bright white, no dark outline or stripes), the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough. |
+| `Rare_CherryShrimp_RedRili.png` | 128 x 80 | Very rare food: a red rili cherry shrimp (red head and tail, see-through middle), the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough. |
+| `Rare_CherryShrimp_CarbonRili.png` | 128 x 80 | Very rare food: a carbon rili cherry shrimp (glossy black head and tail, see-through middle), the same shape as the red one (smooth, curved back, long feelers, fan tail, no spikes). Facing right. One picture is enough. |
 | `Find_GiftBubble.png` | 80 x 80 | A big shiny bubble with a sparkle, hiding a decoration somewhere in a level. |
 
 ## Snails
