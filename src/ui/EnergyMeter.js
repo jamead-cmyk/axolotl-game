@@ -1,4 +1,4 @@
-// EnergyMeter.js: the energy bar in the top-left corner.
+// EnergyMeter.js: the energy bar in the top-left corner, under the hearts (ui/Hearts.js).
 // - The fill shows energy now.
 // - The little flag shows how much energy the finale needs.
 // - The bar turns gold and glows once there is enough.
@@ -9,7 +9,7 @@ import { ENERGY } from '../config.js';
 import { sfx } from '../systems/sounds.js';
 
 const LEFT = 70;   // where the bar starts (room for the icon on the left)
-const TOP = 26;
+const TOP = 72;    // under the four hearts
 const HEIGHT = 30;
 const PX_PER_ENERGY = 3.2;
 
@@ -37,8 +37,8 @@ export default class EnergyMeter {
     // Energy icon: a little lightning bolt.
     g.fillStyle(0xffd23f, 1);
     g.fillPoints([
-      { x: 40, y: 18 }, { x: 28, y: 44 }, { x: 38, y: 44 },
-      { x: 32, y: 62 }, { x: 50, y: 34 }, { x: 40, y: 34 }, { x: 46, y: 18 },
+      { x: 40, y: 64 }, { x: 28, y: 90 }, { x: 38, y: 90 },
+      { x: 32, y: 108 }, { x: 50, y: 80 }, { x: 40, y: 80 }, { x: 46, y: 64 },
     ], true);
 
     // Frame

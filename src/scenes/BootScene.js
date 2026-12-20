@@ -17,10 +17,11 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=hide opens a practice tank hiding behind a plant, doing power gulps (nothing is saved).
 // ?show=turtles follows a snapping turtle as it goes after food and the axolotl, its strikes slowed down to watch (nothing is saved).
 // ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
+// ?show=hearts eats bad foods and gets bitten until the hearts run out, then wakes up (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene',
+  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene',
 };
 const SHORTCUT_DATA = {
   dress: { next: 'TitleScene' },
@@ -32,6 +33,7 @@ const SHORTCUT_DATA = {
   learn: { learn: true },
   turtles: { turtlePreview: true },
   shrimp: { shrimpPreview: true },
+  hearts: { heartsPreview: true },
 };
 
 export default class BootScene extends Phaser.Scene {

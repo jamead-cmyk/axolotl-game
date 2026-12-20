@@ -3,13 +3,16 @@
 // How to play (taught by Learn to play on level 1's start screen; see LearnToPlay.js):
 //   - Press and hold to guide the axolotl. Let go and it rests.
 //   - It eats food it touches. Red bloodworms and pink-brown earthworms are good.
-//     Yellow-green blobs and spiky purple pods are bad and cost a little energy.
+//     Bad foods (hydra, bottle caps, spiny shrimp, trumpet snails) cost a quarter heart.
+//   - Four hearts at the top left, above the energy bar. Bad food and bites cost
+//     a quarter heart each; a rare find gives a whole heart back. Out of hearts,
+//     it gets dizzy and wakes up by the last plant it passed, hearts full.
 //   - A quick tap makes it dash toward that spot.
 //   - Guide it above the water to jump. Climb onto the floating dock (far left)
 //     for earthworms and a shiny find.
 //   - Baby snapping turtles paddle about. When one notices you it makes ripples
 //     and an "uh-oh" sound; swim away or hide in a flower pot. If it gets almost
-//     touching, the axolotl gets a scare and dashes off, losing a little energy.
+//     touching, or its strike reaches, the axolotl gets bitten (a quarter heart) and dashes off.
 //   - Light green plants (Anubias and Java fern) sway on the sand. The axolotl
 //     swims in front of them. Double-tap a plant's middle, close enough that a
 //     dash would reach it, and it hides behind it, head and tail tip showing.
@@ -30,7 +33,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -39,6 +42,7 @@ import Foods from '../objects/Foods.js';
 import Plants from '../objects/Plants.js';
 import { coverAt, powerGulpArea } from '../objects/hiding.js';
 import EnergyMeter from '../ui/EnergyMeter.js';
+import Hearts, { heartKey } from '../ui/Hearts.js';
 import LearnToPlay from '../ui/LearnToPlay.js';
 import Effects from '../systems/effects.js';
 import { loadSave, writeSave } from '../systems/save.js';
@@ -72,7 +76,11 @@ export default class PlayScene extends Phaser.Scene {
     this.turtlePreviewOn = Boolean(data.turtlePreview);
     // ?show=shrimp: every cherry shrimp color in a row (just to look: nothing is saved).
     this.shrimpPreviewOn = Boolean(data.shrimpPreview);
-    this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn;
+    // ?show=hearts: a practice tank where the axolotl eats bad foods and gets
+    // bitten until its hearts run out, then wakes up (nothing is saved).
+    this.heartsPreviewOn = Boolean(data.heartsPreview);
+    this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
+      this.heartsPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -96,6 +104,11 @@ export default class PlayScene extends Phaser.Scene {
     this.press = null;                       // the finger or mouse button being held
     this.leadDir = new Phaser.Math.Vector2(1, 0);
 
+    // Health (design doc, section 9, "Health"): four hearts, counted in quarters.
+    this.health = HEALTH.hearts * 4;
+    this.safeTime = 0;                       // seconds left after waking up when nothing takes a heart
+    this.knockedOut = false;                 // out of hearts: dizzy, then wakes up a little way back
+
     // Energy
     this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;
     this.energy = ENERGY.start;
@@ -117,7 +130,7 @@ export default class PlayScene extends Phaser.Scene {
       : null;
     this.foods = new Foods(this, LEVEL1.foods);
     // The turtles and hatchlings stay away while learning to play.
-    const withTurtles = !this.learnMode || this.turtlePreviewOn;
+    const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
     this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
     this.hidden = false;
@@ -151,7 +164,9 @@ export default class PlayScene extends Phaser.Scene {
       this.intro = false;
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
-      this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ? null : new LearnToPlay(this);
+      this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
+        ? null : new LearnToPlay(this);
+      if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
       if (this.shrimpPreviewOn) this.time.delayedCall(300, () => this.shrimpPreview());
       if (this.hidePreviewOn) this.time.delayedCall(300, () => this.hidePreview());
       if (this.turtlePreviewOn) this.time.delayedCall(300, () => this.turtlePreview());
@@ -254,12 +269,14 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   buildHud() {
+    // Four hearts at the top left, with the energy bar just under them.
+    this.hearts = new Hearts(this);
     this.meter = new EnergyMeter(this);
     this.meter.set(this.energy, this.maxEnergy);
 
     // Shiny finds collected (all time), with a picture instead of words.
-    this.shinyIcon = this.add.image(44, 96, ART.shiny).setScrollFactor(0).setDepth(100).setScale(0.7);
-    this.shinyText = this.add.text(68, 96, '', {
+    this.shinyIcon = this.add.image(44, 142, ART.shiny).setScrollFactor(0).setDepth(100).setScale(0.7);
+    this.shinyText = this.add.text(68, 142, '', {
       fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 5,
     }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
     this.updateShinyCount();
@@ -359,6 +376,7 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   onPress(pointer) {
+    if (this.knockedOut) return;
     const ax = this.axolotl;
     const p = this.worldPoint(pointer);
     this.press = {
@@ -473,7 +491,7 @@ export default class PlayScene extends Phaser.Scene {
   // if a dash would reach it (from where the axolotl was at the first tap).
   onTap(pointer, from) {
     const first = this.isDoubleTap(pointer, from);
-    if (!first || this.finished || this.ceremony) return;
+    if (!first || this.finished || this.ceremony || this.knockedOut) return;
     const p = this.worldPoint(pointer);
     const cover = coverAt(this.covers, p.x, p.y);
     if (!cover) return;
@@ -768,6 +786,146 @@ export default class PlayScene extends Phaser.Scene {
 
   // ---------- eating (Foods calls these) ----------
 
+  // ---------- health (design doc, section 9, "Health") ----------
+
+  // Lose some quarter hearts (a bad food, a bite). Right after waking up,
+  // nothing takes a heart for a few seconds.
+  hurt(quarters) {
+    if (this.knockedOut || this.finished || this.safeTime > 0) return;
+    const ax = this.axolotl;
+    this.setHealth(this.health - quarters);
+    // A little piece of heart pops out of the axolotl and floats away.
+    const chip = this.add.image(ax.x, ax.y - ax.bottom - 10, heartKey(1)).setDepth(31).setDisplaySize(30, 30);
+    this.tweens.add({
+      targets: chip, y: chip.y - 70, alpha: 0, angle: 40, duration: 900, ease: 'Cubic.easeOut',
+      onComplete: () => chip.destroy(),
+    });
+    if (this.health <= 0) this.knockOut();
+  }
+
+  // Get some quarter hearts back (a rare find), up to four full hearts.
+  heal(quarters) {
+    if (this.knockedOut || this.health >= HEALTH.hearts * 4) return;
+    this.setHealth(this.health + quarters);
+  }
+
+  setHealth(quarters) {
+    this.health = Phaser.Math.Clamp(quarters, 0, HEALTH.hearts * 4);
+    this.hearts.set(this.health);
+  }
+
+  // Out of hearts: it gets dizzy, the screen fades, and it wakes up with four
+  // full hearts a little way back (by the last hiding plant it passed). Energy,
+  // growing and everything found are kept: mistakes never end the game.
+  knockOut() {
+    const ax = this.axolotl;
+    if (this.learnMode && !this.heartsPreviewOn) {
+      // Learning to play: just fill the hearts back up.
+      this.time.delayedCall(500, () => this.setHealth(HEALTH.hearts * 4));
+      return;
+    }
+    this.knockedOut = true;
+    this.press = null;
+    if (this.hideCover) { this.hideCover.setInFront(false); this.hideCover = null; }
+    if (ax.mode === 'charge') this.cancelCharge();
+    ax.stopGuiding();
+    ax.vel.set(0, 0);
+    sfx.chargeStop();
+    sfx.dizzy();
+    // Dizzy stars circling its head.
+    const stars = this.add.container(ax.x, ax.y - ax.bottom - 20).setDepth(32);
+    const g = this.add.graphics();
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      starShape(g, Math.cos(a) * 38, Math.sin(a) * 12, 11);
+    }
+    stars.add(g);
+    this.tweens.add({ targets: g, angle: 360, duration: 900, repeat: -1 });
+    this.tweens.add({ targets: ax.sprite, angle: { from: -12, to: 12 }, duration: 220, yoyo: true, repeat: 3 });
+    const cam = this.cameras.main;
+    this.time.delayedCall(HEALTH.dizzyTime * 1000, () => {
+      cam.fadeOut(450, 11, 42, 58);
+      this.time.delayedCall(480, () => {
+        stars.destroy();
+        this.wakeUp();
+        cam.fadeIn(500, 11, 42, 58);
+      });
+    });
+  }
+
+  wakeUp() {
+    const ax = this.axolotl;
+    const spot = this.wakeSpot(ax.x);
+    ax.sprite.setPosition(spot.x, spot.y).setAngle(0);
+    ax.vel.set(0, 0);
+    ax.setMode('water');
+    ax.stopGuiding();
+    this.cameras.main.centerOn(spot.x, spot.y);
+    // Turtles nearby give it room.
+    for (const turtle of this.turtles) {
+      if (Phaser.Math.Distance.Between(turtle.x, turtle.y, spot.x, spot.y) < 700) turtle.backOff(ax, HEALTH.wakeSafe + 2);
+    }
+    this.knockedOut = false;
+    this.setHealth(HEALTH.hearts * 4);
+    this.safeTime = HEALTH.wakeSafe;
+    sfx.ready();
+  }
+
+  // Where to wake up: in the water above the last hiding plant it passed (or the start).
+  wakeSpot(fromX) {
+    let x = LEVEL1.start.x;
+    for (const p of LEVEL1.plants) {
+      if (p.x > LEVEL1.start.x && p.x <= fromX) x = Math.max(x, p.x);
+    }
+    const y = Math.max(LEVEL.waterY + 160, Math.min(LEVEL1.start.y, this.floorAt(x) - 220));
+    return { x, y };
+  }
+
+  // Just after waking up: it blinks while nothing can take a heart.
+  updateSafe(dt) {
+    if (this.safeTime <= 0) return;
+    this.safeTime = Math.max(0, this.safeTime - dt);
+    const ax = this.axolotl;
+    ax.sprite.setVisible(this.safeTime <= 0 || Math.floor(this.safeTime * 8) % 2 === 0);
+  }
+
+  // ?show=hearts: a practice tank with a snapping turtle. Every 1.6 seconds the
+  // axolotl eats a bad food or the turtle bites it, a quarter heart each time,
+  // until the hearts run out; then it gets dizzy and wakes up. Energy stays put
+  // (bad foods and bites don't cost energy). Nothing is saved.
+  heartsPreview() {
+    const ax = this.axolotl;
+    const cx = 1500;
+    ax.sprite.setPosition(cx, 520);
+    ax.setMode('water');
+    this.setEnergy(50);
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(cx, 520);
+    this.time.delayedCall(600, () => this.followAxolotl());
+    const bad = ['hydra', 'spinyShrimp', 'trumpetSnail', 'bottleCap'];
+    let n = 0;
+    this.time.addEvent({
+      delay: 1600,
+      loop: true,
+      callback: () => {
+        if (this.knockedOut || this.safeTime > 0) return;
+        n += 1;
+        const turtle = this.turtles[0];
+        if (n % 3 === 0 && turtle) {
+          // The turtle turns up beside it and bites.
+          turtle.look.container.setPosition(ax.x + 130, ax.y);
+          turtle.facing = -1;
+          this.onScare(turtle);
+        } else {
+          const m = ax.mouth();
+          const type = bad[n % bad.length];
+          const item = this.foods.add(type, m.x, m.y);
+          if (item) this.onBadFood(item);
+        }
+      },
+    });
+  }
+
   onGoodFood(item) {
     const ax = this.axolotl;
     const mouth = ax.mouth();
@@ -799,6 +957,8 @@ export default class PlayScene extends Phaser.Scene {
     sfx.gulp();
     if (item.info.dart || item.info.snail) sfx.crunch(); // (a cherry shrimp, or a bladder snail's thin shell)
     const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare;
+    // A rare find gives back a whole heart.
+    if (item.info.rare) this.heal(HEALTH.rareFind);
     sfx.yum(sparkly ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
 
     if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {
@@ -861,7 +1021,8 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     const mouth = ax.mouth();
     this.foods.eat(item, EAT.badRespawn);
-    this.setEnergy(this.energy - ENERGY.badFood);
+    // A bad food costs a quarter heart (not energy).
+    this.hurt(HEALTH.badFood);
     ax.showFace(ART.axolotlSour, 1.0);
     // Spit it out: the bad food flies back out of the mouth with a puff.
     this.effects.spitPuff(mouth.x, mouth.y, ax.facing);
@@ -984,6 +1145,8 @@ export default class PlayScene extends Phaser.Scene {
     this.effects.startle(ax.x, ax.y - ax.bottom);
     sfx.startle();
     this.scares += 1;
+    // A bite costs a quarter heart (not energy).
+    this.hurt(HEALTH.bite);
   }
 
   // Which way to escape: away from the turtle, but toward open water, so one scare
@@ -1061,7 +1224,9 @@ export default class PlayScene extends Phaser.Scene {
     cam.setLerp(1 - Math.pow(1 - 0.08, frames), 1 - Math.pow(1 - 0.06, frames));
 
     // Growing up: everything stands still while the celebration shows.
-    if (this.ceremony) return;
+    // Out of hearts: the same, while the axolotl is dizzy and wakes up.
+    if (this.ceremony || this.knockedOut) return;
+    this.updateSafe(realDt);
 
     if (!this.finished) this.elapsed += realDt;
     if (!this.learnMode && !this.finished) {
@@ -1180,4 +1345,18 @@ export default class PlayScene extends Phaser.Scene {
         .setTint(strong ? 0xffd23f : 0xffffff);
     });
   }
+}
+
+// A five-pointed yellow star (the dizzy stars when the hearts run out).
+function starShape(g, x, y, r) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr });
+  }
+  g.fillStyle(0xffd23f, 1);
+  g.fillPoints(pts, true);
+  g.lineStyle(2, 0x0b2a3a, 0.9);
+  g.strokePoints(pts, true);
 }

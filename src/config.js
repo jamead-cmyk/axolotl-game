@@ -43,13 +43,23 @@ export const ENERGY = {
   cherryShrimp: 6,       // gained from a red cherry shrimp (a little more: it's harder to catch)
   landBug: 10,           // gained from an earthworm (or bug) found on land
   shinyFind: 8,          // gained from a shiny find on land
-  badFood: 8,            // lost when a bad food is eaten (never below 0)
   tapDash: 4,            // cost of a quick tap dash
   jump: 3,               // cost of jumping out of the water
   landWalkPerSec: 3,     // cost per second while walking on land
   chargedDash: 15,       // cost of a charged (slingshot) dash
-  scare: 6,              // lost when a threat gives the axolotl a scare (never below 0)
   powerGulp: GOOD_FOOD * 0.75, // cost of a power gulp while hiding: 75% of a good food's energy (3); with less, it can't do one (design doc, section 9)
+};
+
+// Health (design doc, section 9, "Health"): four hearts, counted in quarters.
+// Bad food and predator bites cost health, not energy. Mistakes never end the
+// game: out of hearts, the axolotl gets dizzy and wakes up a little way back.
+export const HEALTH = {
+  hearts: 4,             // hearts at the start of every level run (4 hearts = 16 quarters)
+  badFood: 1,            // quarters lost for each bad food eaten (a quarter heart)
+  bite: 1,               // quarters lost for each predator bite (a quarter heart)
+  rareFind: 4,           // quarters given back by a rare find (a whole heart)
+  wakeSafe: 3,           // seconds after waking up when nothing can take a heart (it blinks)
+  dizzyTime: 1.4,        // seconds of dizzy stars before the screen fades
 };
 
 // Movement speeds are in pixels per second.

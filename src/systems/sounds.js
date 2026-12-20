@@ -576,7 +576,14 @@ export const sfx = {
     hiss(t + 0.04, 0.25, 0.06, { kind: 'bandpass', q: 1.5, from: 700, to: 2200, attack: 0.02 });
   }),
 
-  // A scare with no energy left: a small, shaky squeak.
+  // Out of hearts: a dizzy "woo-woo-woo" sliding down, like a cartoon spin.
+  dizzy: () => play('dizzy', 1, (t) => {
+    tone(880, 660, t, 0.25, 0.04, { vibrato: { rate: 9, depth: 60 } });
+    tone(660, 523, t + 0.28, 0.25, 0.04, { vibrato: { rate: 9, depth: 50 } });
+    tone(523, 392, t + 0.56, 0.45, 0.04, { vibrato: { rate: 7, depth: 40 } });
+  }),
+
+  // A little shaky squeak (a power gulp with too little energy).
   wiggle: () => play('wiggle', 0.3, (t) => {
     tone(800, 950, t, 0.3, 0.04, { vibrato: { rate: 22, depth: 40 } });
   }),

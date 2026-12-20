@@ -72,7 +72,7 @@ export default class Axolotl {
     this.aim = new Phaser.Math.Vector2(1, 0); // slingshot direction
     this.power = 0;               // slingshot power, 0..1
     this.strong = false;          // is this launch strong enough to break the pot plug?
-    this.wiggleTime = 0;          // a startled wiggle (scared with no energy left)
+    this.wiggleTime = 0;          // a little wiggle (a power gulp with too little energy)
     this.gulpTime = 0;            // counts down during a big gulp
     this.soundTimer = 0;          // counts down to the next swim blip, step or bubble
 
@@ -252,21 +252,13 @@ export default class Axolotl {
     sfx.bonk();
   }
 
-  // A threat got almost touching: startle and dash away on its own.
-  // (dirX, dirY) is the safe way to go. Costs a little energy, never below 0.
+  // A threat got almost touching (a bite): startle and dash away on its own.
+  // (dirX, dirY) is the safe way to go. It costs no energy: a bite costs a
+  // quarter heart instead (PlayScene.hurt), so the escape dash always happens.
   scare(dirX, dirY) {
     this.showFace(ART.axolotlStartle, 0.9);
     if (this.mode === 'land' || this.mode === 'air' || this.mode === 'flop') return;
     this.strong = false;
-    if (this.scene.energy <= 0) {
-      // No energy: just a startled wiggle, no further loss.
-      this.wiggleTime = 0.7;
-      this.vel.scale(0.3);
-      sfx.wiggle();
-      if (this.mode === 'charge' || this.mode === 'launch' || this.mode === 'dash') this.setMode('water');
-      return;
-    }
-    this.scene.drainEnergy(Math.min(ENERGY.scare, this.scene.energy));
     this.vel.set(dirX * THREAT.escapeSpeed, dirY * THREAT.escapeSpeed);
     if (Math.abs(dirX) > 0.1) this.facing = Math.sign(dirX);
     this.setMode('dash');
