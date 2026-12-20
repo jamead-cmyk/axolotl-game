@@ -14,6 +14,11 @@ const TOP = 30;         // middle of the hearts
 const GAP = 50;         // from one heart's middle to the next
 const SIZE = 44;        // shown size of a heart (drawn twice as big, for sharp edges)
 const DRAW = SIZE * 2;
+const INSET = (SIZE * 9) / DRAW;  // the drawn heart starts this far inside its picture (pad 9 of 88)
+
+// Where the row of hearts starts and ends on screen (the energy bar below matches it).
+export const ROW_LEFT = LEFT - SIZE / 2 + INSET;
+export const ROW_RIGHT = LEFT + 3 * GAP + SIZE / 2 - INSET;
 
 export function heartKey(quarters) {
   return `UI_Heart_${quarters}of4`;
