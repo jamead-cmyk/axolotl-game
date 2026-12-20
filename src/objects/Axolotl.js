@@ -20,7 +20,7 @@ import { ART } from '../art/artList.js';
 import { LEVEL, MOVE, ENERGY, THREAT, PLANT } from '../config.js';
 import { scaleFor, moveBoosts } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
-import { RESTING, restingKey, swimKey, walkingKey } from '../art/drawAxolotl.js';
+import { RESTING, HIDE_FACE, restingKey, swimKey, walkingKey, hideFaceKey, hideBodyKey } from '../art/drawAxolotl.js';
 
 // The big gulp (design doc, section 4): how long it lasts, in seconds.
 const GULP_TIME = 0.6;
@@ -28,73 +28,14 @@ const TURN_TIME = 0.3;  // seconds to turn between swimming and resting
 const FLIP_TIME = 0.2;  // seconds to turn around left and right
 
 // Hiding behind a cover (a plant, for now; see hiding.js), it faces you: its
-// face (from the resting picture) peeks out in front of the cover, and its body
-// and tail (from the side picture) go behind it, the tail sticking out to one
-// side. The cover's own picture hides whatever part of the body it overlaps.
-// These are the parts of each picture that are used, as shares of its size:
-//   side picture (256 x 128, facing right): the body and tail, left of the head
-//   resting picture (256 x 200): the head and gills, above the neck
+// face (a straight-on head, drawn by drawAxolotl.js) peeks out in front of the
+// cover, and its body and tail (the side picture with no head) go behind it,
+// the tail sticking out to one side. The cover's own picture hides whatever
+// part of the body it overlaps.
 const HIDE = {
-  bodyTo: 0.55, bodyFade: 0.61,   // side picture: keep up to here across, fading out by here
-  headTo: 0.55, headFade: 0.6,    // resting picture: keep down to here, fading out by here
   tailOut: 30,                    // the tail tip sticks out past the cover's side this far (at baby size; more when bigger)
 };
 const HEAD_DEPTH = 20.7; // the face, just in front of the cover (covers are 20.5 while hidden behind)
-
-// A copy of an axolotl picture with only one part showing (made once per
-// picture, and again if the picture changes after dressing up). Drawn into a
-// canvas, so it works with WebGL or without it, and with real art too.
-const partCache = new Map();
-function partKey(scene, key, part) {
-  if (!scene.textures.exists(key)) return key;
-  const src = scene.textures.get(key).getSourceImage();
-  if (!src || !src.width) return key;
-  const name = `${key}__${part}`;
-  if (partCache.get(name) === src && scene.textures.exists(name)) return name;
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = src.width;
-    canvas.height = src.height;
-    const c = canvas.getContext('2d');
-    c.drawImage(src, 0, 0);
-    const across = part === 'body';
-    const fade = across
-      ? c.createLinearGradient(0, 0, src.width, 0)
-      : c.createLinearGradient(0, 0, 0, src.height);
-    fade.addColorStop(0, 'rgba(0,0,0,1)');
-    fade.addColorStop(across ? HIDE.bodyTo : HIDE.headTo, 'rgba(0,0,0,1)');
-    fade.addColorStop(across ? HIDE.bodyFade : HIDE.headFade, 'rgba(0,0,0,0)');
-    fade.addColorStop(1, 'rgba(0,0,0,0)');
-    c.globalCompositeOperation = 'destination-in';
-    c.fillStyle = fade;
-    c.fillRect(0, 0, src.width, src.height);
-    // The face with its mouth open for a gulp: wide ('headOpen'), or wider for a
-    // power gulp ('headOpenBig'), over the smile, a bit below the middle of the head.
-    const open = part === 'headOpen' ? 1 : part === 'headOpenBig' ? 1.6 : 0;
-    if (open) {
-      const sx = src.width / RESTING.width;
-      const sy = src.height / RESTING.height;
-      const mx = RESTING.head.x * sx;
-      const my = (RESTING.head.y + 27) * sy;
-      const w = 17 * open * sx;
-      const h = 12 * open * sy;
-      c.globalCompositeOperation = 'source-over';
-      c.fillStyle = '#5a1a32';                              // inside of the mouth
-      c.beginPath(); c.ellipse(mx, my, w, h, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#d9667f';                              // tongue
-      c.beginPath(); c.ellipse(mx, my + h * 0.45, w * 0.6, h * 0.35, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = 'rgba(58, 36, 48, 0.85)';             // lips
-      c.lineWidth = 3 * sx;
-      c.beginPath(); c.ellipse(mx, my, w, h, 0, 0, Math.PI * 2); c.stroke();
-    }
-    if (scene.textures.exists(name)) scene.textures.remove(name);
-    scene.textures.addCanvas(name, canvas);
-    partCache.set(name, src);
-    return name;
-  } catch (err) {
-    return key; // a picture that can't be copied: the whole picture shows instead
-  }
-}
 
 // How much of the way to close in one frame, for a smoothing rate per second.
 // The same feel at 30, 60 or 120 frames a second.
@@ -814,16 +755,17 @@ export default class Axolotl {
     this.face.setVisible(hiding);
     if (!hiding) return;
     const s = this.sprite;
-    s.setTexture(partKey(this.scene, s.texture.key, 'body'));
+    s.setTexture(hideBodyKey(this.tailPhase, this.scene));
     const t = this.scene.time ? this.scene.time.now : 0;
     const puff = this.powerTime > 0 ? 1.1 : 1;         // cheeks puffed for the power gulp
     const breathe = 1 + Math.sin(t / 400) * 0.03;
     const scale = this.baseScale * (this.popScale || 1) * puff;
-    // Mouth open while it sucks or gulps, and wider for a power gulp.
+    // Mouth open while it sucks or gulps, and wide open for a power gulp.
     const eating = this.gulpTime > 0 || this.faceKey === ART.axolotlEat;
-    const mouth = this.powerTime > 0 ? 'headOpenBig' : eating ? 'headOpen' : 'head';
-    this.face.setTexture(partKey(this.scene, ART.axolotlIdle, mouth))
-      .setOrigin(0.5, RESTING.head.y / RESTING.height)
+    const key = hideFaceKey(this.powerTime > 0 ? 'big' : eating ? 'open' : 'smile', this.scene);
+    const H = key === ART.axolotlIdle ? { width: RESTING.width, height: RESTING.height, head: RESTING.head } : HIDE_FACE;
+    this.face.setTexture(key)
+      .setOrigin(H.head.x / H.width, H.head.y / H.height)
       .setPosition(this.hideHead.x, this.hideHead.y)
       .setScale(scale, scale * breathe)
       .setRotation(0)

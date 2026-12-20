@@ -63,7 +63,10 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   create(data = {}) {
-    this.learnMode = Boolean(data.learn);
+    // Play-testing shortcut ?show=hide (BootScene): a practice tank, like Learn
+    // to play but with no lesson, hiding behind a plant and power gulping.
+    this.hidePreviewOn = Boolean(data.hidePreview);
+    this.learnMode = Boolean(data.learn) || this.hidePreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -140,7 +143,8 @@ export default class PlayScene extends Phaser.Scene {
       this.intro = false;
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
-      this.coach = new LearnToPlay(this);
+      this.coach = this.hidePreviewOn ? null : new LearnToPlay(this);
+      if (this.hidePreviewOn) this.time.delayedCall(300, () => this.hidePreview());
     } else {
       this.coach = null;
       this.playIntro();
@@ -513,9 +517,16 @@ export default class PlayScene extends Phaser.Scene {
 
   // The power gulp: sucks in everything, good and bad, within 50% more than its
   // usual gulp: in a circle around the mouth, or, aimed (dir), in a cone with
-  // 70% of the circle's area (objects/hiding.js).
+  // about half the circle's area (objects/hiding.js). It costs energy.
   powerGulp(dir = null) {
     const ax = this.axolotl;
+    if (ax.mode !== 'hide' || ax.powerTime > 0) return;
+    // It costs energy. Not enough: a little wiggle and no gulp.
+    if (!this.spendEnergy(ENERGY.powerGulp)) {
+      ax.wiggleTime = 0.5;
+      sfx.wiggle();
+      return;
+    }
     if (!ax.powerGulp(dir)) return;
     sfx.powerGulp();
     const mouth = ax.mouth();
@@ -592,6 +603,41 @@ export default class PlayScene extends Phaser.Scene {
     const other = coverAt(this.covers, p.x, p.y);
     if (other && other !== cover && this.canReachCover(other, head.x, head.y)) this.hideBehind(other);
     else this.leaveCover(p.x, p.y);
+  }
+
+  // ?show=hide: hide behind the second plant and, every couple of seconds, do a
+  // power gulp (round, then aimed up and away), then a plain gulp, with worms
+  // to suck in. Just to look: nothing is saved. Tapping still works as usual.
+  hidePreview() {
+    const ax = this.axolotl;
+    const cover = this.covers[1] || this.covers[0];
+    if (!cover) return;
+    ax.sprite.setPosition(cover.x + cover.width / 2 + 120, cover.hideSpot().y);
+    ax.setMode('water');
+    this.hideBehind(cover);
+    this.cameras.main.centerOn(cover.x, cover.hideSpot().y);
+    let n = 0;
+    this.time.addEvent({
+      delay: 2400,
+      loop: true,
+      callback: () => {
+        if (this.hideCover !== cover || ax.mode !== 'hide') return;
+        this.setEnergy(this.maxEnergy);
+        const m = ax.mouth();
+        const kind = n % 3;
+        n += 1;
+        const away = -ax.tailSide;
+        if (kind === 0) {
+          this.foods.add('bloodworm', m.x + away * 70, m.y - 30);
+          this.powerGulp();
+        } else if (kind === 1) {
+          this.foods.add('bloodworm', m.x + away * 110, m.y - 90);
+          this.powerGulp(new Phaser.Math.Vector2(away, -1).normalize());
+        } else {
+          this.foods.add('bloodworm', m.x + away * 20, m.y + 10);
+        }
+      },
+    });
   }
 
   // Little rings where the finger tapped (twice for "double tap").

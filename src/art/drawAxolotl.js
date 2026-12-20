@@ -331,6 +331,10 @@ function drawSide(g, look, mood, pose = {}) {
   leg(P.body, 112, 88, 1);
   leg(P.body, 162, 88, 0);
 
+  // Hiding behind a cover only needs the body and tail: the face is drawn
+  // separately, looking out at you (see drawHideFace).
+  if (pose.noHead) return;
+
   // Gills behind the head: three up, one down
   drawGill(g, 172, 44, -2.2, 34, look, P);
   drawGill(g, 176, 46, -1.75, 38, look, P);
@@ -379,7 +383,7 @@ function drawSide(g, look, mood, pose = {}) {
 
 // ---------- front-facing head (used by the resting view and the portraits) ----------
 
-function drawFrontHead(g, look, P, cx, cy, s = 1) {
+function drawFrontHead(g, look, P, cx, cy, s = 1, mouth = 'smile') {
   // Gills fan out on both sides of the head
   const gl = (dx, dy, angle, length) => drawGill(g, cx + dx * s, cy + dy * s, angle, length * s, look, P);
   gl(-38, -14, -2.6, 40); gl(-36, -2, 3.1, 44); gl(-38, 12, 2.6, 38);
@@ -397,11 +401,53 @@ function drawFrontHead(g, look, P, cx, cy, s = 1) {
   drawEye(g, cx - 24 * s, cy - 8 * s, look, P, 'happy', s);
   drawEye(g, cx + 24 * s, cy - 8 * s, look, P, 'happy', s);
 
-  // Wide smile
+  // Wide smile, or the mouth wide open for a gulp ('open'), wider still for a
+  // power gulp ('big').
+  if (mouth === 'open' || mouth === 'big') {
+    const k = mouth === 'big' ? 1.55 : 1;
+    const my = cy + (mouth === 'big' ? 25 : 24) * s;
+    g.fillStyle(0x5a1a32, 1);
+    g.fillEllipse(cx, my, 30 * k * s, 22 * k * s);
+    g.fillStyle(0xd9667f, 1);
+    g.fillEllipse(cx, my + 6 * k * s, 18 * k * s, 8 * k * s);
+    g.lineStyle(3 * s, P.line, 0.85);
+    g.strokeEllipse(cx, my, 30 * k * s, 22 * k * s);
+    return;
+  }
   g.lineStyle(3 * s, P.line, 1);
   g.beginPath();
   g.arc(cx, cy + 6 * s, 22 * s, 0.35, Math.PI - 0.35);
   g.strokePath();
+}
+
+// ---------- hiding face, 240 x 170 ----------
+// Just the head and gills, straight on, for hiding behind a cover (Axolotl.js):
+// it peeks out in front of the cover while the body hides behind it.
+export const HIDE_FACE = { width: 240, height: 170, head: { x: 120, y: 80 } };
+
+function drawHideFace(g, look, mouth) {
+  drawFrontHead(g, look, palette(look), HIDE_FACE.head.x, HIDE_FACE.head.y, 1, mouth);
+}
+
+// The hiding pictures' names: the face (smiling, or mouth open, or wide open)
+// and the body with no head, one for each tail bend.
+const HIDE_MOUTHS = ['smile', 'open', 'big'];
+const hideFaceName = (mouth) => `Axolotl_HideFace_01${mouth === 'smile' ? '' : mouth === 'open' ? '_Open' : '_OpenBig'}`;
+const hideBodyName = (i) => `${ART.axolotlSwim}_Body${i}`;
+
+// The hiding face for a mouth ('smile', 'open' or 'big'). With real art for
+// the resting picture and no hiding face, the resting picture is used.
+export function hideFaceKey(mouth, scene) {
+  const key = hideFaceName(mouth);
+  if (scene.textures.exists(key)) return key;
+  return scene.textures.exists(hideFaceName('smile')) ? hideFaceName('smile') : ART.axolotlIdle;
+}
+
+// The hiding body (no head) for a point in the tail's wiggle, like swimKey.
+export function hideBodyKey(phase, scene) {
+  const bend = Math.sin(phase * Math.PI * 2);
+  const key = hideBodyName(Math.round((bend + 1) * 2));
+  return scene.textures.exists(key) ? key : swimKey(phase, scene);
 }
 
 // ---------- resting view, 256 x 200 ----------
@@ -509,6 +555,7 @@ export const VIEWS = {
   side: { width: 256, height: 128 },
   resting: { width: RESTING.width, height: RESTING.height },
   portrait: { width: 160, height: 128 },
+  hideFace: { width: HIDE_FACE.width, height: HIDE_FACE.height },
 };
 
 // Draw one view of a look as a texture with any key (the customizing screen
@@ -521,6 +568,7 @@ export function makeLookTexture(scene, key, look, view, mood = 'happy', pose = {
   generate(scene, key, size.width, size.height, (g) => {
     if (view === 'side') drawSide(g, L, mood, pose);
     else if (view === 'resting') drawResting(g, L, typeof mood === 'number' ? mood : 0);
+    else if (view === 'hideFace') drawHideFace(g, L, mood);
     else drawPortrait(g, L);
   });
 }
@@ -551,6 +599,18 @@ export function makeAxolotlTextures(scene, look) {
   } else {
     for (const bend of [1, -1]) if (scene.textures.exists(wagKey(bend))) scene.textures.remove(wagKey(bend));
   }
+
+  // Hiding behind a cover (Axolotl.js): the face, looking out, with its mouth
+  // shut, open or wide open, and the body with no head, for each tail bend.
+  if (!keep(ART.axolotlIdle)) {
+    for (const mouth of HIDE_MOUTHS) makeLookTexture(scene, hideFaceName(mouth), L, 'hideFace', mouth);
+  } else {
+    for (const mouth of HIDE_MOUTHS) if (scene.textures.exists(hideFaceName(mouth))) scene.textures.remove(hideFaceName(mouth));
+  }
+  TAIL_BENDS.forEach((bend, i) => {
+    if (!keep(ART.axolotlSwim)) makeLookTexture(scene, hideBodyName(i), L, 'side', 'happy', { tail: bend, noHead: true });
+    else if (scene.textures.exists(hideBodyName(i))) scene.textures.remove(hideBodyName(i));
+  });
 
   // The bulge that slides down the throat after a gulp, in the body's color.
   generate(scene, ART.gulpBulge, 48, 48, (g) => {

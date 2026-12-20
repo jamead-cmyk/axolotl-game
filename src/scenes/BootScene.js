@@ -12,15 +12,18 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // address to open that screen straight away (or dress, for the dress-up screen,
 // or growth, for its growth chart). ?show=juvenile or ?show=adult plays that
 // size's growing-up celebration over the title screen (just to look: nothing is saved).
+// ?show=hide opens a practice tank hiding behind a plant, doing power gulps (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
+  hide: 'PlayScene',
 };
 const SHORTCUT_DATA = {
   dress: { next: 'TitleScene' },
   growth: { next: 'TitleScene', tab: 'growth' },
   juvenile: { growUpPreview: 'juvenile' },
   adult: { growUpPreview: 'adult' },
+  hide: { hidePreview: true },
 };
 
 export default class BootScene extends Phaser.Scene {

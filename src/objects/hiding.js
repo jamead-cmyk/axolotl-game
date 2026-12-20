@@ -23,7 +23,7 @@
 // circle around the mouth with radius r. Aimed (dir is a unit vector), it's a
 // cone from the mouth whose area is `size` times the circle's (1 = the same):
 // a cone coneAngle degrees wide reaches r x sqrt(size x pi / half the angle in
-// radians), so 2r for a 90-degree cone of the same area, 1.67r at 70% of it.
+// radians), so 2r for a 90-degree cone of the same area, 1.4r at 49% of it.
 export function powerGulpArea(mouth, r, dir, coneAngle, size = 1) {
   if (!dir) {
     return { cone: false, reach: r, contains: (x, y) => Math.hypot(x - mouth.x, y - mouth.y) < r };
