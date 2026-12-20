@@ -14,7 +14,7 @@ const EMPTY = {
   look: null,          // the axolotl's look from the customizing screen (null = not chosen yet)
   learnedToPlay: false, // been through Learn to play once (then the play button bounces instead)
   // Coming back and sharing (design doc, section 16). See systems/progress.js.
-  name: '',            // the axolotl's name (dress-up screen); stays on this device
+  name: '',            // the axolotl's name (dress-up screen); '' means not named yet, shown as Albus; stays on this device
   book: {},            // food type -> how many eaten (good and rare foods)
   seen: {},            // bad food type -> true once seen up close
   decor: [],           // decorations found (ids from content/collection.js)
@@ -27,6 +27,16 @@ const EMPTY = {
   cardFrame: 0,        // the frame last picked for the picture card
   announce: [],        // new things still to show in a pop-up: { kind: 'morph' | 'fact' | 'decor', id }
 };
+
+// The name a player's axolotl gets until they pick one (design doc, section 7).
+export const DEFAULT_NAME = 'Albus';
+
+// The player's axolotl's name: the one they picked, or Albus if they haven't.
+// Use this everywhere the game names the player's axolotl.
+export function axolotlName(save) {
+  const name = save && typeof save.name === 'string' ? save.name.trim() : '';
+  return name || DEFAULT_NAME;
+}
 
 export function loadSave() {
   try {

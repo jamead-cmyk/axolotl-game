@@ -12,7 +12,7 @@
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { DRAW, addDrawingButton } from '../art/drawings.js';
-import { loadSave, writeSave } from '../systems/save.js';
+import { loadSave, writeSave, axolotlName } from '../systems/save.js';
 import { bookCount } from '../systems/progress.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
@@ -61,7 +61,7 @@ export default class CardScene extends Phaser.Scene {
     const rx = Math.min(W - 110, this.cardX + half + 200);
     addDrawingButton(this, rx, H / 2 - 170, DRAW.buttonName, 1, () => {
       sfx.tap();
-      askName(this.save.name, (name) => {
+      askName(axolotlName(this.save), (name) => {
         this.save.name = name;
         writeSave(this.save);
         sfx.ready();
@@ -92,7 +92,7 @@ export default class CardScene extends Phaser.Scene {
   render() {
     const count = bookCount(this.save);
     const canvas = drawAxolotlCard(this, {
-      name: this.save.name,
+      name: axolotlName(this.save),
       look: this.save.look,
       growthStep: this.save.growthStep,
       found: count.found,
@@ -108,7 +108,7 @@ export default class CardScene extends Phaser.Scene {
     this.file = null;
     this.shareButton.setAlpha(0.4);
     this.saveButton.setAlpha(0.4);
-    const name = (this.save.name || 'my-axolotl').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
+    const name = axolotlName(this.save).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'my-axolotl';
     cardToFile(canvas, `meet-${name}.png`).then((file) => {
       if (!this.scene.isActive()) return;
       this.file = file;
@@ -123,7 +123,7 @@ export default class CardScene extends Phaser.Scene {
   share() {
     if (!this.file) return;
     sfx.tap();
-    sharePicture(this.file, 'Meet my axolotl').then((result) => {
+    sharePicture(this.file, `Meet ${axolotlName(this.save)}`).then((result) => {
       if (result === 'saved') this.note.setText('Saved!');
     });
   }
