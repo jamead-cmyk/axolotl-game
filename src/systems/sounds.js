@@ -639,6 +639,21 @@ export const sfx = {
     pluck(91, t + 0.42, 0.05, 0.8);
   }),
 
+  // ----- the feeding frenzy (design doc, section 16, "Feeding frenzy") -----
+
+  // A frenzy starts: a quick sweep up the scale and a bright shimmer.
+  frenzyStart: () => play('frenzyStart', 0.8, (t) => {
+    const at = t + 0.35;
+    SCALE.slice(0, 7).forEach((n, i) => pluck(n + 12, at + i * 0.045, 0.06, 0.4));
+    [91, 96].forEach((n, i) => pluck(n, at + 0.34 + i * 0.07, 0.05, 1.0));
+    hiss(at, 0.35, 0.025, { kind: 'bandpass', q: 2, from: 900, to: 4000, echo: 0.4 });
+  }),
+
+  // A frenzy ends: a soft settle back down (not a scold).
+  frenzyEnd: () => play('frenzyEnd', 0.8, (t) => {
+    [84, 79, 76].forEach((n, i) => pluck(n, t + i * 0.08, 0.04, 0.6));
+  }),
+
   // ----- the sneak streak (design doc, section 16, "Sneaking up on shrimp") -----
 
   // A streak shrimp from 5 in a row on: a quick sparkly two-note lift that

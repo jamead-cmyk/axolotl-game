@@ -34,7 +34,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -56,6 +56,9 @@ import {
   checkMorphs, unlockNextFact, unlockFact,
 } from '../systems/progress.js';
 import { sneakShrimpEaten } from '../systems/sneak.js';
+import {
+  newFrenzy, frenzyEat, frenzyBadFood, frenzyStop, frenzyActive, frenzyLeft,
+} from '../systems/frenzy.js';
 import {
   BAD_FOODS, RARE_FOODS, DECORATIONS, GOOD_FOODS, FACTS, RARE_MORPHS,
 } from '../content/collection.js';
@@ -83,12 +86,15 @@ export default class PlayScene extends Phaser.Scene {
     // ?show=hearts: a practice tank where the axolotl eats bad foods and gets
     // bitten until its hearts run out, then wakes up (nothing is saved).
     this.heartsPreviewOn = Boolean(data.heartsPreview);
+    // ?show=frenzy: a practice tank where the axolotl eats good food quickly, to
+    // see a feeding frenzy start, glow and end (nothing is saved).
+    this.frenzyPreviewOn = Boolean(data.frenzyPreview);
     // ?show=sneak: a practice tank where the axolotl eats cherry shrimp one after
     // another, to see the sneak streak's bonuses, milestones and unlocks, and a
     // startle ending it (nothing is saved).
     this.sneakPreviewOn = Boolean(data.sneakPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
-      this.heartsPreviewOn || this.sneakPreviewOn;
+      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -137,6 +143,11 @@ export default class PlayScene extends Phaser.Scene {
     this.gfpGlow = glows(this.save.look)
       ? this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a).setBlendMode(Phaser.BlendModes.ADD)
       : null;
+    // The feeding frenzy (design doc, section 16): a gold glow while it lasts.
+    this.frenzy = newFrenzy();
+    this.frenzyGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0xffe066)
+      .setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.frenzySparkleAt = 0;
     this.foods = new Foods(this, LEVEL1.foods);
     // The turtles and hatchlings stay away while learning to play.
     const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn;
@@ -174,7 +185,8 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn ? null : new LearnToPlay(this);
+      if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
       if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
       if (this.shrimpPreviewOn) this.time.delayedCall(300, () => this.shrimpPreview());
@@ -1065,6 +1077,34 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
+  // ?show=frenzy: the axolotl eats worms quickly until a frenzy starts, keeps
+  // eating for a while, then stops so the glow flickers and ends; then it eats
+  // slowly (no frenzy) and quickly again. Energy starts low to see it fill twice as fast. Nothing is saved.
+  frenzyPreview() {
+    const ax = this.axolotl;
+    const cx = 2200;
+    ax.sprite.setPosition(cx, 520);
+    ax.setMode('water');
+    this.setEnergy(5);
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(cx, 520);
+    this.time.delayedCall(600, () => this.followAxolotl());
+    // (seconds to wait before each worm)
+    const waits = [0.8, 0.8, 0.8, 0.8, 0.8, 1, 1, 1, 1, 12, 4, 4, 4, 1, 1, 1, 1, 1, 1];
+    let at = 1;
+    waits.forEach((w) => {
+      at += w;
+      this.time.delayedCall(at * 1000, () => {
+        const m = ax.mouth();
+        const item = this.foods.add('bloodworm', m.x, m.y);
+        if (item) {
+          this.onGoodFood(item);
+          item.respawnIn = Infinity; // (the preview's extra worms don't come back)
+        }
+      });
+    });
+  }
+
   // ?show=sneak: every 1.1 seconds the axolotl eats a cherry shrimp. At 12 in a
   // row a shrimp is startled and the streak ends; then it goes on to 20, so every
   // bonus, milestone and unlock banner shows once. Nothing is saved.
@@ -1163,6 +1203,14 @@ export default class PlayScene extends Phaser.Scene {
     } else if (!this.learnMode) {
       this.foundFood(item);
     }
+    // A quick chain of good food starts a feeding frenzy; during one, good food
+    // counts double toward energy and growing (gift bubbles don't count).
+    let times = 1;
+    if (!item.info.gift && (!this.learnMode || this.frenzyPreviewOn)) {
+      const f = frenzyEat(this.frenzy, this.time.now / 1000);
+      if (f.started) this.startFrenzy();
+      if (f.active) times = FRENZY.times;
+    }
     if (item.type === 'shiny') {
       gain = ENERGY.shinyFind;
       // Practice finds don't count.
@@ -1176,13 +1224,13 @@ export default class PlayScene extends Phaser.Scene {
     const s = item.sprite;
     this.effects.suckIn(item.info.key, s.x, s.y, s.scaleX, mouth.x, mouth.y, ax.facing);
     this.foods.eat(item, this.foods.goodRespawnTime());
-    this.setEnergy(this.energy + gain);
+    this.setEnergy(this.energy + gain * times);
     ax.gulp();
     this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
     // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
     sfx.gulp();
     if (item.info.dart || item.info.snail) sfx.crunch(); // (a cherry shrimp, or a bladder snail's thin shell)
-    const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare;
+    const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare || times > 1;
     // A rare find gives back a whole heart.
     if (item.info.rare) this.heal(HEALTH.rareFind);
     // A cherry shrimp of any color adds to the sneak streak.
@@ -1192,7 +1240,52 @@ export default class PlayScene extends Phaser.Scene {
     if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {
       this.goodEaten += 1;
       // (A bloodworm from a bundle counts 1/2 or 1/3: the whole bundle is one food.)
-      this.growTick(item.growthShare ?? 1);
+      this.growTick((item.growthShare ?? 1) * times);
+    }
+  }
+
+  // ---------- the feeding frenzy (design doc, section 16, "Feeding frenzy") ----------
+
+  startFrenzy() {
+    const ax = this.axolotl;
+    sfx.frenzyStart();
+    this.effects.sparkle(ax.x, ax.y);
+    this.frenzyGlow.setVisible(true).setAlpha(0);
+    // A big gold "Frenzy!" near the top, for a moment.
+    const W = this.scale.width;
+    const text = this.add.text(W / 2, 250, 'Frenzy!', {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '60px', color: '#ffd23f',
+      stroke: '#7a3a10', strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(890).setScale(0.3).setAlpha(0);
+    this.tweens.add({
+      targets: text, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut',
+      onComplete: () => this.tweens.add({
+        targets: text, y: 220, alpha: 0, delay: 700, duration: 400, ease: 'Sine.easeIn',
+        onComplete: () => text.destroy(),
+      }),
+    });
+  }
+
+  // Every frame: the gold glow follows the axolotl and pulses quickly, with a
+  // sparkle now and then; it flickers near the end, then the frenzy is over.
+  updateFrenzy(time) {
+    const now = time / 1000;
+    const glow = this.frenzyGlow;
+    if (!glow.visible) return;
+    const ax = this.axolotl;
+    if (!frenzyActive(this.frenzy, now)) {
+      glow.setVisible(false);
+      sfx.frenzyEnd();
+      return;
+    }
+    const left = frenzyLeft(this.frenzy, now);
+    const fading = left < FRENZY.fadeFor;
+    const flicker = fading ? (Math.sin(time / 60) > 0 ? 1 : 0.35) : 1;
+    glow.setPosition(ax.x, ax.y).setScale(ax.baseScale * 2.1 + Math.sin(time / 120) * 0.12)
+      .setAlpha((0.95 + Math.sin(time / 150) * 0.05) * flicker);
+    if (time > this.frenzySparkleAt) {
+      this.frenzySparkleAt = time + 350;
+      this.effects.sparkle(ax.x + (Math.random() - 0.5) * 60, ax.y + (Math.random() - 0.5) * 40);
     }
   }
 
@@ -1248,6 +1341,7 @@ export default class PlayScene extends Phaser.Scene {
   onBadFood(item) {
     const ax = this.axolotl;
     const mouth = ax.mouth();
+    frenzyBadFood(this.frenzy); // (a bad food starts the frenzy chain over)
     this.foods.eat(item, EAT.badRespawn);
     // A bad food costs a quarter heart (not energy).
     this.hurt(HEALTH.badFood);
@@ -1416,6 +1510,8 @@ export default class PlayScene extends Phaser.Scene {
     if (Phaser.Math.Distance.Between(ax.x, ax.y, f.x, f.y) > f.radius) return;
 
     this.finished = true;
+    frenzyStop(this.frenzy);
+    this.frenzyGlow.setVisible(false);
     this.press = null;
     ax.stopGuiding();
     ax.setMode('flop'); // let the tween below move it
@@ -1489,6 +1585,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.gfpGlow) {
       this.gfpGlow.setPosition(ax.x, ax.y).setScale(ax.baseScale * 1.4).setAlpha(0.45 + Math.sin(time / 400) * 0.1);
     }
+    this.updateFrenzy(time);
     const sucking = this.foods.update(dt, time, ax);
 
     // Hiding plants sway; a hiding axolotl moves along with its cover.

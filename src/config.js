@@ -260,6 +260,19 @@ export const RARE = {
   seeBadFoodRadius: 260, // a bad food goes in the food book's "don't eat" page once the axolotl gets this close
 };
 
+// The feeding frenzy (design doc, section 16, "Feeding frenzy"): eat good foods
+// quickly, one after another, and the axolotl glows gold for a few seconds;
+// while it glows, every good food counts double toward energy and growing.
+export const FRENZY = {
+  chainGap: 3,        // seconds allowed between one food and the next to keep the chain going (as the climbing chime)
+  startAt: 5,         // this many good foods in a quick chain starts a frenzy
+  seconds: 6,         // how long a frenzy lasts...
+  addPerFood: 1,      // ...plus this many seconds for each food eaten during it...
+  maxLeft: 10,        // ...but never more than this many seconds left
+  times: 2,           // during a frenzy, energy and growth from good food are multiplied by this
+  fadeFor: 1.5,       // the glow flickers for the last this-many seconds, so the end isn't a surprise
+};
+
 // The sneak streak (design doc, section 16, "Sneaking up on shrimp"): cherry
 // shrimp (any color) eaten in a row in one level run without startling one.
 // A cherry shrimp darting away from a head-on approach ends the streak; a spiny

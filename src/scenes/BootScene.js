@@ -19,10 +19,11 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
 // ?show=hearts eats bad foods and gets bitten until the hearts run out, then wakes up (nothing is saved).
 // ?show=sneak eats cherry shrimp one after another to show the sneak streak, its bonuses and milestones (nothing is saved).
+// ?show=frenzy eats worms quickly to start a feeding frenzy, then lets it run out (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene',
+  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene',
 };
 const SHORTCUT_DATA = {
   dress: { next: 'TitleScene' },
@@ -36,6 +37,7 @@ const SHORTCUT_DATA = {
   shrimp: { shrimpPreview: true },
   hearts: { heartsPreview: true },
   sneak: { sneakPreview: true },
+  frenzy: { frenzyPreview: true },
 };
 
 export default class BootScene extends Phaser.Scene {
