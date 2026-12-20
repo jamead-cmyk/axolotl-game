@@ -50,6 +50,9 @@ export function askName(current, onDone) {
   for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'keydown', 'keyup']) {
     box.addEventListener(type, (e) => e.stopPropagation());
   }
+  // The whole name is picked when the box opens, so typing replaces it
+  // (Albus or the old name) instead of adding to the end.
+  input.addEventListener('focus', () => input.select());
   input.addEventListener('input', () => {
     const clean = cleanName(input.value);
     if (clean !== input.value) input.value = clean;
