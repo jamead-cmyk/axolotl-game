@@ -15,7 +15,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // size's growing-up celebration over the title screen (just to look: nothing is saved).
 // ?show=learn starts Learn to play (the same as its button on level 1's start screen).
 // ?show=hide opens a practice tank hiding behind a plant, doing power gulps (nothing is saved).
-// ?show=turtles follows a snapping turtle as it goes after food and the axolotl, its strikes slowed down to watch (nothing is saved).
+// ?show=turtles follows a snapping turtle as it goes after food and the axolotl, its strikes and swim strokes slowed down to watch (nothing is saved).
 // ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
 // ?show=hearts eats bad foods and gets bitten until the hearts run out, then wakes up (nothing is saved).
 const SHORTCUTS = {

@@ -1,8 +1,11 @@
 // turtleLook.js: how a baby snapping turtle is drawn, from four swap-in drawings.
 //
 // The turtle is put together from parts, so its neck can shoot out when it
-// strikes (design doc, section 9, "Snapping turtles"):
-//   Threat_SnappingTurtle_Body     shell, legs and tail, no head (200 x 120 box)
+// strikes and its webbed legs can swim with a breaststroke (design doc,
+// section 9, "Snapping turtles"):
+//   Threat_SnappingTurtle_Body     shell and tail, no head or legs (200 x 120 box)
+//   Threat_SnappingTurtle_FrontLeg a front leg hanging down, webbed foot at the bottom (56 x 64)
+//   Threat_SnappingTurtle_BackLeg  a back leg, the same way (60 x 60)
 //   Threat_SnappingTurtle_Neck     a wrinkly piece of neck, stretched as long as needed (64 x 28)
 //   Threat_SnappingTurtle_Head     the head, jaws shut (84 x 60)
 //   Threat_SnappingTurtle_HeadOpen the head, jaws wide open (84 x 60)
@@ -13,16 +16,23 @@
 //   - the neck comes out of the body at NECK_AT (the front of the shell);
 //   - the neck's left end goes into the shell, its right end into the head;
 //   - the back of the head (HEAD_BACK, as a share of its box) sits on the neck's end;
-//   - the beak tip is at HEAD_TIP across the head's box.
+//   - the beak tip is at HEAD_TIP across the head's box;
+//   - the legs hang from FRONT_HIP and BACK_HIP (the middle of each leg's top edge).
 
 import { drawingKey, drawingSize } from './drawings.js';
+import SwimLegs from './swimLegs.js';
 
 export const TURTLE_PARTS = {
   body: 'Threat_SnappingTurtle_Body',
   neck: 'Threat_SnappingTurtle_Neck',
   head: 'Threat_SnappingTurtle_Head',
   headOpen: 'Threat_SnappingTurtle_HeadOpen',
+  frontLeg: 'Threat_SnappingTurtle_FrontLeg',
+  backLeg: 'Threat_SnappingTurtle_BackLeg',
 };
+
+const FRONT_HIP = { x: 128, y: 86 };      // in the body's box
+const BACK_HIP = { x: 68, y: 86 };
 
 const BODY_BOX = { w: 200, h: 120 };
 const NECK_AT = { x: 156, y: 66 };       // where the neck leaves the shell, in the body's box
@@ -50,7 +60,12 @@ export default class TurtleLook {
     this.neck = scene.add.image(0, 0, drawingKey(scene, TURTLE_PARTS.neck)).setOrigin(0, 0.5);
     this.body = scene.add.image(0, 0, drawingKey(scene, TURTLE_PARTS.body));
     this.head = scene.add.image(0, 0, drawingKey(scene, TURTLE_PARTS.head)).setOrigin(HEAD_BACK.x, HEAD_BACK.y);
-    this.container = scene.add.container(x, y, [this.neck, this.body, this.head]).setDepth(depth);
+    this.legs = new SwimLegs(scene, {
+      front: { name: TURTLE_PARTS.frontLeg, hip: FRONT_HIP, box: { w: 56, h: 64 } },
+      back: { name: TURTLE_PARTS.backLeg, hip: BACK_HIP, box: { w: 60, h: 60 } },
+    }, BODY_BOX, scale);
+    this.container = scene.add.container(x, y,
+      [...this.legs.far, this.neck, this.body, ...this.legs.near, this.head]).setDepth(depth);
 
     // Sizes on screen.
     this.bodyScale = fit(scene, this.body, TURTLE_PARTS.body, BODY_BOX.w * scale, BODY_BOX.h * scale);
@@ -71,6 +86,12 @@ export default class TurtleLook {
     };
     this.lean = 0;       // the whole turtle leans back (-) or lunges forward (+) a little, in pixels
     this.layout();
+  }
+
+  // Swim a stroke on: speed is how fast it's moving; rate (strokes a second)
+  // overrides it, and 0 holds the legs still (as when it strikes).
+  swim(dt, speed, rate) {
+    this.legs.advance(dt, speed, rate);
   }
 
   get x() { return this.container.x; }
@@ -110,7 +131,7 @@ export default class TurtleLook {
 
   // Where the neck leaves the shell, and where the beak tip is now, in the level.
   attachWorld() {
-    return { x: this.x + this.facing * (this.attach.x + this.lean), y: this.y + this.attach.y };
+    return { x: this.x + this.facing * (this.attach.x + this.shift()), y: this.y + this.attach.y };
   }
 
   mouthWorld() {
@@ -119,9 +140,16 @@ export default class TurtleLook {
     return { x: a.x + this.facing * Math.cos(this.angle) * reach, y: a.y + Math.sin(this.angle) * reach };
   }
 
-  // Puts the neck and head where neckLen, angle and open say.
+  // How far forward the body sits now: the strike's lean plus the stroke's surge.
+  shift() {
+    return this.lean + this.legs.surgePx();
+  }
+
+  // Puts the neck and head where neckLen, angle and open say, and the legs where the stroke is.
   layout() {
-    const ax = this.attach.x + this.lean;
+    const shift = this.shift();
+    this.legs.layout(shift);
+    const ax = this.attach.x + shift;
     const ay = this.attach.y;
     const cos = Math.cos(this.angle);
     const sin = Math.sin(this.angle);
@@ -131,7 +159,7 @@ export default class TurtleLook {
     this.neck.setPosition(ax - cos * inside, ay - sin * inside);
     this.neck.rotation = this.angle;
     this.neck.setScale(len / this.neckTexW, this.neckScaleY);
-    this.body.x = this.lean;
+    this.body.x = shift;
     this.head.setPosition(ax + cos * this.neckLen, ay + sin * this.neckLen);
     this.head.rotation = this.angle;
     const key = drawingKey(this.scene, this.open ? TURTLE_PARTS.headOpen : TURTLE_PARTS.head);

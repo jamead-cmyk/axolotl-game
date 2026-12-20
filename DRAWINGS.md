@@ -64,15 +64,19 @@ Level foods that crawl on the sand and stone piles (design doc, section 4, "Snai
 
 ## Turtles
 
-The snapping turtles in level 1 are put together from four pictures, so the neck can shoot out when one strikes (design doc, section 9, "Snapping turtles"). Keep the parts lined up the way the stand-ins are: the neck comes out of the shell's front, and the back of the head is at the head picture's left edge. The hatchlings are tiny, harmless baby turtles.
+The snapping turtles in level 1 are put together from pictures, so the neck can shoot out when one strikes and the webbed legs can swim with a breaststroke (design doc, section 9, "Snapping turtles"). The hatchlings are put together the same way, with their own body and legs. Keep the parts lined up the way the stand-ins are: the neck comes out of the shell's front, the back of the head is at the head picture's left edge, and each leg hangs straight down from the middle of its top edge (the hip), with the webbed foot at the bottom.
 
 | File | Size (pixels) | What it shows |
 |---|---|---|
-| `Threat_SnappingTurtle_Body.png` | 200 x 120 | Snapping turtle: the body with no head: shell with ridges, legs, pointy tail. Facing right. The neck comes out of the front of the shell at about 156, 66 (keep that spot there). |
+| `Threat_SnappingTurtle_Body.png` | 200 x 120 | Snapping turtle: the body with no head and no legs: shell with ridges and the pointy tail. Facing right. The neck comes out of the front of the shell at about 156, 66, and the legs hang from about 128, 86 (front) and 68, 86 (back); keep those spots there. |
 | `Threat_SnappingTurtle_Neck.png` | 64 x 28 | Snapping turtle: a piece of wrinkly neck, drawn sideways. The game stretches it as long as the neck needs to be (short at rest, long when it strikes), so keep it simple: an even tube. |
 | `Threat_SnappingTurtle_Head.png` | 84 x 60 | Snapping turtle: the head with its jaws shut, hooked beak, grumpy eye. Facing right. The back of the head (where the neck joins) is at the left edge, the beak tip at the right edge. |
 | `Threat_SnappingTurtle_HeadOpen.png` | 84 x 60 | Snapping turtle: the same head with its jaws wide open, for the strike. Keep the back of the head and the eye in the same place as in the shut one. |
-| `Critter_Hatchling.png` | 96 x 64 | Hatchling: a small, cute baby turtle with a round shell, big head and big eye, in light colors (pale tan shell, light green skin) so it's easy to tell from the dark snapping turtles. Harmless; just paddles around. Facing right. Shown about 65 pixels wide. |
+| `Critter_Hatchling.png` | 96 x 64 | Hatchling: a small, cute baby turtle with a round shell, big head and big eye, but no legs (they're separate pictures), in light colors (pale tan shell, light green skin) so it's easy to tell from the dark snapping turtles. Harmless; just paddles around. Facing right. Shown about 65 pixels wide. Its legs hang from about 58, 45 (front) and 30, 45 (back). |
+| `Threat_SnappingTurtle_FrontLeg.png` | 56 x 64 | Snapping turtle: a front leg hanging straight down, with a big webbed foot (claws spread, skin between the toes) at the bottom. The hip, where it joins the body, is the middle of the top edge. The game swings it for the breaststroke. |
+| `Threat_SnappingTurtle_BackLeg.png` | 60 x 60 | Snapping turtle: a back leg hanging straight down, with a wide webbed foot at the bottom. The hip is the middle of the top edge. |
+| `Critter_Hatchling_FrontLeg.png` | 28 x 32 | Hatchling: a little front leg hanging straight down, with a webbed foot at the bottom, in the hatchling's light colors. The hip is the middle of the top edge. |
+| `Critter_Hatchling_BackLeg.png` | 30 x 30 | Hatchling: a little back leg hanging straight down, with a webbed foot at the bottom. The hip is the middle of the top edge. |
 
 ## Home tank
 

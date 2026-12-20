@@ -3,25 +3,36 @@
 // scares or eats anything, and the axolotl can swim right past it. Now and then
 // it paddles up to the top for a breath of air, like a real turtle.
 //
-// Its picture is a swap-in drawing, public/assets/drawings/Critter_Hatchling.png
-// (see DRAWINGS.md), facing right.
+// It swims with a breaststroke of its webbed feet, like the snapping turtles
+// (art/swimLegs.js). Its pictures are swap-in drawings in public/assets/drawings/
+// (see DRAWINGS.md), facing right: Critter_Hatchling (body and head, no legs,
+// 96 x 64 box) and Critter_Hatchling_FrontLeg and _BackLeg (a leg hanging down
+// from its hip at the top middle, webbed foot at the bottom).
 
 import Phaser from 'phaser';
 import { LEVEL, HATCHLING } from '../config.js';
-import { drawingKey, drawingSize } from '../art/drawings.js';
+import { drawingKey } from '../art/drawings.js';
+import SwimLegs from '../art/swimLegs.js';
 
 export const HATCHLING_DRAWING = 'Critter_Hatchling';
+const BOX = { w: 96, h: 64 };             // the body drawing's box
+const FRONT_HIP = { x: 58, y: 45 };       // where the legs join, in that box
+const BACK_HIP = { x: 30, y: 45 };
 
 export default class Hatchling {
   constructor(scene, cfg) {
     this.scene = scene;
     this.area = cfg; // minX, maxX, minY, maxY: where it paddles about
     const key = drawingKey(scene, HATCHLING_DRAWING);
-    const box = drawingSize(HATCHLING_DRAWING);
     const tex = scene.textures.get(key).getSourceImage();
-    this.baseScale = Math.min(HATCHLING.size / Math.max(tex.width, 1),
-      (HATCHLING.size * box.height / box.width) / Math.max(tex.height, 1));
-    this.sprite = scene.add.image(cfg.x, cfg.y, key).setScale(this.baseScale).setDepth(17);
+    const unit = HATCHLING.size / BOX.w;   // screen pixels per drawing pixel
+    this.body = scene.add.image(0, 0, key);
+    this.body.setScale(Math.min(HATCHLING.size / Math.max(tex.width, 1), (BOX.h * unit) / Math.max(tex.height, 1)));
+    this.legs = new SwimLegs(scene, {
+      front: { name: `${HATCHLING_DRAWING}_FrontLeg`, hip: FRONT_HIP, box: { w: 28, h: 32 } },
+      back: { name: `${HATCHLING_DRAWING}_BackLeg`, hip: BACK_HIP, box: { w: 30, h: 30 } },
+    }, BOX, unit);
+    this.sprite = scene.add.container(cfg.x, cfg.y, [...this.legs.far, this.body, ...this.legs.near]).setDepth(17);
     this.speed = Phaser.Math.Between(HATCHLING.speed[0], HATCHLING.speed[1]);
     this.vel = new Phaser.Math.Vector2(0, 0);
     this.goal = new Phaser.Math.Vector2(cfg.x, cfg.y);
@@ -71,10 +82,14 @@ export default class Hatchling {
     let y = s.y + this.vel.y * dt;
     y = Phaser.Math.Clamp(y, LEVEL.waterY + 18, this.scene.floorAt(x) - 26);
     s.setPosition(x, y);
-    // Busy little paddling: a quick wobble and squish, nose up at the surface.
-    const paddle = Math.sin(t * 11);
+    // Breaststroke with its webbed feet (slow treading while it floats for a
+    // breath), a little bob with each push, nose up at the surface.
+    this.legs.advance(dt, this.vel.length(), this.breathLeft > 0 ? 0.4 : undefined);
+    const surge = this.legs.surgePx();
+    this.body.x = surge;
+    this.legs.layout(surge);
     const noseUp = this.breathLeft > 0 ? -0.35 : 0;
-    s.rotation = this.facing * (noseUp + Math.atan2(this.vel.y, Math.abs(this.vel.x) + 40) * 0.5) + paddle * 0.05;
-    s.setScale(this.baseScale * this.facing * (1 + paddle * 0.03), this.baseScale * (1 - paddle * 0.03));
+    s.rotation = this.facing * (noseUp + Math.atan2(this.vel.y, Math.abs(this.vel.x) + 40) * 0.5) + Math.sin(t * 2) * 0.03;
+    s.setScale(this.facing, 1);
   }
 }

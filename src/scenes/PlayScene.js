@@ -684,6 +684,9 @@ export default class PlayScene extends Phaser.Scene {
     cam.startFollow(turtle.look.container, false, 0.1, 0.1);
     // Strikes play 6 times slower here, so they can be seen (and screenshotted) step by step.
     for (const t of this.turtles) t.strikeSlowdown = 6;
+    // ...and the breaststroke 3 times slower, for every turtle and hatchling.
+    for (const t of this.turtles) t.look.legs.slowdown = 3;
+    this.time.delayedCall(10, () => { for (const h of this.hatchlings) h.legs.slowdown = 3; });
     const a = turtle.area;
     this.hatchlings.push(new Hatchling(this, { x: turtle.x - 220, y: turtle.y - 80, minX: a.minX, maxX: a.maxX, minY: a.minY, maxY: a.maxY }));
     let n = 0;

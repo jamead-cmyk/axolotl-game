@@ -177,6 +177,18 @@ export const THREAT = {
   },
 };
 
+// Turtle swimming (design doc, section 9, "Snapping turtles"): both kinds of
+// turtle swim with a breaststroke of their webbed feet (art/swimLegs.js).
+export const SWIM = {
+  restRate: 0.35,        // strokes a second when hardly moving (slow treading)
+  speedPerStroke: 160,   // ...plus one more stroke a second for every this many pixels a second of speed
+  maxRate: 1.8,          // the fastest stroking
+  surge: 4,              // how far the body lunges forward on each push, in drawing pixels
+  backLag: 0.08,         // the back legs push this share of a stroke after the front ones
+  farTint: 0x9a9a9a,     // the far-side legs are drawn this much darker, behind the body
+  farShift: { x: 6, y: -5 }, // ...and this far forward and up, in drawing pixels
+};
+
 // Hatchlings (design doc, section 9, "Snapping turtles"): tiny baby turtles that
 // just paddle around their part of the tank. They're harmless: they never chase,
 // strike, scare or eat anything.

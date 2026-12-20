@@ -188,7 +188,7 @@ export default class Turtle {
     }
 
     this.keepInArea(dt);
-    this.animate(time);
+    this.animate(time, dt);
 
     // Almost touching? (Only while it's paying attention, and never during the reset.)
     if ((this.state === 'chase' || this.state === 'warn' || this.state === 'patrol' || this.state === 'hunt') &&
@@ -396,8 +396,14 @@ export default class Turtle {
     });
   }
 
-  animate(time) {
+  animate(time, dt) {
     const look = this.look;
+    // Breaststroke: faster strokes the faster it swims; slow treading while it
+    // warns or drifts; legs held still while it strikes.
+    let rate;
+    if (this.strike) rate = 0;
+    else if (this.state === 'warn') rate = 0.5;
+    look.swim(dt, this.vel.length(), rate);
     // Facing doesn't flip in the middle of a strike.
     if (!this.strike) look.setFacing(this.facing);
     // Paddling bob; a nervous little shake while it warns.

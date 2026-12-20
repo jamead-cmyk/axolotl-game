@@ -655,7 +655,7 @@
    "width": 200,
    "height": 120,
    "group": "Turtles",
-   "shows": "Snapping turtle: the body with no head: shell with ridges, legs, pointy tail. Facing right. The neck comes out of the front of the shell at about 156, 66 (keep that spot there)."
+   "shows": "Snapping turtle: the body with no head and no legs: shell with ridges and the pointy tail. Facing right. The neck comes out of the front of the shell at about 156, 66, and the legs hang from about 128, 86 (front) and 68, 86 (back); keep those spots there."
   },
   {
    "name": "Threat_SnappingTurtle_Neck",
@@ -687,7 +687,39 @@
    "width": 96,
    "height": 64,
    "group": "Turtles",
-   "shows": "Hatchling: a small, cute baby turtle with a round shell, big head and big eye, in light colors (pale tan shell, light green skin) so it's easy to tell from the dark snapping turtles. Harmless; just paddles around. Facing right. Shown about 65 pixels wide."
+   "shows": "Hatchling: a small, cute baby turtle with a round shell, big head and big eye, but no legs (they're separate pictures), in light colors (pale tan shell, light green skin) so it's easy to tell from the dark snapping turtles. Harmless; just paddles around. Facing right. Shown about 65 pixels wide. Its legs hang from about 58, 45 (front) and 30, 45 (back)."
+  },
+  {
+   "name": "Threat_SnappingTurtle_FrontLeg",
+   "file": "Threat_SnappingTurtle_FrontLeg.png",
+   "width": 56,
+   "height": 64,
+   "group": "Turtles",
+   "shows": "Snapping turtle: a front leg hanging straight down, with a big webbed foot (claws spread, skin between the toes) at the bottom. The hip, where it joins the body, is the middle of the top edge. The game swings it for the breaststroke."
+  },
+  {
+   "name": "Threat_SnappingTurtle_BackLeg",
+   "file": "Threat_SnappingTurtle_BackLeg.png",
+   "width": 60,
+   "height": 60,
+   "group": "Turtles",
+   "shows": "Snapping turtle: a back leg hanging straight down, with a wide webbed foot at the bottom. The hip is the middle of the top edge."
+  },
+  {
+   "name": "Critter_Hatchling_FrontLeg",
+   "file": "Critter_Hatchling_FrontLeg.png",
+   "width": 28,
+   "height": 32,
+   "group": "Turtles",
+   "shows": "Hatchling: a little front leg hanging straight down, with a webbed foot at the bottom, in the hatchling's light colors. The hip is the middle of the top edge."
+  },
+  {
+   "name": "Critter_Hatchling_BackLeg",
+   "file": "Critter_Hatchling_BackLeg.png",
+   "width": 30,
+   "height": 30,
+   "group": "Turtles",
+   "shows": "Hatchling: a little back leg hanging straight down, with a webbed foot at the bottom. The hip is the middle of the top edge."
   }
  ]
 }
