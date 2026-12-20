@@ -14,6 +14,10 @@
 //   - Short reset: after a scare it swims away for a few seconds.
 //   - Hiding: inside a flower pot, or behind a hiding plant, the axolotl
 //     can't be seen. Behind a plant, nearby turtles also swim away.
+//   - Size (design doc, section 16, "Visible growth"): a juvenile axolotl gets
+//     a slower, shorter chase; an adult gets the warning, then the turtle swims
+//     off instead of chasing (it never strikes at an adult; bumping into it
+//     still startles the axolotl).
 //   - Food: it also goes after good and bad foods that come close enough, and
 //     snaps them up (they come back later, like any eaten food). The axolotl
 //     comes first: if it notices the axolotl, it forgets the food.
@@ -27,7 +31,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, THREAT, EAT, BAD } from '../config.js';
+import { LEVEL, THREAT, EAT, BAD, GROWN } from '../config.js';
 import { sfx } from '../systems/sounds.js';
 import TurtleLook from '../art/turtleLook.js';
 
@@ -150,12 +154,16 @@ export default class Turtle {
           this.ripple();
         }
         if (!sees) this.setState('patrol');
-        else if (this.timer <= 0) this.setState('chase', THREAT.giveUpTime);
+        else if (this.timer <= 0) {
+          // Too big to bother with: an adult just gets a look, then the turtle swims off.
+          if (ax.size >= 2 && !GROWN.adultChased) this.backOff(ax, 2.5);
+          else this.setState('chase', THREAT.giveUpTime * (ax.size === 1 ? GROWN.juvenileGiveUp : 1));
+        }
         break;
 
       case 'chase':
         if (!this.strike) {
-          this.swimTo(ax.x, ax.y, THREAT.chaseSpeed, dt);
+          this.swimTo(ax.x, ax.y, THREAT.chaseSpeed * (ax.size === 1 ? GROWN.juvenileChaseSpeed : 1), dt);
           if (sees && this.inStrikeReach(ax.x, ax.y)) this.startStrike({ axolotl: ax });
         }
         // A soft paddling pulse that gets louder as it gets closer.

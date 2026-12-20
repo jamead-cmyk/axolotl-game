@@ -18,8 +18,11 @@ export const LAST_STEP = GROWTH.scales.length - 1;
 // The three sizes. badge and picture are swap-in drawings (public/assets/drawings/).
 export const STAGES = [
   { id: 'baby', name: 'Baby', fromStep: 0, badge: 'Growth_Stage_Baby' },
-  { id: 'juvenile', name: 'Juvenile', fromStep: GROWTH.juvenileFrom, badge: 'Growth_Stage_Juvenile', move: 'superDash' },
-  { id: 'adult', name: 'Adult', fromStep: GROWTH.adultFrom, badge: 'Growth_Stage_Adult', move: 'bigGulp' },
+  // world: how the tank treats it at this size (design doc, section 16, "Visible growth").
+  { id: 'juvenile', name: 'Juvenile', fromStep: GROWTH.juvenileFrom, badge: 'Growth_Stage_Juvenile', move: 'superDash',
+    world: 'Turtles give up sooner' },
+  { id: 'adult', name: 'Adult', fromStep: GROWTH.adultFrom, badge: 'Growth_Stage_Adult', move: 'bigGulp',
+    world: 'Turtles leave you alone' },
 ];
 
 // The moves a new size unlocks.

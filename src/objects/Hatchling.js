@@ -1,7 +1,9 @@
 // Hatchling.js: a small, light-colored baby turtle that just paddles around (design doc,
 // section 9, "Snapping turtles"). It's harmless: it never chases, strikes,
 // scares or eats anything, and the axolotl can swim right past it. Now and then
-// it paddles up to the top for a breath of air, like a real turtle.
+// it paddles up to the top for a breath of air, like a real turtle. Once the
+// axolotl is a juvenile, a hatchling it comes close to paddles quickly out of
+// its way for a moment (farther for an adult; design doc, section 16, "Visible growth").
 //
 // It swims with a breaststroke of its webbed feet, like the snapping turtles
 // (art/swimLegs.js). Its pictures are swap-in drawings in public/assets/drawings/
@@ -10,7 +12,7 @@
 // from its hip at the top middle, webbed foot at the bottom).
 
 import Phaser from 'phaser';
-import { LEVEL, HATCHLING } from '../config.js';
+import { LEVEL, HATCHLING, GROWN } from '../config.js';
 import { drawingKey } from '../art/drawings.js';
 import SwimLegs from '../art/swimLegs.js';
 
@@ -57,10 +59,25 @@ export default class Hatchling {
     }
   }
 
-  update(dt, time) {
+  update(dt, time, ax) {
     const s = this.sprite;
     const t = time / 1000 + this.phase;
-    if (this.breathLeft > 0) {
+    // A big axolotl close by: paddle out of its way.
+    const shy = ax ? GROWN.hatchlingShy[ax.size || 0] : 0;
+    if (shy && !this.fleeLeft && Phaser.Math.Distance.Between(s.x, s.y, ax.x, ax.y) < shy) {
+      this.fleeLeft = GROWN.hatchlingFleeTime;
+      this.breathLeft = 0;
+      this.flee = new Phaser.Math.Vector2(s.x - ax.x, s.y - ax.y);
+      if (this.flee.lengthSq() < 1) this.flee.set(1, 0);
+      this.flee.setLength(GROWN.hatchlingFleeSpeed);
+    }
+    if (this.fleeLeft > 0) {
+      this.fleeLeft = Math.max(0, this.fleeLeft - dt);
+      const k = Math.min(1, 4 * dt);
+      this.vel.x += (this.flee.x - this.vel.x) * k;
+      this.vel.y += (this.flee.y - this.vel.y) * k;
+      if (this.fleeLeft === 0) this.pickGoal();
+    } else if (this.breathLeft > 0) {
       // Floating at the top for a breath, nose up.
       this.breathLeft -= dt;
       this.vel.scale(Math.exp(-4 * dt));

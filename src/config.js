@@ -260,6 +260,18 @@ export const RARE = {
   seeBadFoodRadius: 260, // a bad food goes in the food book's "don't eat" page once the axolotl gets this close
 };
 
+// Growing changes the tank (design doc, section 16, "Visible growth"): the
+// bigger the axolotl, the less the snapping turtles bother it, and the
+// hatchlings paddle out of its way.
+export const GROWN = {
+  juvenileChaseSpeed: 0.8,  // a juvenile: turtles chase at this share of their speed...
+  juvenileGiveUp: 0.5,      // ...and give up after this share of the time
+  adultChased: false,       // an adult: turtles still notice and warn, then swim off instead of chasing
+  hatchlingShy: [0, 160, 260], // baby, juvenile, adult: hatchlings paddle away from it this close (0: they don't)
+  hatchlingFleeTime: 1.4,   // seconds a hatchling paddles away
+  hatchlingFleeSpeed: 170,  // how fast (their usual paddle is slower)
+};
+
 // The feeding frenzy (design doc, section 16, "Feeding frenzy"): eat good foods
 // quickly, one after another, and the axolotl glows gold for a few seconds;
 // while it glows, every good food counts double toward energy and growing.

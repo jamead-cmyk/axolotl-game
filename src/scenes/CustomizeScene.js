@@ -363,7 +363,7 @@ export default class CustomizeScene extends Phaser.Scene {
         sfx.pick(i);
         let words = stage.name;
         if (!reached) words = `${stage.name}: ${foodsToReach(stage.id) - eatenSoFar} more good foods`;
-        else if (move) words = `${move.name} ${move.how}`;
+        else if (move) words = `${move.name} ${move.how}${stage.world ? `. ${stage.world}` : ''}`;
         this.chartHint(cx, y0 + 4, words);
       });
     });

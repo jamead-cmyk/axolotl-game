@@ -1607,7 +1607,7 @@ export default class PlayScene extends Phaser.Scene {
       music.muffle('hide', this.hidden);
     }
     ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
-    for (const hatchling of this.hatchlings) hatchling.update(dt, time);
+    for (const hatchling of this.hatchlings) hatchling.update(dt, time, this.hidden ? null : ax);
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished || this.knockedOut);
       if (scared) this.onScare(turtle);

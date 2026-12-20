@@ -59,6 +59,7 @@ Every few good foods the axolotl gets a little bigger (shiny finds, gifts and Le
 Reaching a new size stops the level for a few seconds for a little celebration: the axolotl grows in three bounces in front of a burst of light, the new size's badge pops in, then the move it unlocks, with a fanfare. Tap to go on.
 
 - **Growth chart:** the last tab on the dress-up screen (a ruler) shows your axolotl as a baby, a juvenile and an adult side by side at their sizes, with each size's badge and move. Sizes not reached yet are dark shadows with a lock. A worm on the bar at the bottom shows how far it is to the next size. Tap a size to see its move, or how many more good foods to get there.
+- **Growing changes the tank:** once it's a juvenile, the snapping turtles chase it more slowly and give up sooner, and hatchlings paddle out of its way when it comes close. Once it's an adult, the turtles still notice it and give their warning, then swim off instead of chasing (bumping right into one still startles it), and hatchlings scatter from farther away. The growing-up celebration says so under the new move.
 - **Home tank:** the axolotl is its real size there too, and its size's badge sits at the bottom left, ringed by how far it is to the next size. Tap it to open the growth chart.
 - **Picture card:** shows the size by name with its badge, and a baby is drawn smaller than an adult.
 

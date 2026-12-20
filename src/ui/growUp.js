@@ -88,6 +88,14 @@ export function showGrowUp(scene, { stage, fromScale, toScale, onDone }) {
       scene.tweens.add({ targets: label, alpha: 1, duration: 250 });
     });
   }
+  // How the tank treats it now, in a smaller line under the move.
+  if (stage.world) {
+    const world = keep(scene.add.text(cx, cy + 266 * fit, stage.world, {
+      fontFamily: FONT, fontSize: `${Math.round(28 * fit)}px`, color: '#ffe9a8',
+      stroke: '#0b2a3a', strokeThickness: Math.round(6 * fit),
+    }).setOrigin(0.5).setAlpha(0));
+    scene.time.delayedCall(2300, () => scene.tweens.add({ targets: world, alpha: 1, duration: 300 }));
+  }
 
   let closed = false;
   const close = () => {
