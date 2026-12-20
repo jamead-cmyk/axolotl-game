@@ -10,6 +10,11 @@
 //   - Each day one visitor comes by (the same one all day). Tap it to meet it;
 //     it goes in the food book. No streaks: missing a day costs nothing.
 //   - At night (by the device's clock) the tank gets dark, and a GFP axolotl glows.
+//   - Treats are the foods found so far in the food book (worms, shrimp, snails,
+//     even rare finds), a different one each drop; bloodworms before anything is found.
+//   - Continue (a play button with the next level's number, bottom middle) goes
+//     to the next level's start screen. Coming straight from a finished level
+//     ({ fromLevel }), it bounces: finish a level, visit the tank, then go on.
 //
 // The tank's own pictures are swap-in drawings (public/assets/drawings/).
 
@@ -18,7 +23,8 @@ import { ART } from '../art/artList.js';
 import { DRAW, addDrawing, addDrawingButton, drawingKey, drawingSize, fitImage } from '../art/drawings.js';
 import { swimKey, restingKey } from '../art/drawAxolotl.js';
 import { glows } from '../art/axolotlLook.js';
-import { DECORATIONS } from '../content/collection.js';
+import { DECORATIONS, GOOD_FOODS, RARE_FOODS } from '../content/collection.js';
+import { nextLevel } from '../levels/levels.js';
 import { TANK } from '../config.js';
 import { scaleFor, stageFor, stageProgress } from '../systems/growth.js';
 import { visitorFor, meetVisitor, checkMorphs, dayKey } from '../systems/progress.js';
@@ -36,10 +42,11 @@ export default class HomeTankScene extends Phaser.Scene {
     super('HomeTankScene');
   }
 
-  create() {
+  create(data = {}) {
     initSounds(this);
     music.play('menu');
     this.save = loadSave();
+    this.fromLevel = data.fromLevel || null;
     const W = this.scale.width;
     const H = this.scale.height;
 
@@ -88,6 +95,7 @@ export default class HomeTankScene extends Phaser.Scene {
       this.scene.start('FoodBookScene', { back: 'HomeTankScene' });
     }).setDepth(60);
     this.buildGrowthBadge(H);
+    this.buildContinue(W, H);
 
     // Tap open water: a treat drops there.
     this.input.on('pointerup', (pointer, over) => {
@@ -108,7 +116,47 @@ export default class HomeTankScene extends Phaser.Scene {
       this.dropDecor(obj);
     });
 
-    onResize(this, () => { writeSave(this.save); this.scene.restart(); });
+    onResize(this, () => { writeSave(this.save); this.scene.restart({ fromLevel: this.fromLevel }); });
+  }
+
+  // ---------- continue to the next level ----------
+
+  // A play button with the next level's number on it, bottom middle.
+  buildContinue(W, H) {
+    const level = nextLevel(this.save);
+    const x = W / 2;
+    const y = H - 84;
+    const button = this.add.image(x, y, ART.buttonPlay).setScale(0.72).setDepth(60)
+      .setInteractive({ useHandCursor: true });
+    const badge = this.add.circle(x + 44, y - 44, 22, 0xffffff).setStrokeStyle(4, 0xe0538a).setDepth(61);
+    const num = this.add.text(x + 44, y - 44, String(level), {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '28px', color: '#e0538a',
+    }).setOrigin(0.5).setDepth(62);
+    // Coming straight from a level: it bounces, the next step after a visit.
+    if (this.fromLevel) {
+      this.tweens.add({ targets: button, scale: 0.8, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    button.on('pointerdown', () => {
+      sfx.start();
+      writeSave(this.save);
+      this.scene.start('LevelStartScene', { level });
+    });
+    this.continueParts = [button, badge, num];
+  }
+
+  // ---------- treats: the foods found so far ----------
+
+  // The foods to drop: every good or rare food in the food book, in book order.
+  treatFoods() {
+    const found = [...GOOD_FOODS, ...RARE_FOODS].filter((f) => this.save.book[f.id] && f.id !== 'shiny');
+    return found.length ? found : GOOD_FOODS.filter((f) => f.id === 'bloodworm');
+  }
+
+  // The next treat's picture: a different found food each drop, in turn.
+  nextTreatPicture() {
+    const foods = this.treatFoods();
+    this.treatTurn = ((this.treatTurn ?? -1) + 1) % foods.length;
+    return drawingKey(this, foods[this.treatTurn].picture);
   }
 
   // ---------- decorations ----------
@@ -231,7 +279,9 @@ export default class HomeTankScene extends Phaser.Scene {
   dropTreat(x, y = this.waterTop + 10) {
     if (this.treats.length >= TANK.maxTreats) return;
     sfx.tap();
-    const treat = this.add.image(x, y, ART.bloodworm).setDepth(18).setScale(0.9);
+    // One of the foods found so far, about the size of a worm.
+    const treat = this.add.image(x, y, this.nextTreatPicture()).setDepth(18);
+    fitImage(treat, 56, 40);
     this.treats.push(treat);
     if (this.axState.mode === 'rest') this.axState.mode = 'swim';
   }

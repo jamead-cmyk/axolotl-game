@@ -40,7 +40,7 @@ export default class PauseScene extends Phaser.Scene {
     }).setScale(1.3);
     button(180, ART.buttonRestart, () => {
       this.scene.stop();
-      this.scene.get('PlayScene').scene.restart({}); // the real level, not Learn to play
+      this.scene.get('PlayScene').scene.restart({ level: this.scene.get('PlayScene').levelId }); // the real level, not Learn to play
     });
 
     keepCentered(this, box);

@@ -75,6 +75,8 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   create(data = {}) {
+    // Which level this is (levels/levels.js). Only level 1 is built so far.
+    this.levelId = data.level || 1;
     // Play-testing shortcut ?show=hide (BootScene): a practice tank, like Learn
     // to play but with no lesson, hiding behind a plant and power gulping.
     this.hidePreviewOn = Boolean(data.hidePreview);
@@ -211,7 +213,7 @@ export default class PlayScene extends Phaser.Scene {
       writeSave(save);
     }
     this.cameras.main.fadeOut(400, 11, 42, 58);
-    this.time.delayedCall(420, () => this.scene.restart({}));
+    this.time.delayedCall(420, () => this.scene.restart({ level: this.levelId }));
   }
 
   // ---------- building the level ----------
@@ -1521,9 +1523,10 @@ export default class PlayScene extends Phaser.Scene {
 
     // Save: level done, best time, growth.
     const seconds = Math.round(this.elapsed);
-    if (!this.save.levelsDone.includes(1)) this.save.levelsDone.push(1);
-    const best = this.save.bestTimes[1];
-    if (!best || seconds < best) this.save.bestTimes[1] = seconds;
+    const id = this.levelId;
+    if (!this.save.levelsDone.includes(id)) this.save.levelsDone.push(id);
+    const best = this.save.bestTimes[id];
+    if (!best || seconds < best) this.save.bestTimes[id] = seconds;
     // A new fact card each time, and any rare morph this earned (shown on the next screen).
     const fact = unlockNextFact(this.save);
     if (fact) this.save.announce.push({ kind: 'fact', id: fact });
@@ -1531,7 +1534,7 @@ export default class PlayScene extends Phaser.Scene {
     writeSave(this.save);
 
     this.time.delayedCall(1200, () => {
-      this.scene.launch('CompleteScene', { seconds, best: this.save.bestTimes[1] });
+      this.scene.launch('CompleteScene', { seconds, best: this.save.bestTimes[id], level: id });
       this.scene.pause();
     });
   }

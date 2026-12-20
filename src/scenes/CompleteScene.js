@@ -1,8 +1,11 @@
 // CompleteScene.js: the happy "you made it" screen, with no words.
-// Shows the time taken as numbers, then buttons to play again or go home.
+// Shows the time taken as numbers, then three buttons: the home tank in the
+// middle (bouncing: it's the cozy way to end a session, design doc section 16,
+// "Coming back"), play again on the right and the title screen on the left.
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
+import { DRAW, drawingKey, drawingSize, fitImage } from '../art/drawings.js';
 import { keepCentered } from '../ui/layout.js';
 import { sfx } from '../systems/sounds.js';
 import { loadSave, writeSave } from '../systems/save.js';
@@ -30,20 +33,32 @@ export default class CompleteScene extends Phaser.Scene {
       fontFamily: 'Arial, sans-serif', fontSize: '56px', color: '#ffffff',
     }).setOrigin(0.5);
 
-    const again = this.add.image(90, 150, ART.buttonRestart).setScale(0.8).setInteractive({ useHandCursor: true });
+    const level = data.level || 1;
+    const again = this.add.image(170, 150, ART.buttonRestart).setScale(0.8).setInteractive({ useHandCursor: true });
     again.on('pointerdown', () => {
       sfx.tap();
       this.scene.stop();
-      this.scene.get('PlayScene').scene.restart({}); // the real level, not Learn to play
+      this.scene.get('PlayScene').scene.restart({ level }); // the real level, not Learn to play
     });
-    const home = this.add.image(-90, 150, ART.buttonHome).setScale(0.8).setInteractive({ useHandCursor: true });
+    // The home tank: feed the axolotl, place what you found, and Continue from there.
+    const tank = this.add.image(0, 150, drawingKey(this, DRAW.buttonHomeTank)).setInteractive({ useHandCursor: true });
+    const size = drawingSize(DRAW.buttonHomeTank);
+    fitImage(tank, size.width * 1.05, size.height * 1.05);
+    const tankScale = tank.scale;
+    this.tweens.add({ targets: tank, scale: tankScale * 1.1, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    tank.on('pointerdown', () => {
+      sfx.tap();
+      this.scene.stop('PlayScene');
+      this.scene.start('HomeTankScene', { fromLevel: level });
+    });
+    const home = this.add.image(-170, 150, ART.buttonHome).setScale(0.8).setInteractive({ useHandCursor: true });
     home.on('pointerdown', () => {
       sfx.tap();
       this.scene.stop('PlayScene');
       this.scene.start('TitleScene');
     });
 
-    keepCentered(this, this.add.container(0, 0, [shade, panel, time, again, home]));
+    keepCentered(this, this.add.container(0, 0, [shade, panel, time, again, tank, home]));
 
     // Then anything new: the fact card this level unlocked, a rare morph earned
     // (design doc, section 16).

@@ -1,4 +1,5 @@
-// LevelStartScene.js: level 1's start screen (design doc, section 2, Learn to play).
+// LevelStartScene.js: a level's start screen (design doc, section 2, Learn to play).
+// Opened with { level } (levels/levels.js); level 1 when none is given.
 //
 // Two big buttons: Learn to play (a hand) and Play. Learn to play bounces
 // until the player has been through it once; after that, Play bounces.
@@ -13,6 +14,7 @@ import { loadSave } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { addSoundButtons } from '../ui/soundButtons.js';
+import { levelInfo } from '../levels/levels.js';
 
 const FONT = 'Arial Rounded MT Bold, Arial, sans-serif';
 
@@ -21,7 +23,8 @@ export default class LevelStartScene extends Phaser.Scene {
     super('LevelStartScene');
   }
 
-  create() {
+  create(data = {}) {
+    const level = levelInfo(data.level || 1);
     initSounds(this);
     music.play('menu');
     const save = loadSave();
@@ -39,14 +42,14 @@ export default class LevelStartScene extends Phaser.Scene {
     }
     this.add.rectangle(0, 0, W, H, 0x0b2a3a, 0.35).setOrigin(0);
 
-    // "Level 1" in a bubble.
+    // The level's number in a bubble.
     const bubble = this.add.graphics();
     bubble.fillStyle(0xffffff, 0.9).fillCircle(cx, top + 150, 92);
     bubble.lineStyle(8, 0xe0538a, 1).strokeCircle(cx, top + 150, 92);
-    this.add.text(cx, top + 150, '1', {
+    this.add.text(cx, top + 150, String(level.id), {
       fontFamily: FONT, fontSize: '120px', color: '#e0538a',
     }).setOrigin(0.5);
-    this.add.text(cx, top + 270, 'Level 1: The Aquarium', {
+    this.add.text(cx, top + 270, `Level ${level.id}: ${level.name}`, {
       fontFamily: FONT, fontSize: '38px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 7,
     }).setOrigin(0.5);
 
@@ -61,11 +64,11 @@ export default class LevelStartScene extends Phaser.Scene {
     };
     const learn = button(cx - 160, ART.buttonLearn, 'Learn to play', () => {
       sfx.start();
-      this.scene.start('PlayScene', { learn: true });
+      this.scene.start('PlayScene', { learn: true, level: level.id });
     });
     const play = button(cx + 160, ART.buttonPlay, 'Play', () => {
       sfx.start();
-      this.scene.start('PlayScene', {});
+      this.scene.start('PlayScene', { level: level.id });
     });
 
     // The button to press next bounces gently.
@@ -80,6 +83,6 @@ export default class LevelStartScene extends Phaser.Scene {
     });
 
     addSoundButtons(this);
-    onResize(this, () => this.scene.restart());
+    onResize(this, () => this.scene.restart({ level: level.id }));
   }
 }
