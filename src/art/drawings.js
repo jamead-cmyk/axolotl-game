@@ -54,7 +54,9 @@ let sizes = {}; // name -> { width, height } from the manifest
 
 // Boot step 1: queue the manifest.
 export function queueManifest(scene) {
-  scene.load.json(MANIFEST_KEY, `${DRAWINGS_FOLDER}manifest.json`);
+  // Always fetch a fresh copy (it's tiny): a browser that kept an older list
+  // wouldn't load drawings added since, and would show "?" bubbles instead.
+  scene.load.json(MANIFEST_KEY, `${DRAWINGS_FOLDER}manifest.json?t=${Date.now()}`);
 }
 
 // Boot step 2: queue every picture the manifest lists. Returns how many.
