@@ -558,6 +558,18 @@ export const sfx = {
     hiss(t, 0.15, v * 0.5, { kind: 'lowpass', from: 500, to: 250, attack: 0.03, echo: 0.3 });
   }),
 
+  // A turtle's strike: a short watery whoosh as its neck shoots out...
+  lunge: () => play('lunge', 0.15, (t) => {
+    hiss(t, 0.1, 0.05, { kind: 'bandpass', q: 2, from: 400, to: 1400, attack: 0.01 });
+  }),
+
+  // ...and a hollow "chomp" as its jaws snap shut. Not loud: it's a cartoon turtle.
+  snap: () => play('snap', 0.15, (t) => {
+    tone(520, 180, t, 0.07, 0.08, { type: 'triangle', filter: 1800, attack: 0.003 });
+    tone(140, 90, t, 0.12, 0.05, { attack: 0.003, echo: 0.4 });
+    hiss(t, 0.04, 0.04, { kind: 'highpass', from: 2500, to: 1800, attack: 0.002 });
+  }),
+
   // The scare: a quick squeak, and a whoosh as it darts away.
   startle: () => play('startle', 0.3, (t) => {
     tone(900, 1500, t, 0.09, 0.07);

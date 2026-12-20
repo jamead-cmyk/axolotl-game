@@ -31,6 +31,7 @@ import { LEVEL1 } from '../levels/level1.js';
 import { sfx } from '../systems/sounds.js';
 import { drawingKey } from '../art/drawings.js';
 import { onResize } from './layout.js';
+import TurtleLook from '../art/turtleLook.js';
 
 const PRACTICE_SECONDS = 10;
 const STEP_TIMEOUT = 18;        // a move that gets stuck moves on after this many seconds
@@ -448,7 +449,7 @@ export default class LearnToPlay {
     yield* this.until(() => scene.isHidden() && ax.vel.length() < 80, 4);
 
     // A turtle paddles over with its "uh-oh", looks around, and gives up.
-    const turtle = scene.add.image(pot.x + 640, pot.y - 260, ART.turtle).setScale(0.8).setDepth(18).setFlipX(true);
+    const turtle = new TurtleLook(scene, pot.x + 640, pot.y - 260, 0.8, 18).setFacing(-1);
     const stop = { x: pot.x + 250, y: pot.y - 160 };
     const start = { x: turtle.x, y: turtle.y };
     sfx.warn();
@@ -462,11 +463,11 @@ export default class LearnToPlay {
       fontFamily: FONT, fontSize: '56px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 7,
     }).setOrigin(0.5).setDepth(19);
     for (let t = 0; t < 1.6; t += this.dt) {
-      turtle.setFlipX(Math.floor(t / 0.4) % 2 === 0); // looking left and right
+      turtle.setFacing(Math.floor(t / 0.4) % 2 === 0 ? -1 : 1); // looking left and right
       yield;
     }
     huh.destroy();
-    turtle.setFlipX(false);
+    turtle.setFacing(1);
     for (let t = 0; t < 1.3; t += this.dt) {
       const k = t / 1.3;
       turtle.setPosition(stop.x + 420 * k, stop.y - 40 * k).setAlpha(1 - k);

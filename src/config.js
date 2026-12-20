@@ -123,14 +123,52 @@ export const SHRIMP = {
 
 // Threats: the baby snapping turtle.
 export const THREAT = {
-  noticeRadius: 380,     // it notices the axolotl this close (unless it's hiding in a pot)
-  warnTime: 0.9,         // seconds of warning (ripple and sound) before it swims over
-  patrolSpeed: 60,       // slow paddling while it looks around
-  chaseSpeed: 150,       // swimming toward the axolotl (much slower than the axolotl)
+  // December 20, 2026: the snapping turtles got 50% more aggressive. Each
+  // "how keen" number below went up by half (or, for the warning, the wait
+  // went down by a third): they notice from 50% farther, paddle and chase 50%
+  // faster, keep chasing 50% longer and look around a wider part of the tank.
+  // The axolotl still swims faster (MOVE.swimSpeed 330), the warning still
+  // comes first, and the short reset after a scare is the same.
+  noticeRadius: 570,     // it notices the axolotl this close (was 380; not while it's hiding)
+  warnTime: 0.6,         // seconds of warning (ripple and sound) before it swims over (was 0.9)
+  patrolSpeed: 90,       // paddling while it looks around (was 60)
+  chaseSpeed: 225,       // swimming toward the axolotl or a food (was 150)
   scareDistance: 25,     // "almost touching": the gap between them that sets off a scare
   backOffTime: 4,        // seconds it swims away after a scare, so the player can recover
-  giveUpTime: 7,         // seconds of chasing before it loses interest
+  giveUpTime: 10.5,      // seconds of chasing before it loses interest (was 7)
+  lookAround: 375,       // how far past its own part of the tank it watches (was 250)
   escapeSpeed: 820,      // the axolotl's own escape dash
+
+  // Going after food (design doc, section 9, "Snapping turtles"): good and bad
+  // foods in the water alike, but never rare finds or the gift bubble.
+  foodNotice: 260,       // it goes after a food this close to it ("close enough")
+  huntTime: 6,           // seconds it goes after one food before giving up
+
+  // The strike, like a real snapping turtle's: it pulls its head back a moment
+  // (the tell), shoots its neck out with its jaws open, snaps them shut, holds,
+  // and pulls its head back in slowly.
+  strike: {
+    cock: 0.22,          // seconds pulling the head back (the axolotl can still dodge)
+    shoot: 0.07,         // seconds for the neck to shoot out
+    snap: 0.08,          // seconds the jaws take to snap shut
+    hold: 0.18,          // seconds it holds still, neck out
+    back: 0.45,          // seconds to pull the head back in
+    restNeck: 6,         // how far the neck sticks out normally, in pixels
+    maxNeck: 64,         // how far it can shoot out, in pixels (about two thirds of the shell)
+    maxAngle: 1.0,       // how far up or down it can aim, in radians (about 57 degrees)
+    bite: 34,            // a food this close to the beak tip when the jaws snap is eaten
+    cooldown: 0.9,       // seconds before it can strike again
+  },
+};
+
+// Hatchlings (design doc, section 9, "Snapping turtles"): tiny baby turtles that
+// just paddle around their part of the tank. They're harmless: they never chase,
+// strike, scare or eat anything.
+export const HATCHLING = {
+  size: 50,              // drawn about this many pixels wide
+  speed: [35, 55],       // paddling speed, pixels a second (each one picks its own)
+  breathChance: 0.3,     // when it picks a new spot, the chance it goes up for air instead
+  breathTime: [1.5, 3],  // seconds it floats at the top for a breath
 };
 
 // Hiding plants (design doc, section 9, "Hiding plants"): light green Anubias and

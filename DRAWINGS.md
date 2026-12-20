@@ -1,6 +1,6 @@
 # Drawings to replace
 
-Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16), the hiding plants (section 9) and the snails (section 4) is a real PNG file in
+Every picture for the "Coming back", sharing and growing-up parts of the game (design doc, section 16), the hiding plants and the turtles (section 9) and the snails (section 4) is a real PNG file in
 `public/assets/drawings/`. The game loads whatever file is there, so a new drawing needs **no code change**:
 
 1. Draw the picture (any size; the sizes below are what the stand-in uses and how big it shows on a 1280 x 720 screen).
@@ -55,6 +55,18 @@ Level foods that crawl on the sand and stone piles (design doc, section 4, "Snai
 |---|---|---|
 | `Food_Snail_Bladder.png` | 96 x 72 | Good food: a small bladder snail with a round, light honey-colored shell (a little speckled), a pale foot and two thin feelers. Facing right. Shown small, about 40 pixels wide. |
 | `Food_Bad_Snail_Trumpet.png` | 192 x 112 | Bad food: a big trumpet snail with a long, pointy, dark brown shell with tan flecks and a near-black outline, a gray foot and feelers. Facing right. Shown big, about 86 pixels wide. |
+
+## Turtles
+
+The snapping turtles in level 1 are put together from four pictures, so the neck can shoot out when one strikes (design doc, section 9, "Snapping turtles"). Keep the parts lined up the way the stand-ins are: the neck comes out of the shell's front, and the back of the head is at the head picture's left edge. The hatchlings are tiny, harmless baby turtles.
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Threat_SnappingTurtle_Body.png` | 200 x 120 | Snapping turtle: the body with no head: shell with ridges, legs, pointy tail. Facing right. The neck comes out of the front of the shell at about 156, 66 (keep that spot there). |
+| `Threat_SnappingTurtle_Neck.png` | 64 x 28 | Snapping turtle: a piece of wrinkly neck, drawn sideways. The game stretches it as long as the neck needs to be (short at rest, long when it strikes), so keep it simple: an even tube. |
+| `Threat_SnappingTurtle_Head.png` | 84 x 60 | Snapping turtle: the head with its jaws shut, hooked beak, grumpy eye. Facing right. The back of the head (where the neck joins) is at the left edge, the beak tip at the right edge. |
+| `Threat_SnappingTurtle_HeadOpen.png` | 84 x 60 | Snapping turtle: the same head with its jaws wide open, for the strike. Keep the back of the head and the eye in the same place as in the shut one. |
+| `Critter_Hatchling.png` | 96 x 64 | Hatchling: a tiny, cute baby turtle with a round shell, big head and big eye. Harmless; just paddles around. Facing right. Shown small, about 50 pixels wide. |
 
 ## Home tank
 

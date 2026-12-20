@@ -92,6 +92,14 @@ export const LEVEL1 = {
     { x: 3700, y: 620, minX: 3300, maxX: 4150, minY: 450, maxY: 880 },
   ],
 
+  // A few hatchlings (design doc, section 9, "Snapping turtles"): tiny baby
+  // turtles that just paddle around their part of the tank. Harmless.
+  hatchlings: [
+    { x: 1350, y: 560, minX: 1100, maxX: 1700, minY: 420, maxY: 820 },
+    { x: 2600, y: 800, minX: 2350, maxX: 3050, minY: 450, maxY: 880 },
+    { x: 4350, y: 520, minX: 4150, maxX: 4650, minY: 420, maxY: 820 },
+  ],
+
   // Rare finds (design doc, section 16, "Coming back"). Now and then one rare
   // food turns up at one of these spots (a different one each time).
   rareSpots: [
