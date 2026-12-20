@@ -845,7 +845,7 @@ export default class PlayScene extends Phaser.Scene {
     drawStars(0);
     stars.add(g);
     const orbit = { turn: 0 };
-    this.tweens.add({
+    const spin = this.tweens.add({
       targets: orbit, turn: Math.PI * 2, duration: 900, repeat: -1, onUpdate: () => drawStars(orbit.turn),
     });
     this.tweens.add({ targets: ax.sprite, angle: { from: -12, to: 12 }, duration: 220, yoyo: true, repeat: 3 });
@@ -853,6 +853,7 @@ export default class PlayScene extends Phaser.Scene {
     this.time.delayedCall(HEALTH.dizzyTime * 1000, () => {
       cam.fadeOut(450, 11, 42, 58);
       this.time.delayedCall(480, () => {
+        spin.stop();
         stars.destroy();
         this.wakeUp();
         cam.fadeIn(500, 11, 42, 58);
