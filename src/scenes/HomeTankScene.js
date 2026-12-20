@@ -22,7 +22,7 @@ import { DECORATIONS } from '../content/collection.js';
 import { TANK } from '../config.js';
 import { scaleFor, stageFor, stageProgress } from '../systems/growth.js';
 import { visitorFor, meetVisitor, checkMorphs, dayKey } from '../systems/progress.js';
-import { loadSave, writeSave } from '../systems/save.js';
+import { loadSave, writeSave, axolotlName } from '../systems/save.js';
 import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
@@ -344,7 +344,7 @@ export default class HomeTankScene extends Phaser.Scene {
     this.tweens.add({ targets: this.visitor, y: this.visitor.y - 30, duration: 200, yoyo: true });
     showNewThing(this, {
       picture: v.picture,
-      title: first ? `A visitor: ${v.name}!` : `Hello again, ${v.name}!`,
+      title: first ? `A visitor for ${axolotlName(this.save)}: ${v.name}!` : `The ${v.name.toLowerCase()} came back to see ${axolotlName(this.save)}!`,
       text: v.fact,
     }, () => showNewThings(this, earned.map((id) => describeNew({ kind: 'morph', id }))));
   }

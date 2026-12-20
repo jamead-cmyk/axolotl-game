@@ -7,6 +7,7 @@
 import { DRAW, addDrawing, drawingKey, fitImage } from '../art/drawings.js';
 import { sfx } from '../systems/sounds.js';
 import { RARE_MORPHS, FACTS, DECORATIONS } from '../content/collection.js';
+import { loadSave, axolotlName, axolotlNames } from '../systems/save.js';
 
 const FONT = 'Arial Rounded MT Bold, Arial, sans-serif';
 const DEPTH = 900;
@@ -31,9 +32,10 @@ export function showNewThing(scene, thing, onClose) {
   if (thing.glow) keep(scene.add.circle(W / 2, H / 2 - 40 * fit, 95 * fit, 0x9bff7a, 0.35));
   const pic = keep(scene.add.image(W / 2, H / 2 - 40 * fit, drawingKey(scene, thing.picture)));
   fitImage(pic, 260 * fit, 200 * fit);
-  keep(scene.add.text(W / 2, H / 2 + 100 * fit, thing.title || '', {
+  const title = keep(scene.add.text(W / 2, H / 2 + 100 * fit, thing.title || '', {
     fontFamily: FONT, fontSize: `${Math.round(40 * fit)}px`, color: '#e0538a', align: 'center',
   }).setOrigin(0.5));
+  if (title.width > 560 * fit) title.setScale((560 * fit) / title.width); // a long name: smaller
   if (thing.text) {
     keep(scene.add.text(W / 2, H / 2 + 150 * fit, thing.text, {
       fontFamily: FONT, fontSize: `${Math.round(24 * fit)}px`, color: '#3a2430', align: 'center',
@@ -86,7 +88,7 @@ export function foundBanner(scene, picture, title) {
 export function describeNew(item) {
   if (item.kind === 'morph') {
     const m = RARE_MORPHS.find((x) => x.id === item.id);
-    return m && { picture: m.badge, title: `New morph: ${m.name}!`, text: 'Try it on the dress-up screen.', glow: m.glow };
+    return m && { picture: m.badge, title: `New morph: ${m.name}!`, text: `Try it on ${axolotlName(loadSave())} on the dress-up screen.`, glow: m.glow };
   }
   if (item.kind === 'fact') {
     const f = FACTS.find((x) => x.id === item.id);
@@ -94,7 +96,7 @@ export function describeNew(item) {
   }
   if (item.kind === 'decor') {
     const d = DECORATIONS.find((x) => x.id === item.id);
-    return d && { picture: d.picture, title: 'For your home tank!', text: d.name };
+    return d && { picture: d.picture, title: `For ${axolotlNames(loadSave())} home tank!`, text: d.name };
   }
   return null;
 }

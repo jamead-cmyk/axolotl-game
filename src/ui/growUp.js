@@ -12,6 +12,7 @@ import { ART } from '../art/artList.js';
 import { DRAW, addDrawing, drawingSize } from '../art/drawings.js';
 import { MOVES } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
+import { loadSave, axolotlName } from '../systems/save.js';
 
 const FONT = 'Arial Rounded MT Bold, Arial, sans-serif';
 const DEPTH = 950;
@@ -53,10 +54,13 @@ export function showGrowUp(scene, { stage, fromScale, toScale, onDone }) {
   const badge = keep(addDrawing(scene, cx, cy - 205 * fit, stage.badge, fit));
   const badgeScale = badge.scale;
   badge.setScale(0);
-  const title = keep(scene.add.text(cx, cy + 128 * fit, `${stage.name}!`, {
+  // "Albus is a juvenile!" with the player's axolotl's name, smaller if it's long.
+  const words = `${axolotlName(loadSave())} is ${stage.id === 'adult' ? 'an' : 'a'} ${stage.name.toLowerCase()}!`;
+  const title = keep(scene.add.text(cx, cy + 128 * fit, words, {
     fontFamily: FONT, fontSize: `${Math.round(58 * fit)}px`, color: '#ffd6e6',
     stroke: '#e0538a', strokeThickness: Math.round(10 * fit),
   }).setOrigin(0.5).setAlpha(0));
+  if (title.width > W - 60) title.setScale((W - 60) / title.width);
   scene.time.delayedCall(1150, () => {
     sfx.growUp();
     scene.tweens.add({ targets: badge, scale: badgeScale, duration: 450, ease: 'Back.easeOut' });

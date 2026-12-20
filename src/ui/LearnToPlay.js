@@ -30,6 +30,7 @@ import { LEVEL, ENERGY, MOVE } from '../config.js';
 import { LEVEL1 } from '../levels/level1.js';
 import { sfx } from '../systems/sounds.js';
 import { drawingKey } from '../art/drawings.js';
+import { loadSave, axolotlName } from '../systems/save.js';
 import { onResize } from './layout.js';
 import TurtleLook from '../art/turtleLook.js';
 
@@ -571,7 +572,9 @@ export default class LearnToPlay {
     for (let i = 0; i < STEPS.length; i++) {
       const step = STEPS[i];
       this.scene.setEnergy(step.id === 'land' ? Math.max(this.scene.energy, 30) : FULL);
-      this.showBanner(i, this.touch ? step.touch : step.mouse, step.icons, step.bad);
+      // "The axolotl" in the words becomes the player's axolotl's name (Albus until named).
+      const words = (this.touch ? step.touch : step.mouse).replace(/\bthe axolotl\b/gi, axolotlName(loadSave()));
+      this.showBanner(i, words, step.icons, step.bad);
       this.stepTime = 0;
       const moves = this[step.id]();
       while (!moves.next().done) {

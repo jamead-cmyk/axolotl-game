@@ -38,6 +38,11 @@ export function axolotlName(save) {
   return name || DEFAULT_NAME;
 }
 
+// "Albus's", "Noodle's": for words like "Albus's home tank".
+export function axolotlNames(save) {
+  return `${axolotlName(save)}'s`;
+}
+
 export function loadSave() {
   try {
     const text = window.localStorage.getItem(SAVE_KEY);
