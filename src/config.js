@@ -127,13 +127,14 @@ export const SHRIMP = {
   standHeight: 11,       // its middle sits this far above the sand
   scale: 0.85,           // drawn size
   spinyScale: 1.02,      // the spiny shrimp (bad) is drawn 20% bigger than the cherry shrimp
-  // Rare colors (design doc, section 16, "Rare finds"): each cherry shrimp that
+  // Rare colors (design doc, section 4, "Shrimp"): each cherry shrimp that
   // appears has this chance of being blue, the same of being yellow and the same
-  // of being green, so each color is about 3% as common as the red ones.
-  rareColorChance: 0.03,
+  // of being green (4 in 1,000 each). Lowered December 20, 2026 so rare finds
+  // feel rare: all nine rare colors together are about 1.8% of cherry shrimp.
+  rareColorChance: 0.004,
   // Very rare morphs (real color varieties): orange sakura, black rose, chocolate,
-  // snowball, red rili and carbon rili, each this chance (1 in 100 shrimp).
-  veryRareColorChance: 0.01,
+  // snowball, red rili and carbon rili, each this chance (1 in 1,000 shrimp).
+  veryRareColorChance: 0.001,
   rareTwinkleEvery: [1.2, 2.2], // seconds between a rare one's twinkles
 };
 
