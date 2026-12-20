@@ -61,6 +61,7 @@ export default class CustomizeScene extends Phaser.Scene {
     const saved = loadSave().look;
     this.look = normalizeLook(data.look || saved || DEFAULT_LOOK);
     this.tab = data.tab || 'morph';
+    this.openNameBox = Boolean(data.askName); // ?show=name (play-testing shortcut)
     this.myTextures = [];   // pictures this screen drew; removed when it closes
     this.optionItems = [];  // the current tab's buttons
 
@@ -90,16 +91,21 @@ export default class CustomizeScene extends Phaser.Scene {
       color: '#ffd6e6', stroke: '#e0538a', strokeThickness: 7,
     }).setOrigin(0.5);
     this.showName();
+    const editName = () => askName(axolotlName(loadSave()), (name) => {
+      const save = loadSave();
+      save.name = name;
+      writeSave(save);
+      sfx.ready();
+      this.showName();
+    });
     addDrawingButton(this, lx + W * 0.17, 78, DRAW.buttonName, 0.62, () => {
       sfx.tap();
-      askName(axolotlName(loadSave()), (name) => {
-        const save = loadSave();
-        save.name = name;
-        writeSave(save);
-        sfx.ready();
-        this.showName();
-      });
+      editName();
     });
+    if (this.openNameBox) {
+      this.openNameBox = false;
+      editName();
+    }
 
     // ---------- tabs (top right) ----------
     // The full-screen button has the top-right corner, so the tabs stop short of it.
