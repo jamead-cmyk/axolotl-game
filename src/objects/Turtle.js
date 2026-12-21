@@ -40,9 +40,9 @@ const RADIUS = 52;        // roughly how big its body is, for "almost touching"
 const ST = THREAT.strike;
 
 // Can a turtle go after this food? Foods in the water only, and never a rare
-// find, the gift bubble or anything found once.
+// find, the gift bubble, anything found once or a food in a trap bubble.
 export function turtleCanEat(item) {
-  if (!item.alive || item.captured) return false;
+  if (!item.alive || item.captured || item.trapped) return false; // (a food in a trap bubble is the axolotl's)
   const info = item.info;
   if (info.rare || info.gift || info.once || info.land) return false;
   if (!item.sprite.visible) return false;

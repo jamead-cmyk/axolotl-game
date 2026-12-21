@@ -21,11 +21,12 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=sneak eats cherry shrimp one after another to show the sneak streak, its bonuses and milestones (nothing is saved).
 // ?show=gills swims back and forth, sneaking slowly with the gills slicked back, then fast with them up and out (nothing is saved).
 // ?show=frenzy eats worms quickly to start a feeding frenzy, then lets it run out (nothing is saved).
+// ?show=bubbletrap hides in a plant and blows trap bubbles at shrimp and worms, darting out to eat some (nothing is saved).
 // ?show=done opens the end-of-level screen, to try its home tank, play again and home buttons.
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene',
+  hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene',
   done: 'CompleteScene',
 };
 const SHORTCUT_DATA = {
@@ -35,6 +36,7 @@ const SHORTCUT_DATA = {
   juvenile: { growUpPreview: 'juvenile' },
   adult: { growUpPreview: 'adult' },
   hide: { hidePreview: true },
+  bubbletrap: { trapPreview: true },
   learn: { learn: true },
   turtles: { turtlePreview: true },
   shrimp: { shrimpPreview: true },

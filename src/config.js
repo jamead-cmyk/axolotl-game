@@ -48,6 +48,7 @@ export const ENERGY = {
   landWalkPerSec: 3,     // cost per second while walking on land
   chargedDash: 15,       // cost of a charged (slingshot) dash
   powerGulp: GOOD_FOOD * 0.75, // cost of a power gulp while hiding: 75% of a good food's energy (3); with less, it can't do one (design doc, section 9)
+  bubbleTrap: GOOD_FOOD * 0.25, // cost of blowing a trap bubble while hiding: 25% of a good food's energy (1)
 };
 
 // Health (design doc, section 9, "Health"): four hearts, counted in quarters.
@@ -218,12 +219,31 @@ export const PLANT = {
   headNear: 140,         // ...and out to this far is "near the head": a power gulp aimed that way, in a cone
   coneAngle: 90,         // the cone's width in degrees
   coneSize: 0.49,        // the cone's area, as a share of the round gulp's (30% smaller, twice: 0.7 x 0.7); with 90 degrees it reaches 1.4 x the circle's radius
-  powerReach: 1.5,       // the power gulp reaches 50% farther than the axolotl's gulp does now
+  powerReach: 0.75,      // the power gulp reaches 75% as far as the axolotl's gulp does now (was 1.5; halved December 21, 2026, for both the round and the aimed gulp, so sneaking up matters more)
   powerPull: 2.5,        // ...and pulls this much harder, so things in range arrive in time
   powerTime: 0.75,       // seconds a power gulp sucks
   predatorRadius: 560,   // turtles this close swim away while the axolotl hides in a plant
   predatorLeave: 5,      // ...for this many seconds at a time (again if they come back)
   predatorLeaveSpeed: 240, // how fast they swim off
+};
+
+// The bubble trap (design doc, section 9, "Hiding plants"): while hiding in a
+// plant, a tap out in the water (past the near-head zone) blows a bubble that
+// drifts that way. Food it touches is trapped in a floating bubble that rises
+// slowly and pops, letting the food go, so the axolotl has to dart out and eat
+// it in time. Bubbles do nothing to turtles.
+export const TRAP = {
+  distance: 2,           // how far a bubble drifts, in body lengths (256 x the drawn size; 256 pixels at baby size)
+  travelTime: 1.6,       // seconds it takes to drift that far (slowing down as it goes)
+  linger: 0.35,          // seconds it hangs at the end before popping on its own
+  radius: 26,            // the bubble's radius in pixels at baby size (a bit bigger as the axolotl grows)
+  catchSlack: 10,        // pixels of slack on "touches a food"
+  holdTime: 3,           // seconds a trapped food stays in its bubble before it pops
+  trappedRadius: 34,     // a trapped food's bubble, in pixels (any size axolotl)
+  rise: 22,              // how fast a trapped food floats up (pixels per second)
+  topGap: 60,            // ...but it stops this far below the surface
+  flashFor: 0.8,         // the trapped bubble flickers for the last this-many seconds, so the pop isn't a surprise
+  wait: 2,               // seconds after blowing one before the next can be blown
 };
 
 // Worms (design doc, section 4). Sizes are how big each is drawn (earthworms

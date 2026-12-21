@@ -18,7 +18,9 @@
 //     swims in front of them. Double-tap a plant's middle, close enough that a
 //     dash would reach it, and it hides behind it, head and tail tip showing.
 //     Turtles can't see it there and swim away. Tap its head for a power gulp,
-//     which sucks in everything in range, bad foods too. Double-tap outside the plant to
+//     which sucks in everything close by, bad foods too. Tap out in the water to
+//     blow a trap bubble that way: food it touches floats up in a bubble for a
+//     few seconds, so dart out and eat it. Double-tap outside the plant to
 //     come out.
 //   - Fill the energy bar past the flag, then press on the axolotl, pull back
 //     and let go (a slingshot) to smash the sticks plugging the big pot at the
@@ -34,13 +36,14 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
 import Hatchling from '../objects/Hatchling.js';
 import Foods from '../objects/Foods.js';
 import Plants from '../objects/Plants.js';
+import BubbleTrap from '../objects/BubbleTrap.js';
 import { coverAt, powerGulpArea } from '../objects/hiding.js';
 import EnergyMeter from '../ui/EnergyMeter.js';
 import Hearts, { heartKey } from '../ui/Hearts.js';
@@ -99,8 +102,12 @@ export default class PlayScene extends Phaser.Scene {
     // sneaking slowly, then swimming fast, to see the gills slick back and
     // stand up again (nothing is saved).
     this.gillsPreviewOn = Boolean(data.gillsPreview);
+    // ?show=bubbletrap: a practice tank where the axolotl hides in a plant and
+    // blows trap bubbles at shrimp and worms, then darts out to eat one (nothing is saved).
+    this.trapPreviewOn = Boolean(data.trapPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
-      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn;
+      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
+      this.trapPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -155,6 +162,9 @@ export default class PlayScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.frenzySparkleAt = 0;
     this.foods = new Foods(this, LEVEL1.foods);
+    // The bubble trap (design doc, section 9): blown from a hiding plant.
+    this.bubbleTrap = new BubbleTrap(this);
+    this.pendingBubble = null; // a tap waiting to see if it's half of a double tap
     // The turtles and hatchlings stay away while learning to play.
     const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
@@ -191,8 +201,9 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn ? null : new LearnToPlay(this);
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
+      if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
       if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
       if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
@@ -669,6 +680,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.hideCover && this.hideCover !== cover) this.hideCover.setInFront(false);
     this.press = null;
     this.lastTap = null;
+    this.cancelBubble();
     ax.hideIn(cover);
     cover.setInFront(true);
     cover.rustle();
@@ -683,6 +695,7 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     this.hideCover = null;
     this.lastTap = null;
+    this.cancelBubble();
     cover.setInFront(false);
     cover.rustle();
     const dir = new Phaser.Math.Vector2(x - ax.x, y - ax.y);
@@ -742,7 +755,9 @@ export default class PlayScene extends Phaser.Scene {
 
   // A tap or press while hiding: on or near the head is a power gulp; a double tap
   // outside the cover comes out (or, on another cover's middle in reach,
-  // moves behind that one). Anything else gets a little "tap tap" hint.
+  // moves behind that one). A single tap anywhere else blows a trap bubble that
+  // way, once it's clear the tap wasn't the first half of a double tap. A long
+  // press gets a little "tap tap" hint.
   hiddenTap(pointer, quick) {
     const ax = this.axolotl;
     const p = this.worldPoint(pointer);
@@ -769,9 +784,15 @@ export default class PlayScene extends Phaser.Scene {
     }
     const first = this.isDoubleTap(pointer);
     if (!first) {
-      this.tapHint(p.x, p.y, 1);
+      // Maybe a bubble: wait just long enough to know it isn't a double tap.
+      this.cancelBubble();
+      this.pendingBubble = this.time.delayedCall(PLANT.doubleTapTime, () => {
+        this.pendingBubble = null;
+        this.blowBubble(p.x, p.y);
+      });
       return;
     }
+    this.cancelBubble();
     const cover = this.hideCover;
     if (cover.contains(p.x, p.y)) {
       cover.rustle();
@@ -780,6 +801,93 @@ export default class PlayScene extends Phaser.Scene {
     const other = coverAt(this.covers, p.x, p.y);
     if (other && other !== cover && this.canReachCover(other, head.x, head.y)) this.hideBehind(other);
     else this.leaveCover(p.x, p.y);
+  }
+
+  // The bubble trap (design doc, section 9): blow a bubble from the mouth toward
+  // (x, y). One at a time with a short wait between, and a small energy cost
+  // (free in a feeding frenzy). BubbleTrap.js does the rest.
+  blowBubble(x, y) {
+    const ax = this.axolotl;
+    if (!this.hideCover || ax.mode !== 'hide' || this.knockedOut || this.finished) return;
+    if (!this.bubbleTrap.canBlow()) {
+      this.tapHint(x, y, 1); // still blowing the last one, or catching its breath
+      return;
+    }
+    if (!this.spendEnergy(ENERGY.bubbleTrap)) {
+      ax.wiggleTime = 0.5;
+      sfx.wiggle();
+      return;
+    }
+    const mouth = ax.mouth();
+    const dir = new Phaser.Math.Vector2(x - mouth.x, y - mouth.y);
+    if (dir.length() < 1) dir.set(-ax.tailSide, -0.2);
+    dir.normalize();
+    ax.showFace(ART.axolotlEat, 0.3); // lips out for the blow
+    this.bubbleTrap.blow(mouth, dir, ax.baseScale / 0.5);
+  }
+
+  cancelBubble() {
+    if (this.pendingBubble) this.pendingBubble.remove(false);
+    this.pendingBubble = null;
+  }
+
+  // ?show=bubbletrap: hide behind the second plant; every few seconds a cherry
+  // shrimp (or a worm) turns up out in the water and the axolotl blows a trap
+  // bubble at it. Every other time it darts out, eats the trapped food and
+  // hides again; otherwise the bubble lets the food go (and now and then a
+  // bubble misses and pops on its own). Just to look: nothing is saved.
+  trapPreview() {
+    const ax = this.axolotl;
+    const cover = this.covers[1] || this.covers[0];
+    if (!cover) return;
+    const hide = () => {
+      ax.sprite.setPosition(cover.x + cover.width / 2 + 120, cover.hideSpot().y);
+      ax.vel.set(0, 0);
+      ax.setMode('water');
+      this.hideBehind(cover);
+    };
+    hide();
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(cover.x, cover.hideSpot().y - 60);
+    let n = 0;
+    let last = null;
+    const round = () => {
+      if (this.hideCover !== cover || ax.mode !== 'hide') hide();
+      // Clear away the last round's food, so they don't pile up.
+      if (last && last.alive && !last.trapped) this.foods.eat(last, Infinity);
+      this.setEnergy(this.maxEnergy);
+      const kind = n % 4;
+      n += 1;
+      const away = -ax.tailSide;
+      const m = ax.mouth();
+      const fx = m.x + away * 190;
+      const fy = m.y - 70;
+      let item = null;
+      if (kind !== 3) {
+        item = this.foods.add(kind === 1 ? 'bloodworm' : 'cherryShrimp', fx, fy);
+        // A preview shrimp hovers right there (no walking off).
+        if (item.info.dart) { item.pos.set(fx, fy); item.home.set(fx, fy); item.walker = false; }
+        item.sprite.setPosition(fx, fy);
+        last = item;
+      }
+      // Aim at the food (or, the miss, up and away from any food).
+      this.time.delayedCall(500, () => {
+        const target = kind === 3 ? { x: m.x + away * 120, y: m.y - 260 } : { x: item.pos.x + item.pull.x, y: item.pos.y + item.pull.y };
+        this.blowBubble(target.x, target.y);
+      });
+      // Every other catch: dart out and eat it while it's trapped, then hide again.
+      if (kind === 0 || kind === 1) {
+        this.time.delayedCall(2400, () => {
+          if (!item || !item.alive || !item.trapped) return;
+          const tx = item.pos.x + item.pull.x;
+          const ty = item.pos.y + item.pull.y;
+          this.leaveCover(tx, ty);
+          this.time.delayedCall(150, () => { if (item.alive) ax.dash(tx, ty); });
+        });
+      }
+    };
+    this.time.delayedCall(200, round);
+    this.time.addEvent({ delay: 5200, loop: true, callback: round });
   }
 
   // ?show=hide: hide behind the second plant and, every couple of seconds, do a
@@ -1662,6 +1770,7 @@ export default class PlayScene extends Phaser.Scene {
     }
     this.updateFrenzy(time);
     const sucking = this.foods.update(dt, time, ax);
+    this.bubbleTrap.update(dt, this.foods);
 
     // Hiding plants sway; a hiding axolotl moves along with its cover.
     this.plants.update(dt, time);

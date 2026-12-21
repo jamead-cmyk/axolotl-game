@@ -611,6 +611,25 @@ export const sfx = {
     tone(520, 1100, t + 0.62, 0.07, 0.05);
   }),
 
+  // The bubble trap (design doc, section 9): a soft "pfff" of breath and a
+  // round, rising "bloop" as the bubble comes out...
+  bubbleBlow: () => play('bubbleBlow', 0.2, (t) => {
+    hiss(t, 0.18, 0.05, { kind: 'bandpass', q: 1.5, from: 900, to: 1600, attack: 0.03, echo: 0.4 });
+    tone(330, 620, t + 0.08, 0.16, 0.06, { echo: 0.8 });
+    bubble(t + 0.2, 0.025, 700, 900);
+  }),
+  // ...a springy "boing-oing" when it wraps around a food...
+  bubbleTrap: () => play('bubbleTrap', 0.2, (t) => {
+    tone(520, 780, t, 0.1, 0.06, { echo: 0.8, vibrato: { rate: 18, depth: 25 } });
+    tone(780, 1040, t + 0.1, 0.16, 0.045, { echo: 1, vibrato: { rate: 14, depth: 30 } });
+  }),
+  // ...and a bright little "pip!" when a bubble pops (quieter when the axolotl bursts it eating).
+  bubblePop: (quiet = false) => play('bubblePop', 0.08, (t) => {
+    const v = quiet ? 0.5 : 1;
+    tone(1300, 2100, t, 0.04, 0.05 * v);
+    hiss(t, 0.05, 0.04 * v, { kind: 'highpass', q: 1, from: 3000, echo: 0.3 });
+  }),
+
   // A food coming back: a very faint pop.
   respawn: () => play('respawn', 0.2, (t) => tone(900, 1300, t, 0.06, 0.018, { echo: 0.5 })),
 
