@@ -302,6 +302,14 @@ export const SNEAK = {
   milestoneHeal: 4,      // ...a whole heart back
   milestoneEnergy: 10,   // ...and this much extra energy
   showFrom: 2,           // the streak counter (top left) shows from this many in a row
+  // Sneak speed (December 21, 2026): guided slower than this, in the water or
+  // walking on the sand, the axolotl is sneaking. It swims silently (no swim
+  // bubble sound) and its gills slick back along its head; faster, the gills
+  // stand up and out again. Other things that care about a slow approach should
+  // use this same number (or Axolotl's sneaking flag).
+  quietSpeed: 120,       // pixels a second (top swimming speed is 330)
+  sneakAfter: 0.2,       // seconds it must stay that slow before it counts, so a quick start or turn doesn't flicker the gills
+  gillEase: 6,           // how quickly the gills move between the two poses (about half a second)
 };
 
 // The home tank (design doc, section 16, "Coming back").

@@ -49,18 +49,35 @@ const tailKey = (i) => (TAIL_BENDS[i] === 0 ? ART.axolotlSwim : `${ART.axolotlSw
 const WALK_FRAMES = 6;
 const walkKey = (i) => `${ART.axolotlSwim}_Walk${i}`;
 
-// The swimming picture for a point in the tail's wiggle (phase 0 to 1, repeating).
-export function swimKey(phase, scene) {
-  const bend = Math.sin(phase * Math.PI * 2);
-  const key = tailKey(Math.round((bend + 1) * 2));
+// Sneaking (design doc, section 16, "Sneaking up on shrimp"): while it creeps
+// along slowly, the gills slick back along its head; at any other time they
+// stand up and out. Each side-view swimming and walking picture also comes in
+// GILL_STEPS in-between gill poses, so Axolotl.js can blend from one pose to
+// the other a step at a time. gill runs from 0 (up and out) to 1 (slicked back).
+export const GILL_STEPS = 4;
+const gillName = (key, n) => (n > 0 ? `${key}_Sneak${n}` : key);
+function withGills(key, gill, scene) {
+  const n = Math.round(Math.max(0, Math.min(1, gill || 0)) * GILL_STEPS);
+  if (n > 0 && scene.textures.exists(gillName(key, n))) return gillName(key, n);
   return scene.textures.exists(key) ? key : ART.axolotlSwim;
 }
 
+// The swimming picture for a point in the tail's wiggle (phase 0 to 1, repeating),
+// with the gills gill of the way to slicked back.
+export function swimKey(phase, scene, gill = 0) {
+  const bend = Math.sin(phase * Math.PI * 2);
+  return withGills(tailKey(Math.round((bend + 1) * 2)), gill, scene);
+}
+
 // The walking picture for a point in its step (phase 0 to 1, repeating).
-export function walkingKey(phase, scene) {
+export function walkingKey(phase, scene, gill = 0) {
   const i = ((Math.floor(phase * WALK_FRAMES) % WALK_FRAMES) + WALK_FRAMES) % WALK_FRAMES;
-  const key = walkKey(i);
-  return scene.textures.exists(key) ? key : ART.axolotlSwim;
+  return withGills(walkKey(i), gill, scene);
+}
+
+// The plain side picture (not swimming or walking), with the gills as above.
+export function sideKey(scene, gill = 0) {
+  return withGills(ART.axolotlSwim, gill, scene);
 }
 
 // The same, for a set of three pictures made for one look (the customizing preview).
@@ -297,10 +314,11 @@ function drawLeg(g, color, hipX, hipY, swing, lift) {
   g.fillPoints(ellipsePoints(cx, cy, 8, 12, -swing, 16), true);
 }
 
-// pose: { tail: -1..1, walk: null or 0..1 }. tail bends the tail up or down
-// (the swimming wiggle). walk is where it is in a step: the legs swing in
-// pairs (near front with far back, then near back with far front), lifting
-// as they step forward, and the tail sways a little.
+// pose: { tail: -1..1, walk: null or 0..1, gills: 0..1 }. tail bends the tail
+// up or down (the swimming wiggle). walk is where it is in a step: the legs
+// swing in pairs (near front with far back, then near back with far front),
+// lifting as they step forward, and the tail sways a little. gills is how far
+// the gills are slicked back for sneaking: 0 up and out, 1 flat along the head.
 function drawSide(g, look, mood, pose = {}) {
   const P = palette(look);
   const walk = typeof pose.walk === 'number' ? pose.walk : null;
@@ -335,11 +353,16 @@ function drawSide(g, look, mood, pose = {}) {
   // separately, looking out at you (see drawHideFace).
   if (pose.noHead) return;
 
-  // Gills behind the head: three up, one down
-  drawGill(g, 172, 44, -2.2, 34, look, P);
-  drawGill(g, 176, 46, -1.75, 38, look, P);
-  drawGill(g, 181, 50, -1.3, 32, look, P);
-  drawGill(g, 174, 86, 2.2, 28, look, P);
+  // Gills behind the head: three up, one down. Sneaking slicks them back:
+  // their roots slide to the back of the head and each one swings round to
+  // lie flat, pointing back along the body like slicked-back hair.
+  const k = Math.max(0, Math.min(1, pose.gills || 0));
+  const to = (a, b) => a + (b - a) * k;
+  const len = to(1, 0.95);
+  drawGill(g, to(172, 158), to(44, 38), to(-2.2, -2.92), 34 * len, look, P);
+  drawGill(g, to(176, 157), to(46, 47), to(-1.75, -3.0), 38 * len, look, P);
+  drawGill(g, to(181, 159), to(50, 56), to(-1.3, -3.08), 32 * len, look, P);
+  drawGill(g, to(174, 162), to(86, 86), to(2.2, 2.95), 28 * len, look, P);
 
   // Head: much puffier for the big gulp
   const puff = mood === 'eat' ? 16 : 0;
@@ -593,6 +616,19 @@ export function makeAxolotlTextures(scene, look) {
   for (const [key, pose] of moving) {
     if (!keep(ART.axolotlSwim)) makeLookTexture(scene, key, L, 'side', 'happy', pose);
     else if (scene.textures.exists(key)) scene.textures.remove(key);
+  }
+  // The same swimming and walking pictures (and the plain one) with the gills
+  // part way and all the way slicked back, for sneaking.
+  const sneaky = [
+    ...TAIL_BENDS.map((bend, i) => [tailKey(i), { tail: bend }]),
+    ...Array.from({ length: WALK_FRAMES }, (_, i) => [walkKey(i), { walk: i / WALK_FRAMES }]),
+  ];
+  for (const [key, pose] of sneaky) {
+    for (let n = 1; n <= GILL_STEPS; n++) {
+      const name = gillName(key, n);
+      if (!keep(ART.axolotlSwim)) makeLookTexture(scene, name, L, 'side', 'happy', { ...pose, gills: n / GILL_STEPS });
+      else if (scene.textures.exists(name)) scene.textures.remove(name);
+    }
   }
   if (!keep(ART.axolotlIdle)) {
     for (const bend of [0, 1, -1]) makeLookTexture(scene, wagKey(bend), L, 'resting', bend);

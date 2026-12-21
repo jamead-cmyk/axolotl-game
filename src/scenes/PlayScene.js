@@ -95,8 +95,12 @@ export default class PlayScene extends Phaser.Scene {
     // another, to see the sneak streak's bonuses, milestones and unlocks, and a
     // startle ending it (nothing is saved).
     this.sneakPreviewOn = Boolean(data.sneakPreview);
+    // ?show=gills: a practice tank where the axolotl swims back and forth,
+    // sneaking slowly, then swimming fast, to see the gills slick back and
+    // stand up again (nothing is saved).
+    this.gillsPreviewOn = Boolean(data.gillsPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
-      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn;
+      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -187,7 +191,8 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ? null : new LearnToPlay(this);
+      if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
       if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
@@ -1124,6 +1129,41 @@ export default class PlayScene extends Phaser.Scene {
         }
       });
     });
+  }
+
+  // ?show=gills: the axolotl swims back and forth in open water: 4 seconds
+  // sneaking (guided slowly, under SNEAK.quietSpeed) with its gills slicked
+  // back, then 2.5 seconds swimming fast with them up and out, then it turns
+  // and does the same the other way. A label at the top says which it is.
+  // Touching the screen still guides it as usual. Nothing is saved.
+  gillsPreview() {
+    const ax = this.axolotl;
+    const cx = 2200;
+    const y = 470;
+    ax.sprite.setPosition(cx - 300, y);
+    ax.setMode('water');
+    this.setEnergy(this.maxEnergy);
+    const label = this.add.text(this.scale.width / 2, 120, '', {
+      fontFamily: 'sans-serif', fontSize: '34px', color: '#ffffff', stroke: '#22404f', strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+    const plan = [
+      { lead: 24, dir: 1, secs: 4 }, { lead: 260, dir: 1, secs: 2.5 },
+      { lead: 24, dir: -1, secs: 4 }, { lead: 260, dir: -1, secs: 2.5 },
+    ];
+    let i = 0;
+    let left = plan[0].secs;
+    const onUpdate = (time, delta) => {
+      if (!ax.sprite.active) return;
+      left -= delta / 1000;
+      if (left <= 0) { i = (i + 1) % plan.length; left = plan[i].secs; }
+      const p = plan[i];
+      // Keep to open water: turn early near the ends of the stretch.
+      const x = Phaser.Math.Clamp(ax.x + p.dir * p.lead, cx - 700, cx + 700);
+      ax.guide(x, y);
+      label.setText(ax.sneaking ? 'Sneaking: gills slicked back' : 'Swimming: gills up and out');
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
   }
 
   // ?show=sneak: every 1.1 seconds the axolotl eats a cherry shrimp. At 12 in a

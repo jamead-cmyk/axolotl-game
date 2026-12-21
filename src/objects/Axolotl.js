@@ -17,10 +17,10 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, MOVE, ENERGY, THREAT, PLANT } from '../config.js';
+import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK } from '../config.js';
 import { scaleFor, moveBoosts, stageIndex } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
-import { RESTING, HIDE_FACE, restingKey, swimKey, walkingKey, hideFaceKey, hideBodyKey } from '../art/drawAxolotl.js';
+import { RESTING, HIDE_FACE, restingKey, swimKey, walkingKey, sideKey, hideFaceKey, hideBodyKey } from '../art/drawAxolotl.js';
 
 // The big gulp (design doc, section 4): how long it lasts, in seconds.
 const GULP_TIME = 0.6;
@@ -75,6 +75,9 @@ export default class Axolotl {
     this.wiggleTime = 0;          // a little wiggle (a power gulp with too little energy)
     this.gulpTime = 0;            // counts down during a big gulp
     this.soundTimer = 0;          // counts down to the next swim blip, step or bubble
+    this.sneaking = false;        // guided slower than SNEAK.quietSpeed for a moment (see updateSneak)
+    this.slowFor = 0;             // seconds it has been that slow
+    this.gillAmount = 0;          // gills as drawn: 0 up and out, 1 slicked back (eases toward sneaking)
 
     // The lump that slides down its throat after a gulp.
     this.bulge = scene.add.image(x, y, ART.gulpBulge).setDepth(21).setVisible(false);
@@ -383,7 +386,7 @@ export default class Axolotl {
     this.soundTimer -= dt;
     if (this.soundTimer > 0) return;
     const speed = this.vel.length();
-    if (this.mode === 'water' && this.guiding && speed > 120) {
+    if (this.mode === 'water' && this.guiding && speed > SNEAK.quietSpeed) {
       sfx.swim();
       this.soundTimer = Phaser.Math.FloatBetween(0.5, 1.0);
     } else if (this.mode === 'water' && !this.guiding && this.vel.y > 10) {
@@ -625,9 +628,20 @@ export default class Axolotl {
 
   // ---------- how it looks this frame ----------
 
+  // Sneaking (design doc, section 16, "Sneaking up on shrimp"): guided slower
+  // than SNEAK.quietSpeed, swimming or walking on the sand, for a moment. The
+  // gills ease toward slicked back while it sneaks and up and out otherwise.
+  updateSneak(dt, speed) {
+    const slow = this.guiding && (this.mode === 'water' || this.mode === 'floor') && speed < SNEAK.quietSpeed;
+    this.slowFor = slow ? this.slowFor + dt : 0;
+    this.sneaking = this.slowFor >= SNEAK.sneakAfter;
+    this.gillAmount += ((this.sneaking ? 1 : 0) - this.gillAmount) * ease(SNEAK.gillEase, dt);
+  }
+
   animate(dt, time) {
     const s = this.sprite;
     const speed = this.vel.length();
+    this.updateSneak(dt, speed);
     let sx = 1;
     let sy = 1;
     let angle = 0;
@@ -667,11 +681,11 @@ export default class Axolotl {
     } else if (showFront) {
       s.setTexture(restingKey(time, this.scene));
     } else if (walking) {
-      s.setTexture(walkingKey(this.walkPhase, this.scene));
+      s.setTexture(walkingKey(this.walkPhase, this.scene, this.gillAmount));
     } else if (swimming) {
-      s.setTexture(swimKey(this.tailPhase, this.scene));
+      s.setTexture(swimKey(this.tailPhase, this.scene, this.gillAmount));
     } else {
-      s.setTexture(ART.axolotlSwim);
+      s.setTexture(sideKey(this.scene, this.gillAmount));
     }
     // The resting picture is taller; line its feet up with the side view's.
     const resting = showFront && !this.faceKey;
