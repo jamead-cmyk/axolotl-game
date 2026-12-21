@@ -156,6 +156,34 @@ export default class Effects {
   }
 
   // A white burst when the axolotl gets a scare.
+  // The slingshot hit a turtle (from below or behind): a white ring that
+  // pops out and a few little stars spinning off. Bigger when it's the third hit.
+  bump(x, y, big) {
+    const scene = this.scene;
+    const ring = scene.add.graphics().setDepth(27).setPosition(x, y);
+    ring.lineStyle(big ? 7 : 5, 0xffffff, 0.95);
+    ring.strokeCircle(0, 0, 26);
+    ring.setScale(0.5);
+    scene.tweens.add({
+      targets: ring, scale: big ? 2.6 : 1.9, alpha: 0, duration: big ? 520 : 380, ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+    const n = big ? 7 : 4;
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = (big ? 90 : 60) + Math.random() * 20;
+      this.burst(ART.eatSparkle, x, y, {
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist,
+        angle: 180,
+        alpha: 0,
+        scale: 0.5,
+        duration: 480,
+        ease: 'Sine.easeOut',
+      }, 27).setScale(0.3).setTint(0xfff2a8);
+    }
+  }
+
   startle(x, y) {
     const fx = this.scene.add.image(x, y, ART.startle).setDepth(26).setScale(0.4);
     this.scene.tweens.add({

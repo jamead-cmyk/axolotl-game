@@ -177,6 +177,25 @@ export const THREAT = {
     bite: 34,            // a food this close to the beak tip when the jaws snap is eaten
     cooldown: 0.9,       // seconds before it can strike again
   },
+
+  // Fighting back (design doc, section 9, "Snapping turtles"): a slingshot
+  // (charged dash) that rams a snapping turtle from underneath or from behind
+  // is a hit. Each hit makes it a shade darker; the third sends it swimming
+  // away for good (for the rest of that level run). Ramming it head-on is no
+  // hit: if it gets almost touching, that's the usual bite.
+  dashHit: {
+    hitsToLeave: 3,
+    shades: [1, 0.78, 0.6, 0.45], // brightness after 0, 1, 2 and 3 hits (1 = its own colors)
+    reach: 10,           // extra pixels of contact, past "almost touching" (so a hit counts before a bite)
+    below: 0.35,         // "underneath": the axolotl's middle is this share of the shell's size below the turtle's
+    behind: 0.2,         // "behind": the axolotl's middle is this share of the shell's size behind the turtle's middle
+    cooldown: 0.6,       // seconds before the same turtle can be hit again (one hit per slingshot)
+    shove: 300,          // the turtle is knocked this fast along the dash
+    stunTime: 3,         // ...and then swims off for this long (the usual short reset)
+    bounce: 0.3,         // the axolotl bounces back at this share of its dash speed
+    leaveSpeed: 420,     // after the third hit it swims away this fast...
+    leaveTime: 4,        // ...and if it's still on screen after this long, it fades out
+  },
 };
 
 // Turtle swimming (design doc, section 9, "Snapping turtles"): both kinds of

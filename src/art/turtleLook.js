@@ -21,6 +21,7 @@
 
 import { drawingKey, drawingSize } from './drawings.js';
 import SwimLegs from './swimLegs.js';
+import { SWIM } from '../config.js';
 
 export const TURTLE_PARTS = {
   body: 'Threat_SnappingTurtle_Body',
@@ -115,6 +116,22 @@ export default class TurtleLook {
 
   setVisible(v) {
     this.container.setVisible(v);
+    return this;
+  }
+
+  // Darker or lighter: 1 is its own colors, 0.6 is 60% as bright. Every part
+  // gets the same shade (the far-side legs stay a step darker, as always).
+  // Used when the axolotl's slingshot hits it (design doc, section 9).
+  setShade(k) {
+    const mul = (color) => {
+      const r = Math.round(((color >> 16) & 255) * k);
+      const g = Math.round(((color >> 8) & 255) * k);
+      const b = Math.round((color & 255) * k);
+      return (r << 16) | (g << 8) | b;
+    };
+    for (const part of [this.neck, this.body, this.head]) part.setTint(mul(0xffffff));
+    for (const leg of this.legs.legs) leg.img.setTint(mul(leg.far ? SWIM.farTint : 0xffffff));
+    this.shade = k;
     return this;
   }
 

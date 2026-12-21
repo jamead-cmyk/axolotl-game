@@ -36,7 +36,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -105,9 +105,13 @@ export default class PlayScene extends Phaser.Scene {
     // ?show=bubbletrap: a practice tank where the axolotl hides in a plant and
     // blows trap bubbles at shrimp and worms, then darts out to eat one (nothing is saved).
     this.trapPreviewOn = Boolean(data.trapPreview);
+    // ?show=dashhit: a practice tank where the slingshot hits a snapping turtle
+    // from behind and from below (it darkens), once head-on (the usual bite),
+    // then a third hit sends it away for good (nothing is saved).
+    this.dashHitPreviewOn = Boolean(data.dashHitPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
       this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
-      this.trapPreviewOn;
+      this.trapPreviewOn || this.dashHitPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -166,7 +170,7 @@ export default class PlayScene extends Phaser.Scene {
     this.bubbleTrap = new BubbleTrap(this);
     this.pendingBubble = null; // a tap waiting to see if it's half of a double tap
     // The turtles and hatchlings stay away while learning to play.
-    const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn;
+    const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn || this.dashHitPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
     this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
     this.hidden = false;
@@ -201,9 +205,10 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn ? null : new LearnToPlay(this);
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
+      if (this.dashHitPreviewOn) this.time.delayedCall(300, () => this.dashHitPreview());
       if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
       if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
@@ -1211,6 +1216,55 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
+  // ?show=dashhit: the first snapping turtle waits in open water while the
+  // axolotl slingshots into it: from behind (hit 1, a shade darker), from
+  // underneath (hit 2, darker again), head-on (no hit: the usual bite), then
+  // from behind once more (hit 3), and the turtle swims away for good. The
+  // camera follows the turtle. Nothing is saved.
+  dashHitPreview() {
+    const turtle = this.turtles[0];
+    if (!turtle) return;
+    const ax = this.axolotl;
+    const cx = 2300;
+    const cy = 640;
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.startFollow(turtle.look.container, false, 0.1, 0.1);
+    turtle.hold = true;
+    turtle.holdFacing = 1;
+    // The other turtle stays out of the way.
+    for (const other of this.turtles) if (other !== turtle) other.look.container.setPosition(LEVEL.width - 200, 700);
+    const ready = () => {
+      turtle.look.container.setPosition(cx, cy);
+      turtle.vel.set(0, 0);
+      turtle.facing = 1;
+      turtle.setState('patrol');
+    };
+    ready();
+    // (from: where the axolotl starts, next to the turtle; aim: which way it launches)
+    const plan = [
+      { from: [-300, 0], aim: [1, 0] },      // behind
+      { from: [-10, 260], aim: [0, -1] },    // underneath
+      { from: [330, 0], aim: [-1, 0] },      // head-on: no hit, a bite
+      { from: [-300, -10], aim: [1, 0] },    // behind: the third hit
+    ];
+    plan.forEach((step, i) => {
+      this.time.delayedCall(800 + i * 3400, () => {
+        if (i < plan.length - 1 || turtle.state !== 'leave') ready();
+        this.setEnergy(this.maxEnergy);
+        this.setHealth(HEALTH.hearts * 4);
+        ax.sprite.setPosition(cx + step.from[0], cy + step.from[1]);
+        ax.setMode('water');
+        ax.vel.set(0, 0);
+        ax.aim.set(step.aim[0], step.aim[1]);
+        if (step.aim[0]) ax.facing = Math.sign(step.aim[0]);
+        ax.power = 1;
+        // (a short pause where it starts, so a screenshot can see the setup)
+        this.time.delayedCall(500, () => ax.launch());
+      });
+    });
+  }
+
   // ?show=frenzy: the axolotl eats worms quickly until a frenzy starts, keeps
   // eating for a while, then stops so the glow flickers and ends; then it eats
   // slowly (no frenzy) and quickly again. Energy starts low, to see moves stay free during a frenzy. Nothing is saved.
@@ -1653,6 +1707,21 @@ export default class PlayScene extends Phaser.Scene {
     this.hurt(HEALTH.bite);
   }
 
+  // The slingshot rammed a turtle from underneath or behind (design doc,
+  // section 9, "Snapping turtles"): it's knocked along and goes a shade darker;
+  // the axolotl bounces back a little. The third hit sends it away for good.
+  onDashHit(turtle) {
+    const ax = this.axolotl;
+    const at = { x: (ax.x + turtle.x) / 2, y: (ax.y + turtle.y) / 2 };
+    const leaving = turtle.takeDashHit(ax);
+    ax.vel.scale(-THREAT.dashHit.bounce);
+    ax.setMode('water');
+    this.effects.bump(at.x, at.y, leaving);
+    this.cameras.main.shake(leaving ? 220 : 140, leaving ? 0.008 : 0.005);
+    sfx.dashHit(turtle.hits);
+    if (leaving) this.time.delayedCall(250, () => sfx.turtleLeave());
+  }
+
   // Which way to escape: away from the turtle, but toward open water, so one scare
   // doesn't lead to another (away from the sand, the surface, the dock, bad foods,
   // the walls and any other turtle).
@@ -1789,6 +1858,13 @@ export default class PlayScene extends Phaser.Scene {
     }
     ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
     for (const hatchling of this.hatchlings) hatchling.update(dt, time, this.hidden ? null : ax);
+    // The slingshot rams a turtle from underneath or behind: a hit (head-on is no hit).
+    if (ax.mode === 'launch' && !this.hidden && !this.knockedOut) {
+      for (const turtle of this.turtles) {
+        const from = turtle.dashHitFrom(ax);
+        if (from === 'below' || from === 'behind') this.onDashHit(turtle);
+      }
+    }
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished || this.knockedOut);
       if (scared) this.onScare(turtle);
@@ -1797,6 +1873,12 @@ export default class PlayScene extends Phaser.Scene {
           Phaser.Math.Distance.Between(turtle.x, turtle.y, ax.x, ax.y) < PLANT.predatorRadius) {
         turtle.leave(ax, PLANT.predatorLeave, PLANT.predatorLeaveSpeed);
       }
+    }
+
+    // A turtle hit three times has swum away for good (for the rest of this run).
+    if (this.turtles.some((t) => t.gone)) {
+      for (const t of this.turtles) if (t.gone) t.look.destroy();
+      this.turtles = this.turtles.filter((t) => !t.gone);
     }
 
     this.checkObstacle();

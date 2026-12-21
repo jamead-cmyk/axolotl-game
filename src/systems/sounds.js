@@ -573,6 +573,26 @@ export const sfx = {
     hiss(t, 0.04, 0.04, { kind: 'highpass', from: 2500, to: 1800, attack: 0.002 });
   }),
 
+  // The slingshot hits a turtle from below or behind: a soft, rubbery "bonk"
+  // on its shell with a little bubble burst; each hit lands a step lower
+  // (G, then E, then C in the music's key), so you can hear it's one closer.
+  dashHit: (hits) => play('dashHit', 0.2, (t) => {
+    const note = [67, 64, 60][Math.min(Math.max(hits, 1), 3) - 1];
+    tone(hz(note), hz(note) * 0.7, t, 0.22, 0.11, { type: 'triangle', filter: 1400, attack: 0.003, echo: 0.6 });
+    tone(150, 80, t, 0.16, 0.08, { attack: 0.003, echo: 0.3 });
+    hiss(t, 0.06, 0.05, { kind: 'bandpass', q: 3, from: 1400, to: 700, attack: 0.002 });
+    for (let i = 0; i < 3; i++) bubble(t + 0.05 + i * 0.04, 0.03);
+  }),
+
+  // The third hit: the turtle gives up and paddles off for good, a quick,
+  // bubbly run down ("blub-blub-blub") fading away.
+  turtleLeave: () => play('turtleLeave', 1, (t) => {
+    [76, 72, 69, 67, 64].forEach((n, i) => {
+      tone(hz(n), hz(n) * 0.85, t + i * 0.09, 0.12, 0.05 - i * 0.007, { type: 'sine', echo: 1.2 });
+    });
+    hiss(t, 0.6, 0.035, { kind: 'bandpass', q: 1.2, from: 1800, to: 400, attack: 0.05 });
+  }),
+
   // The scare: a quick squeak, and a whoosh as it darts away.
   startle: () => play('startle', 0.3, (t) => {
     tone(900, 1500, t, 0.09, 0.07);
