@@ -162,6 +162,6 @@ export default class Chest {
       scene.tweens.add({ targets: d, x: b.x + Math.cos(a) * b.r * 1.1, y: b.y + Math.sin(a) * b.r * 1.1 - 8,
         alpha: 0, duration: 320, onComplete: () => d.destroy() });
     }
-    if (this.onScreen() || byAxolotl) sfx.bubblePop(b.kind === 'big');
+    if (this.onScreen() || byAxolotl) sfx.chestBubblePop(b.kind === 'big');
   }
 }

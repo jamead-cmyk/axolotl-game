@@ -194,6 +194,7 @@ export default class Foods {
     item.sprite.setVisible(false);
     item.pull.set(0, 0);
     item.captured = false;
+    item.trapped = false;
     item.respawnIn = item.info.once ? Infinity : seconds;
   }
 
@@ -212,8 +213,8 @@ export default class Foods {
     const suctionR = EAT.suctionRadius * sizeBoost * (this.scene.gulpBoost ? this.scene.gulpBoost() : 1);
     const mouthR = EAT.mouthRadius * sizeBoost;
     const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
-    // A power gulp (hiding in a plant, design doc section 9): it reaches 50%
-    // farther than the axolotl's gulp does now (an adult's big gulp included)
+    // A power gulp (hiding in a plant, design doc section 9): it reaches 75% as
+    // far as the axolotl's gulp does now (halved from 150%, December 21, 2026) (an adult's big gulp included)
     // and sucks in everything in range, good and bad, shrimp too: in a circle
     // around the mouth, or aimed in a cone about half its area (hiding.js).
     const powerR = axolotl.powerTime > 0 ? suctionR * (axolotl.gulpReach || 1) * PLANT.powerReach : 0;
@@ -242,8 +243,9 @@ export default class Foods {
       }
       if (item.captured && !canEat) item.captured = false; // (charging a slingshot: let it go)
 
-      if (item.captured) {
-        // (Its own movement waits; a shrimp's dart stops.)
+      if (item.captured || item.trapped) {
+        // (Its own movement waits; a shrimp's dart stops. A food in a trap
+        // bubble floats with it: BubbleTrap.js moves it.)
         item.dartLeft = 0;
       } else if (item.info.dart) this.moveShrimp(item, dt, time, shrimpEnv);
       else this.moveItem(item, dt, time);
@@ -281,8 +283,8 @@ export default class Foods {
         item.pull.x += pullDir.x * EAT.suctionPull * pull * dt;
         item.pull.y += pullDir.y * EAT.suctionPull * pull * dt;
         sucking = true;
-      } else {
-        item.pull.scale(Math.exp(-3 * dt)); // drift back home
+      } else if (!item.trapped) {
+        item.pull.scale(Math.exp(-3 * dt)); // drift back home (a food let out of a trap bubble eases back too)
       }
 
       item.sprite.setPosition(item.pos.x + item.pull.x, item.pos.y + item.pull.y);

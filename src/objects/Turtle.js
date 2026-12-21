@@ -21,13 +21,18 @@
 //   - Food: it also goes after good and bad foods that come close enough, and
 //     snaps them up (they come back later, like any eaten food). The axolotl
 //     comes first: if it notices the axolotl, it forgets the food.
+//   - Fighting back: a slingshot (charged dash) that rams it from underneath
+//     or from behind is a hit. It gets knocked along, goes a shade darker and
+//     swims off for a moment; the third hit sends it away for good (for the
+//     rest of that level run). Head-on is no hit: that's the usual bite.
 //
 // Its "moods" (states):
 //   patrol  - paddling around its part of the tank
 //   hunt    - going after a food it noticed
 //   warn    - noticed the axolotl: ripples and sound, not moving yet
 //   chase   - swimming toward the axolotl (slower than the axolotl)
-//   backoff - swimming away after a scare or after giving up
+//   backoff - swimming away after a scare or after giving up (or after a hit)
+//   leave   - hit three times: swimming away for good
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
@@ -38,11 +43,12 @@ import TurtleLook from '../art/turtleLook.js';
 const SCALE = 0.8;        // the drawings' boxes are drawn at this size
 const RADIUS = 52;        // roughly how big its body is, for "almost touching"
 const ST = THREAT.strike;
+const DH = THREAT.dashHit;
 
 // Can a turtle go after this food? Foods in the water only, and never a rare
-// find, the gift bubble or anything found once.
+// find, the gift bubble, anything found once or a food in a trap bubble.
 export function turtleCanEat(item) {
-  if (!item.alive || item.captured) return false;
+  if (!item.alive || item.captured || item.trapped) return false; // (a food in a trap bubble is the axolotl's)
   const info = item.info;
   if (info.rare || info.gift || info.once || info.land) return false;
   if (!item.sprite.visible) return false;
@@ -65,6 +71,11 @@ export default class Turtle {
     this.prey = null;        // the food it's going after
     this.strike = null;      // the strike under way, if any
     this.strikeWait = 0;     // seconds before it can strike again
+    this.hits = 0;           // slingshot hits from below or behind (three and it leaves)
+    this.hitWait = 0;        // seconds before it can be hit again
+    this.ouch = 0;           // the wobble after a hit (1 = just hit, fades to 0)
+    this.gone = false;       // swam away for good: PlayScene takes it out of the level
+    this.hold = false;       // (?show=dashhit only: stay put, facing holdFacing, unless knocked or leaving)
     this.pickGoal();
   }
 
@@ -103,6 +114,12 @@ export default class Turtle {
   update(dt, time, ax, hidden) {
     this.timer -= dt;
     this.strikeWait -= dt;
+    this.hitWait -= dt;
+    this.ouch = Math.max(0, this.ouch - dt * 1.6);
+    if (this.state === 'leave') {
+      this.updateLeave(dt, time);
+      return false;
+    }
     const dist = Phaser.Math.Distance.Between(this.x, this.y, ax.x, ax.y);
     const sees = this.canSee(ax, hidden);
     this.sees = sees;
@@ -120,7 +137,15 @@ export default class Turtle {
       return false;
     };
 
-    switch (this.state) {
+    // (?show=dashhit: it waits in place so the slingshot can be aimed at it.)
+    const held = this.hold && this.state !== 'backoff';
+    if (held) {
+      this.vel.scale(Math.exp(-6 * dt));
+      this.move(dt);
+      this.facing = this.holdFacing || 1;
+    }
+
+    if (!held) switch (this.state) {
       case 'patrol':
         if (!this.strike) this.swimTo(this.goal.x, this.goal.y, THREAT.patrolSpeed, dt);
         if (Phaser.Math.Distance.Between(this.x, this.y, this.goal.x, this.goal.y) < 30) this.pickGoal();
@@ -348,8 +373,95 @@ export default class Turtle {
     return d < ax.halfWidth * 0.7 + 18;
   }
 
+  // Is the axolotl's slingshot (charged dash) ramming it right now, and from
+  // where? 'below' or 'behind' is a hit; 'front' isn't (head-on, the usual
+  // bite rules apply). null: not touching, not coming at it, or just hit.
+  dashHitFrom(ax) {
+    if (this.state === 'leave' || this.hitWait > 0) return null;
+    const dx = ax.x - this.x;
+    const dy = ax.y - this.y;
+    // (A little farther than "almost touching", so a hit from below or behind
+    // counts before the bite check does.)
+    const reach = RADIUS + ax.halfWidth * 0.6 + THREAT.scareDistance + DH.reach;
+    if (Math.hypot(dx, dy) > reach) return null;
+    // It has to be coming at the turtle, not dashing away from it.
+    if (ax.vel.x * -dx + ax.vel.y * -dy <= 0) return null;
+    const speed = ax.vel.length();
+    const ahead = dx * this.facing; // + means the axolotl is in front of it
+    if (dy > RADIUS * DH.below && ax.vel.y < -0.25 * speed) return 'below';
+    if (ahead < -RADIUS * DH.behind) return 'behind';
+    return 'front';
+  }
+
+  // A hit from below or behind: knocked along the dash, a shade darker, and a
+  // short swim away. Returns true on the third hit, when it leaves for good.
+  takeDashHit(ax) {
+    this.hits += 1;
+    this.hitWait = DH.cooldown;
+    this.ouch = 1;
+    this.look.setShade(DH.shades[Math.min(this.hits, DH.shades.length - 1)]);
+    const push = ax.vel.clone();
+    if (push.length() < 1) push.set(-this.facing, 0);
+    push.setLength(DH.shove);
+    if (this.hits >= DH.hitsToLeave) {
+      this.swimAway(ax);
+      return true;
+    }
+    this.backOff(ax, DH.stunTime);
+    // Knocked the way the axolotl was dashing, then it paddles off from there.
+    this.vel.copy(push);
+    if (Math.abs(push.x) > 1) this.facing = Math.sign(push.x);
+    return false;
+  }
+
+  // The third hit: it turns tail and paddles off, out of sight, for good.
+  swimAway(ax) {
+    if (this.strike) {
+      this.strike.target = null;
+      this.strike.checked = true;
+    }
+    const side = Math.sign(this.x - ax.x) || this.facing;
+    this.facing = side;
+    this.vel.set(side * DH.leaveSpeed, -40);
+    this.setState('leave', DH.leaveTime);
+    this.fading = false;
+  }
+
+  updateLeave(dt, time) {
+    // Finish pulling the head back in if it was mid-strike.
+    if (this.strike) this.updateStrike(dt, this.scene.axolotl);
+    this.vel.x += (this.facing * DH.leaveSpeed - this.vel.x) * Math.min(1, 2 * dt);
+    this.vel.y *= Math.exp(-1.5 * dt);
+    this.move(dt);
+    // Stay in the water, above the sand (but it may leave its own part of the tank).
+    const top = LEVEL.waterY + 50;
+    const bottom = this.scene.floorAt(Phaser.Math.Clamp(this.x, 0, LEVEL.width)) - 40;
+    this.look.setPosition(this.x, Phaser.Math.Clamp(this.y, top, bottom));
+    this.animate(time, dt);
+    // Gone once it's well out of sight, or (if the axolotl follows it, or it
+    // reaches the end of the tank) it fades away after a few seconds.
+    const view = this.scene.cameras.main.worldView;
+    const out = this.x < view.x - 260 || this.x > view.right + 260;
+    const atEnd = this.x < LEVEL.bankEndX + 120 || this.x > LEVEL.width - 40;
+    if (out) this.finishLeaving();
+    else if ((this.timer <= 0 || atEnd) && !this.fading) {
+      this.fading = true;
+      this.scene.tweens.add({
+        targets: this.look.container, alpha: 0, duration: 600,
+        onComplete: () => this.finishLeaving(),
+      });
+    }
+  }
+
+  finishLeaving() {
+    if (this.gone) return;
+    this.gone = true;
+    this.look.setVisible(false);
+  }
+
   // After a scare (or giving up): swim away for a few seconds.
   backOff(ax, seconds) {
+    if (this.state === 'leave') return; // (already leaving for good)
     const away = new Phaser.Math.Vector2(this.x - ax.x, this.y - ax.y);
     if (away.length() < 1) away.set(1, 0);
     away.setLength(THREAT.chaseSpeed * 1.2);
@@ -366,6 +478,7 @@ export default class Turtle {
   // The axolotl hid in a plant (design doc, section 9, "Hiding plants"): it
   // loses track of it and paddles off, out of the area, for a while.
   leave(ax, seconds, speed) {
+    if (this.state === 'leave') return;
     this.backOff(ax, seconds);
     this.vel.setLength(speed);
   }
@@ -416,7 +529,8 @@ export default class Turtle {
     if (!this.strike) look.setFacing(this.facing);
     // Paddling bob; a nervous little shake while it warns.
     const bob = Math.sin(time / 260) * 0.05;
-    const tilt = this.state === 'warn' ? Math.sin(time / 40) * 0.06 : bob * (this.strike ? 0.2 : 1);
+    let tilt = this.state === 'warn' ? Math.sin(time / 40) * 0.06 : bob * (this.strike ? 0.2 : 1);
+    if (this.ouch > 0) tilt += Math.sin(time / 30) * 0.18 * this.ouch; // knocked: a dizzy wobble
     const puff = this.state === 'warn' ? 1.08 : 1;
     look.setBodyPose(tilt, puff, 1 + Math.sin(time / 200) * 0.02);
     if (!this.strike) {
@@ -427,6 +541,6 @@ export default class Turtle {
       look.lean = 0;
     }
     look.layout();
-    look.setAlpha(this.state === 'backoff' ? 0.75 : 1);
+    if (this.state !== 'leave') look.setAlpha(this.state === 'backoff' ? 0.75 : 1);
   }
 }

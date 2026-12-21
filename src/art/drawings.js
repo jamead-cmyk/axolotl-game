@@ -129,6 +129,32 @@ export function addDrawingButton(scene, x, y, name, scale, onTap) {
 
 // A dark shadow of any picture (for things not found yet), made once and kept.
 // Drawn into a canvas, so it looks the same with WebGL or without it.
+// A darker copy of a drawing: k is how bright (1 = as drawn, 0.6 = 60%).
+// Made with a canvas, not a tint, so it shows on every device (some draw
+// without tints). Used for a snapping turtle after slingshot hits.
+export function shadeKey(scene, key, k) {
+  if (k >= 0.999) return key;
+  const name = `${key}__shade${Math.round(k * 100)}`;
+  if (scene.textures.exists(name)) return name;
+  if (!scene.textures.exists(key)) return key;
+  const src = scene.textures.get(key).getSourceImage();
+  if (!src || !src.width) return key;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = src.width;
+    canvas.height = src.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(src, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = `rgba(0, 0, 0, ${1 - k})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    scene.textures.addCanvas(name, canvas);
+    return name;
+  } catch (err) {
+    return key;
+  }
+}
+
 export function shadowKey(scene, key, color = '#274a5a') {
   const name = `${key}__shadow`;
   if (scene.textures.exists(name)) return name;

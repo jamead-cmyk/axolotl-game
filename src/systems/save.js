@@ -27,6 +27,9 @@ const EMPTY = {
   cardFrame: 0,        // the frame last picked for the picture card
   sneakBest: 0,        // the longest sneak streak ever: cherry shrimp eaten in a row without startling one (systems/sneak.js)
   announce: [],        // new things still to show in a pop-up: { kind: 'morph' | 'fact' | 'decor', id }
+  // Each level's shiny things to collect (design doc, section 16, "Pearl clams"; systems/pearls.js).
+  treasures: {},       // level number -> which of its shiny things are found, e.g. { 1: [0, 2] } (pearls 1 and 3)
+  blackPearls: 0,      // black pearls found, all time, across every level
 };
 
 // The name a player's axolotl gets until they pick one (design doc, section 7).
@@ -69,6 +72,7 @@ function tidy(save) {
   if (typeof save.name !== 'string') save.name = '';
   if (!Number.isFinite(save.playSinceRare)) save.playSinceRare = 0;
   if (!Number.isFinite(save.sneakBest) || save.sneakBest < 0) save.sneakBest = 0;
+  if (!Number.isFinite(save.blackPearls) || save.blackPearls < 0) save.blackPearls = 0;
   save.growthStep = clampStep(save.growthStep);
   if (!Number.isFinite(save.foodTowardNext) || save.foodTowardNext < 0) save.foodTowardNext = 0;
   return save;

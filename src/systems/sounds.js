@@ -573,6 +573,26 @@ export const sfx = {
     hiss(t, 0.04, 0.04, { kind: 'highpass', from: 2500, to: 1800, attack: 0.002 });
   }),
 
+  // The slingshot hits a turtle from below or behind: a soft, rubbery "bonk"
+  // on its shell with a little bubble burst; each hit lands a step lower
+  // (G, then E, then C in the music's key), so you can hear it's one closer.
+  dashHit: (hits) => play('dashHit', 0.2, (t) => {
+    const note = [67, 64, 60][Math.min(Math.max(hits, 1), 3) - 1];
+    tone(hz(note), hz(note) * 0.7, t, 0.22, 0.11, { type: 'triangle', filter: 1400, attack: 0.003, echo: 0.6 });
+    tone(150, 80, t, 0.16, 0.08, { attack: 0.003, echo: 0.3 });
+    hiss(t, 0.06, 0.05, { kind: 'bandpass', q: 3, from: 1400, to: 700, attack: 0.002 });
+    for (let i = 0; i < 3; i++) bubble(t + 0.05 + i * 0.04, 0.03);
+  }),
+
+  // The third hit: the turtle gives up and paddles off for good, a quick,
+  // bubbly run down ("blub-blub-blub") fading away.
+  turtleLeave: () => play('turtleLeave', 1, (t) => {
+    [76, 72, 69, 67, 64].forEach((n, i) => {
+      tone(hz(n), hz(n) * 0.85, t + i * 0.09, 0.12, 0.05 - i * 0.007, { type: 'sine', echo: 1.2 });
+    });
+    hiss(t, 0.6, 0.035, { kind: 'bandpass', q: 1.2, from: 1800, to: 400, attack: 0.05 });
+  }),
+
   // The scare: a quick squeak, and a whoosh as it darts away.
   startle: () => play('startle', 0.3, (t) => {
     tone(900, 1500, t, 0.09, 0.07);
@@ -609,6 +629,25 @@ export const sfx = {
     hiss(t, 0.6, 0.13, { kind: 'bandpass', q: 5, from: 2600, to: 260, attack: 0.08, echo: 0.8 });
     tone(340, 90, t, 0.6, 0.12, { attack: 0.05 });
     tone(520, 1100, t + 0.62, 0.07, 0.05);
+  }),
+
+  // The bubble trap (design doc, section 9): a soft "pfff" of breath and a
+  // round, rising "bloop" as the bubble comes out...
+  bubbleBlow: () => play('bubbleBlow', 0.2, (t) => {
+    hiss(t, 0.18, 0.05, { kind: 'bandpass', q: 1.5, from: 900, to: 1600, attack: 0.03, echo: 0.4 });
+    tone(330, 620, t + 0.08, 0.16, 0.06, { echo: 0.8 });
+    bubble(t + 0.2, 0.025, 700, 900);
+  }),
+  // ...a springy "boing-oing" when it wraps around a food...
+  bubbleTrap: () => play('bubbleTrap', 0.2, (t) => {
+    tone(520, 780, t, 0.1, 0.06, { echo: 0.8, vibrato: { rate: 18, depth: 25 } });
+    tone(780, 1040, t + 0.1, 0.16, 0.045, { echo: 1, vibrato: { rate: 14, depth: 30 } });
+  }),
+  // ...and a bright little "pip!" when a bubble pops (quieter when the axolotl bursts it eating).
+  bubblePop: (quiet = false) => play('bubblePop', 0.08, (t) => {
+    const v = quiet ? 0.5 : 1;
+    tone(1300, 2100, t, 0.04, 0.05 * v);
+    hiss(t, 0.05, 0.04 * v, { kind: 'highpass', q: 1, from: 3000, echo: 0.3 });
   }),
 
   // A food coming back: a very faint pop.
@@ -729,7 +768,7 @@ export const sfx = {
   }),
 
   // A bubble pops: a soft "plip" (a deeper "plop" for a big one).
-  bubblePop: (big = false) => play('bubblePop', 0.08, (t) => {
+  chestBubblePop: (big = false) => play('chestBubblePop', 0.08, (t) => {
     const f = big ? 380 : 700;
     tone(f, f * 2.6, t, 0.06, big ? 0.05 : 0.035, { attack: 0.003, echo: 0.6 });
     hiss(t, 0.04, 0.02, { kind: 'highpass', from: 3000, echo: 0.2 });
@@ -782,6 +821,29 @@ export const sfx = {
     hiss(t, 0.03, 0.05, { kind: 'highpass', from: 3000, echo: 0.2 });
   }),
 
+  // ----- the happy wiggle (design doc, section 16, "Happy wiggle") -----
+
+  // A rare catch: a bouncy, giggly "bwee-dee-dee" as it wiggles (after the gulp
+  // and its chime). superRare: the extra special one, a sparkly run all the way
+  // up, a ringing chord and a shimmer on top.
+  happyWiggle: (superRare = false) => play('happyWiggle', 0.5, (t) => {
+    const at = t + 0.55;
+    if (!superRare) {
+      [[79, 0], [84, 0.09], [79, 0.18], [86, 0.27]].forEach(([n, d], i) => pluck(n, at + d, i === 3 ? 0.07 : 0.055, 0.5));
+      tone(hz(88), hz(91), at + 0.05, 0.3, 0.02, { type: 'triangle', vibrato: { rate: 14, depth: 30 }, echo: 0.8 });
+      return;
+    }
+    [72, 74, 76, 79, 81, 84, 86, 88, 91].forEach((n, i) => pluck(n, at + i * 0.05, 0.05, 0.5));
+    const top = at + 0.5;
+    [84, 88, 91].forEach((n) => pluck(n, top, 0.06, 1.8));
+    pluck(96, top + 0.02, 0.07, 1.8);
+    pluck(60, top, 0.05, 1.8);
+    [96, 93, 98, 96, 100].forEach((n, i) => pluck(n, top + 0.25 + i * 0.07, 0.025, 0.6));
+    tone(hz(91), hz(96), top + 0.05, 0.6, 0.018, { type: 'triangle', vibrato: { rate: 12, depth: 40 }, echo: 1.2 });
+    bubble(at + 0.1, 0.03);
+    bubble(top + 0.3, 0.03);
+  }),
+
   // ----- collecting (design doc, section 16) -----
 
   // Something new for the food book, the home tank or a rare morph: a twinkly run up and a bell.
@@ -794,6 +856,48 @@ export const sfx = {
   // Turning a page of the food book: a soft papery whisk.
   page: () => play('page', 0.12, (t) => {
     hiss(t, 0.14, 0.05, { kind: 'bandpass', q: 1.2, from: 1800, to: 3200, attack: 0.03, echo: 0.2 });
+  }),
+
+  // ----- pearl clams (design doc, section 16, "Pearl clams") -----
+
+  // A clam opening (only when it's on screen): a slow, soft creak and a couple of bubbles.
+  clamOpen: () => play('clamOpen', 0.4, (t) => {
+    tone(hz(55), hz(60), t, 0.5, 0.035, { type: 'triangle', attack: 0.15, filter: 700, echo: 0.6 });
+    bubble(t + 0.25, 0.02, 400, 800);
+    bubble(t + 0.45, 0.015, 500, 900);
+  }),
+
+  // A clam closing slowly on its own: a soft, low "clop".
+  clamClose: () => play('clamClose', 0.3, (t) => {
+    tone(hz(52), hz(47), t, 0.12, 0.05, { type: 'triangle', echo: 0.4 });
+    hiss(t, 0.06, 0.025, { kind: 'lowpass', from: 900, echo: 0.3 });
+  }),
+
+  // Startled: it snaps shut with a quick, woody "clack!" and a puff of bubbles. Not a scold.
+  clamSnap: () => play('clamSnap', 0.2, (t) => {
+    tone(hz(60), hz(50), t, 0.07, 0.09, { type: 'triangle', echo: 0.4 });
+    hiss(t, 0.04, 0.08, { kind: 'bandpass', q: 3, from: 1400, echo: 0.3 });
+    bubble(t + 0.05, 0.03, 600, 1200);
+    bubble(t + 0.1, 0.025, 700, 1300);
+  }),
+
+  // A warning: something is rushing in. A tiny shiver.
+  clamFlinch: () => play('clamFlinch', 0.5, (t) => {
+    tone(hz(67), hz(66), t, 0.15, 0.02, { type: 'triangle', vibrato: { rate: 30, depth: 12 }, echo: 0.3 });
+  }),
+
+  // A pearl taken: a shimmering run up on glassy plucks, ending on a bright bell.
+  pearl: () => play('pearl', 0.3, (t) => {
+    [79, 83, 86, 91, 95].forEach((n, i) => pluck(n, t + i * 0.05, 0.05, 0.7));
+    pluck(98, t + 0.3, 0.07, 1.8);
+    bubble(t + 0.05, 0.02);
+  }),
+
+  // A black pearl: the same shimmer, lower and richer, with a deep bell under it.
+  blackPearl: () => play('blackPearl', 0.3, (t) => {
+    [67, 71, 74, 79, 83].forEach((n, i) => pluck(n, t + i * 0.06, 0.06, 0.9));
+    pluck(86, t + 0.36, 0.08, 2.2);
+    pluck(55, t + 0.36, 0.06, 2.2);
   }),
 
   // Older name for the soft tap (kept so nothing breaks).

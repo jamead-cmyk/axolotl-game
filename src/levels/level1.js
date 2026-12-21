@@ -154,6 +154,23 @@ export const LEVEL1 = {
     { x: 1900, y: 320 }, { x: 3520, y: 320 },
   ],
 
+  // Pearl clams (design doc, section 16, "Pearl clams"): the aquarium's three
+  // pearls, one in each clam (slot: which pearl it holds). x is the middle of the
+  // clam; it sits on the sand or stone pile there. dir: the way its opening faces
+  // (1 = right, -1 = left); sneak up from the other side. The first faces away
+  // from where the player comes from, so it's the easy one; the second faces
+  // them, so they have to swim around it. All are past the first stretch, kept
+  // clear of the pots, the hydra and the plants.
+  clams: [
+    { x: 1640, dir: 1, slot: 0 },
+    { x: 2610, dir: -1, slot: 1 },
+    { x: 3270, dir: 1, slot: 2 },
+  ],
+  // Where a rare black-pearl clam turns up, in the runs it does (config.js CLAM.blackChance).
+  blackClamSpots: [
+    { x: 4255, dir: 1 },   // (its opening faces the big pot: sneak up from the left or from above)
+  ],
+
   // Hiding plants (design doc, section 9, "Hiding plants"): light green Anubias
   // and Java fern growing on the sand and the stone piles (like real ones, tied
   // to rocks). kind picks the drawing (see objects/Plants.js); x is the level

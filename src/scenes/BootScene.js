@@ -19,7 +19,12 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
 // ?show=hearts eats bad foods and gets bitten until the hearts run out, then wakes up (nothing is saved).
 // ?show=sneak eats cherry shrimp one after another to show the sneak streak, its bonuses and milestones (nothing is saved).
+// ?show=gills swims back and forth, sneaking slowly with the gills slicked back, then fast with them up and out (nothing is saved).
 // ?show=frenzy eats worms quickly to start a feeding frenzy, then lets it run out (nothing is saved).
+// ?show=bubbletrap hides in a plant and blows trap bubbles at shrimp and worms, darting out to eat some (nothing is saved).
+// ?show=dashhit slingshots into a snapping turtle from behind and below (it darkens), once head-on (a bite), then a third hit sends it away (nothing is saved).
+// ?show=wiggle catches rare and super rare foods one after another to show the happy wiggles, growing a size every 6 (nothing is saved).
+// ?show=clams sneaks up on a pearl clam from behind for its pearl, then shows it snapping shut at the front and when rushed, then a black pearl (nothing is saved).
 // ?show=helmet shows the pirate chest bubbler at the foot of the shore: the axolotl catches the big
 // bubble's helmet, climbs out, gets pinched by a crab until the helmet pops, then dries out and hops back in (nothing is saved).
 // ?show=far stands on the shore more than a screen from the water with no helmet and half a heart:
@@ -28,7 +33,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene',
+  hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene', clams: 'PlayScene',
   helmet: 'PlayScene', far: 'PlayScene',
   done: 'CompleteScene',
 };
@@ -39,12 +44,17 @@ const SHORTCUT_DATA = {
   juvenile: { growUpPreview: 'juvenile' },
   adult: { growUpPreview: 'adult' },
   hide: { hidePreview: true },
+  bubbletrap: { trapPreview: true },
   learn: { learn: true },
   turtles: { turtlePreview: true },
   shrimp: { shrimpPreview: true },
   hearts: { heartsPreview: true },
   sneak: { sneakPreview: true },
   frenzy: { frenzyPreview: true },
+  gills: { gillsPreview: true },
+  dashhit: { dashHitPreview: true },
+  wiggle: { wigglePreview: true },
+  clams: { clamPreview: true },
   helmet: { helmetPreview: true },
   far: { farPreview: true },
   done: { seconds: 300, level: 1 },

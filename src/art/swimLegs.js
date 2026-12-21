@@ -68,7 +68,7 @@ export default class SwimLegs {
       const fit = Math.min((part.box.w * unit) / Math.max(tex.width, 1), (part.box.h * unit) / Math.max(tex.height, 1));
       if (far) img.setTint(SWIM.farTint);
       const leg = {
-        img, fit, lag, far,
+        img, fit, lag, far, key,
         hipX: (part.hip.x - bodyBox.w / 2) * unit + (far ? SWIM.farShift.x * unit : 0),
         hipY: (part.hip.y - bodyBox.h / 2) * unit + (far ? SWIM.farShift.y * unit : 0),
       };

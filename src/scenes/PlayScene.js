@@ -18,7 +18,9 @@
 //     swims in front of them. Double-tap a plant's middle, close enough that a
 //     dash would reach it, and it hides behind it, head and tail tip showing.
 //     Turtles can't see it there and swim away. Tap its head for a power gulp,
-//     which sucks in everything in range, bad foods too. Double-tap outside the plant to
+//     which sucks in everything close by, bad foods too. Tap out in the water to
+//     blow a trap bubble that way: food it touches floats up in a bubble for a
+//     few seconds, so dart out and eat it. Double-tap outside the plant to
 //     come out.
 //   - Past the big pot, a pirate chest bubbles on the sand at the foot of the
 //     shore. Every 20 seconds its lid pops open and lets out a big bubble: swim
@@ -41,7 +43,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, SHORE, HELMET } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE, SHORE, HELMET } from '../config.js';
 import { LEVEL1, floorAt, BANK_X } from '../levels/level1.js';
 import Chest from '../objects/Chest.js';
 import Crab from '../objects/Crab.js';
@@ -52,6 +54,7 @@ import Turtle from '../objects/Turtle.js';
 import Hatchling from '../objects/Hatchling.js';
 import Foods from '../objects/Foods.js';
 import Plants from '../objects/Plants.js';
+import BubbleTrap from '../objects/BubbleTrap.js';
 import { coverAt, powerGulpArea } from '../objects/hiding.js';
 import EnergyMeter from '../ui/EnergyMeter.js';
 import Hearts, { heartKey } from '../ui/Hearts.js';
@@ -62,6 +65,7 @@ import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
 import { foundBanner } from '../ui/newThing.js';
+import { catchRarity } from '../systems/rarity.js';
 import {
   rareForRun, giftForRun, addPlayTime, rareEaten, recordEaten, recordSeen, awardDecor,
   checkMorphs, unlockNextFact, unlockFact,
@@ -76,6 +80,9 @@ import {
 import { glows } from '../art/axolotlLook.js';
 import { eatGood, scaleFor } from '../systems/growth.js';
 import { showGrowUp } from '../ui/growUp.js';
+import Clams from '../objects/Clams.js';
+import { blackClamThisRun } from '../systems/pearls.js';
+import { clamPreview } from './clamPreview.js';
 
 // How far the pause button is from the right edge (the full-screen button is in the corner).
 const PAUSE_FROM_RIGHT = 130;
@@ -106,6 +113,24 @@ export default class PlayScene extends Phaser.Scene {
     // another, to see the sneak streak's bonuses, milestones and unlocks, and a
     // startle ending it (nothing is saved).
     this.sneakPreviewOn = Boolean(data.sneakPreview);
+    // ?show=gills: a practice tank where the axolotl swims back and forth,
+    // sneaking slowly, then swimming fast, to see the gills slick back and
+    // stand up again (nothing is saved).
+    this.gillsPreviewOn = Boolean(data.gillsPreview);
+    // ?show=wiggle: a practice tank where the axolotl catches rare and super rare
+    // foods one after another, growing between rounds, to see the happy
+    // wiggles (nothing is saved).
+    this.wigglePreviewOn = Boolean(data.wigglePreview);
+    // ?show=bubbletrap: a practice tank where the axolotl hides in a plant and
+    // blows trap bubbles at shrimp and worms, then darts out to eat one (nothing is saved).
+    this.trapPreviewOn = Boolean(data.trapPreview);
+    // ?show=dashhit: a practice tank where the slingshot hits a snapping turtle
+    // from behind and from below (it darkens), once head-on (the usual bite),
+    // then a third hit sends it away for good (nothing is saved).
+    this.dashHitPreviewOn = Boolean(data.dashHitPreview);
+    // ?show=clams: a practice tank by a pearl clam: sneaking up from behind takes the
+    // pearl, the front or rushing in makes it snap shut, then a black pearl (nothing is saved).
+    this.clamPreviewOn = Boolean(data.clamPreview);
     // ?show=helmet: a practice tank at the shore: the pirate chest opens, the
     // axolotl catches the big bubble's helmet, climbs out, gets pinched until
     // the helmet pops, dries out and hops back in (nothing is saved).
@@ -115,7 +140,9 @@ export default class PlayScene extends Phaser.Scene {
     this.farPreviewOn = Boolean(data.farPreview);
     this.startData = data;
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
-      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.helmetPreviewOn || this.farPreviewOn;
+      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
+      this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn ||
+      this.helmetPreviewOn || this.farPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -174,8 +201,11 @@ export default class PlayScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.frenzySparkleAt = 0;
     this.foods = new Foods(this, LEVEL1.foods);
+    // The bubble trap (design doc, section 9): blown from a hiding plant.
+    this.bubbleTrap = new BubbleTrap(this);
+    this.pendingBubble = null; // a tap waiting to see if it's half of a double tap
     // The turtles and hatchlings stay away while learning to play.
-    const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn;
+    const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn || this.dashHitPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
     this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
     // The pirate chest bubbler, and red claw crabs on the shore (not while learning to play).
@@ -189,6 +219,19 @@ export default class PlayScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(32).setVisible(false);
     this.hidden = false;
     this.scares = 0;
+
+    // Pearl clams (design doc, section 16, "Pearl clams"): the level's pearls, and now
+    // and then a rare black-pearl clam. Not while learning to play.
+    this.clams = null;
+    if (LEVEL1.clams && (!this.learnMode || this.clamPreviewOn)) {
+      this.clams = new Clams(this, {
+        levelId: this.levelId,
+        clams: this.clamPreviewOn ? LEVEL1.clams.filter((c) => c.slot === 2) : LEVEL1.clams,
+        blackSpots: LEVEL1.blackClamSpots,
+        black: this.clamPreviewOn || blackClamThisRun(),
+        preview: this.clamPreviewOn,
+      });
+    }
 
     // Coming back (design doc, section 16): now and then a rare food, and a
     // gift bubble holding a decoration for the home tank. Not while learning.
@@ -219,8 +262,13 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn || this.helmetPreviewOn || this.farPreviewOn
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn || this.helmetPreviewOn || this.farPreviewOn
         ? null : new LearnToPlay(this);
+      if (this.wigglePreviewOn) this.time.delayedCall(300, () => this.wigglePreview());
+      if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
+      if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
+      if (this.dashHitPreviewOn) this.time.delayedCall(300, () => this.dashHitPreview());
+      if (this.clamPreviewOn) this.time.delayedCall(300, () => clamPreview(this));
       if (this.helmetPreviewOn) this.time.delayedCall(300, () => this.helmetPreview());
       if (this.farPreviewOn) this.time.delayedCall(300, () => this.farPreview());
       if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
@@ -707,6 +755,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.hideCover && this.hideCover !== cover) this.hideCover.setInFront(false);
     this.press = null;
     this.lastTap = null;
+    this.cancelBubble();
     ax.hideIn(cover);
     cover.setInFront(true);
     cover.rustle();
@@ -721,6 +770,7 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     this.hideCover = null;
     this.lastTap = null;
+    this.cancelBubble();
     cover.setInFront(false);
     cover.rustle();
     const dir = new Phaser.Math.Vector2(x - ax.x, y - ax.y);
@@ -780,7 +830,9 @@ export default class PlayScene extends Phaser.Scene {
 
   // A tap or press while hiding: on or near the head is a power gulp; a double tap
   // outside the cover comes out (or, on another cover's middle in reach,
-  // moves behind that one). Anything else gets a little "tap tap" hint.
+  // moves behind that one). A single tap anywhere else blows a trap bubble that
+  // way, once it's clear the tap wasn't the first half of a double tap. A long
+  // press gets a little "tap tap" hint.
   hiddenTap(pointer, quick) {
     const ax = this.axolotl;
     const p = this.worldPoint(pointer);
@@ -807,9 +859,15 @@ export default class PlayScene extends Phaser.Scene {
     }
     const first = this.isDoubleTap(pointer);
     if (!first) {
-      this.tapHint(p.x, p.y, 1);
+      // Maybe a bubble: wait just long enough to know it isn't a double tap.
+      this.cancelBubble();
+      this.pendingBubble = this.time.delayedCall(PLANT.doubleTapTime, () => {
+        this.pendingBubble = null;
+        this.blowBubble(p.x, p.y);
+      });
       return;
     }
+    this.cancelBubble();
     const cover = this.hideCover;
     if (cover.contains(p.x, p.y)) {
       cover.rustle();
@@ -818,6 +876,93 @@ export default class PlayScene extends Phaser.Scene {
     const other = coverAt(this.covers, p.x, p.y);
     if (other && other !== cover && this.canReachCover(other, head.x, head.y)) this.hideBehind(other);
     else this.leaveCover(p.x, p.y);
+  }
+
+  // The bubble trap (design doc, section 9): blow a bubble from the mouth toward
+  // (x, y). One at a time with a short wait between, and a small energy cost
+  // (free in a feeding frenzy). BubbleTrap.js does the rest.
+  blowBubble(x, y) {
+    const ax = this.axolotl;
+    if (!this.hideCover || ax.mode !== 'hide' || this.knockedOut || this.finished) return;
+    if (!this.bubbleTrap.canBlow()) {
+      this.tapHint(x, y, 1); // still blowing the last one, or catching its breath
+      return;
+    }
+    if (!this.spendEnergy(ENERGY.bubbleTrap)) {
+      ax.wiggleTime = 0.5;
+      sfx.wiggle();
+      return;
+    }
+    const mouth = ax.mouth();
+    const dir = new Phaser.Math.Vector2(x - mouth.x, y - mouth.y);
+    if (dir.length() < 1) dir.set(-ax.tailSide, -0.2);
+    dir.normalize();
+    ax.showFace(ART.axolotlEat, 0.3); // lips out for the blow
+    this.bubbleTrap.blow(mouth, dir, ax.baseScale / 0.5);
+  }
+
+  cancelBubble() {
+    if (this.pendingBubble) this.pendingBubble.remove(false);
+    this.pendingBubble = null;
+  }
+
+  // ?show=bubbletrap: hide behind the second plant; every few seconds a cherry
+  // shrimp (or a worm) turns up out in the water and the axolotl blows a trap
+  // bubble at it. Every other time it darts out, eats the trapped food and
+  // hides again; otherwise the bubble lets the food go (and now and then a
+  // bubble misses and pops on its own). Just to look: nothing is saved.
+  trapPreview() {
+    const ax = this.axolotl;
+    const cover = this.covers[1] || this.covers[0];
+    if (!cover) return;
+    const hide = () => {
+      ax.sprite.setPosition(cover.x + cover.width / 2 + 120, cover.hideSpot().y);
+      ax.vel.set(0, 0);
+      ax.setMode('water');
+      this.hideBehind(cover);
+    };
+    hide();
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(cover.x, cover.hideSpot().y - 60);
+    let n = 0;
+    let last = null;
+    const round = () => {
+      if (this.hideCover !== cover || ax.mode !== 'hide') hide();
+      // Clear away the last round's food, so they don't pile up.
+      if (last && last.alive && !last.trapped) this.foods.eat(last, Infinity);
+      this.setEnergy(this.maxEnergy);
+      const kind = n % 4;
+      n += 1;
+      const away = -ax.tailSide;
+      const m = ax.mouth();
+      const fx = m.x + away * 190;
+      const fy = m.y - 70;
+      let item = null;
+      if (kind !== 3) {
+        item = this.foods.add(kind === 1 ? 'bloodworm' : 'cherryShrimp', fx, fy);
+        // A preview shrimp hovers right there (no walking off).
+        if (item.info.dart) { item.pos.set(fx, fy); item.home.set(fx, fy); item.walker = false; }
+        item.sprite.setPosition(fx, fy);
+        last = item;
+      }
+      // Aim at the food (or, the miss, up and away from any food).
+      this.time.delayedCall(500, () => {
+        const target = kind === 3 ? { x: m.x + away * 120, y: m.y - 260 } : { x: item.pos.x + item.pull.x, y: item.pos.y + item.pull.y };
+        this.blowBubble(target.x, target.y);
+      });
+      // Every other catch: dart out and eat it while it's trapped, then hide again.
+      if (kind === 0 || kind === 1) {
+        this.time.delayedCall(2400, () => {
+          if (!item || !item.alive || !item.trapped) return;
+          const tx = item.pos.x + item.pull.x;
+          const ty = item.pos.y + item.pull.y;
+          this.leaveCover(tx, ty);
+          this.time.delayedCall(150, () => { if (item.alive) ax.dash(tx, ty); });
+        });
+      }
+    };
+    this.time.delayedCall(200, round);
+    this.time.addEvent({ delay: 5200, loop: true, callback: round });
   }
 
   // ?show=hide: hide behind the second plant and, every couple of seconds, do a
@@ -1392,6 +1537,70 @@ export default class PlayScene extends Phaser.Scene {
     });
   }
 
+  // ?show=dashhit: the first snapping turtle waits in open water while the
+  // axolotl slingshots into it: from behind (hit 1, a shade darker), from
+  // underneath (hit 2, darker again), head-on (no hit: the usual bite), then
+  // from behind once more (hit 3), and the turtle swims away for good. The
+  // camera follows the turtle, then stays put while it leaves; then it all
+  // starts over. Nothing is saved.
+  dashHitPreview() {
+    const turtle = this.turtles[0];
+    if (!turtle) return;
+    const ax = this.axolotl;
+    const cx = 2300;
+    const cy = 640;
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.startFollow(turtle.look.container, false, 0.1, 0.1);
+    turtle.hold = true;
+    turtle.holdFacing = 1;
+    // The other turtle stays out of the way.
+    for (const other of this.turtles) if (other !== turtle) other.look.container.setPosition(LEVEL.width - 200, 700);
+    const ready = () => {
+      turtle.look.container.setPosition(cx, cy);
+      turtle.vel.set(0, 0);
+      turtle.facing = 1;
+      turtle.setState('patrol');
+    };
+    ready();
+    // (from: where the axolotl starts, next to the turtle; aim: which way it launches)
+    const plan = [
+      { from: [-300, 0], aim: [1, 0] },      // behind
+      { from: [-10, 260], aim: [0, -1] },    // underneath
+      { from: [330, 0], aim: [-1, 0] },      // head-on: no hit, a bite
+      { from: [-300, -10], aim: [1, 0] },    // behind: the third hit
+    ];
+    const gap = 4000;
+    plan.forEach((step, i) => {
+      this.time.delayedCall(800 + i * gap, () => {
+        if (i < plan.length - 1 || turtle.state !== 'leave') ready();
+        this.setEnergy(this.maxEnergy);
+        this.setHealth(HEALTH.hearts * 4);
+        ax.sprite.setPosition(cx + step.from[0], cy + step.from[1]);
+        ax.setMode('water');
+        ax.vel.set(0, 0);
+        ax.aim.set(step.aim[0], step.aim[1]);
+        if (step.aim[0]) ax.facing = Math.sign(step.aim[0]);
+        ax.power = 1;
+        // (a short pause where it starts, so a screenshot can see the setup)
+        this.time.delayedCall(500, () => ax.launch());
+      });
+    });
+    // Once it's leaving, the camera stays put and watches it swim off; then
+    // the preview starts over, with a fresh turtle.
+    const watch = this.time.addEvent({
+      delay: 100,
+      loop: true,
+      callback: () => {
+        if (turtle.state === 'leave') cam.stopFollow();
+        if (turtle.gone) {
+          watch.remove();
+          this.time.delayedCall(1500, () => this.scene.restart({ dashHitPreview: true }));
+        }
+      },
+    });
+  }
+
   // ?show=helmet: a practice tank at the shore. The chest opens soon, the axolotl
   // swims through the big bubble (helmet on), climbs out onto the shore and lets
   // a crab pinch it until the helmet pops; then the dry countdown runs out, it
@@ -1508,6 +1717,45 @@ export default class PlayScene extends Phaser.Scene {
         }
       });
     });
+  }
+
+  // ?show=gills: the axolotl swims back and forth in open water: 4 seconds
+  // sneaking (guided slowly, under SNEAK.quietSpeed) with its gills slicked
+  // back, then 2.5 seconds swimming fast with them up and out, then it turns
+  // and does the same the other way. A label at the top says which it is.
+  // Touching the screen still guides it as usual. Nothing is saved.
+  gillsPreview() {
+    const ax = this.axolotl;
+    const cx = 2200;
+    const y = 470;
+    ax.sprite.setPosition(cx - 300, y);
+    ax.setMode('water');
+    this.setEnergy(this.maxEnergy);
+    const label = this.add.text(this.scale.width / 2, 120, '', {
+      fontFamily: 'sans-serif', fontSize: '34px', color: '#ffffff', stroke: '#22404f', strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+    const plan = [
+      { lead: 24, dir: 1, secs: 4 }, { lead: 260, dir: 1, secs: 2.5 },
+      { lead: 24, dir: -1, secs: 4 }, { lead: 260, dir: -1, secs: 2.5 },
+    ];
+    let i = 0;
+    let left = plan[0].secs;
+    const onUpdate = (time, delta) => {
+      if (!ax.sprite.active) return;
+      left -= delta / 1000;
+      if (left <= 0) {
+        i = (i + 1) % plan.length;
+        left = plan[i].secs;
+        this.setHealth(HEALTH.hearts * 4); // (bumping into a bad food doesn't wear the preview down)
+      }
+      const p = plan[i];
+      // Keep to open water: turn early near the ends of the stretch.
+      const x = Phaser.Math.Clamp(ax.x + p.dir * p.lead, cx - 700, cx + 700);
+      ax.guide(x, y);
+      label.setText(ax.sneaking ? 'Sneaking: gills slicked back' : 'Swimming: gills up and out');
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
   }
 
   // ?show=sneak: every 1.1 seconds the axolotl eats a cherry shrimp. At 12 in a
@@ -1637,6 +1885,9 @@ export default class PlayScene extends Phaser.Scene {
     const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare || Boolean(f && f.active);
     // A rare find gives back a whole heart.
     if (item.info.rare) this.heal(HEALTH.rareFind);
+    // ...and a happy wiggle; a super rare one (under 1%) gets an extra special one.
+    const rarity = catchRarity(item.type, item.info);
+    if (rarity) this.happyWiggle(rarity);
     // A cherry shrimp of any color adds to the sneak streak.
     if (item.info.dart && (!this.learnMode || this.sneakPreviewOn)) this.sneakShrimp();
     // The chime after the gulp. While a frenzy chain builds (2 to 4 in a row),
@@ -1703,6 +1954,74 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
+  // ---------- the happy wiggle (design doc, section 16, "Happy wiggle") ----------
+
+  // A rare catch: the axolotl wiggles happily, with sparkles and a giggly
+  // sound. kind 'superRare' (a food with under a 1% chance of turning up): a
+  // bigger, longer wiggle with a twirl, rainbow sparkles in three puffs and
+  // its own sound. The player keeps control the whole time.
+  happyWiggle(kind) {
+    const ax = this.axolotl;
+    const superRare = kind === 'superRare';
+    ax.happyWiggle(kind);
+    sfx.happyWiggle(superRare);
+    const puffs = superRare ? [0, 450, 900] : [0];
+    puffs.forEach((ms) => this.time.delayedCall(WIGGLE.delay * 1000 + ms, () => {
+      if (ax.sprite.active) this.effects.happySparkle(ax.x, ax.y, ax.halfWidth, superRare);
+    }));
+  }
+
+  // ?show=wiggle: the axolotl swims slowly in open water and catches a rare food,
+  // then a super rare one, every 2.5 seconds, going through every rare food;
+  // after each round it grows a size (baby, juvenile, adult, then baby again).
+  // A label at the top names each catch and how rare it is. Nothing is saved.
+  wigglePreview() {
+    const ax = this.axolotl;
+    const cx = 2200;
+    ax.sprite.setPosition(cx, 470);
+    ax.setMode('water');
+    this.setEnergy(this.maxEnergy);
+    const label = this.add.text(this.scale.width / 2, 160, '', {
+      fontFamily: 'sans-serif', fontSize: '30px', color: '#ffffff', stroke: '#22404f', strokeThickness: 6, align: 'center',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+    const order = ['goldenBloodworm', 'blueCherryShrimp', 'blackworm', 'blackRoseShrimp', 'daphnia',
+      'yellowCherryShrimp', 'goldenBloodworm', 'snowballShrimp', 'blackworm', 'carbonRiliShrimp',
+      'daphnia', 'greenCherryShrimp', 'goldenBloodworm', 'orangeCherryShrimp', 'blackworm', 'chocolateShrimp',
+      'daphnia', 'redRiliShrimp'];
+    const sizes = [0, 3, 6];        // growth steps: baby, juvenile, adult
+    let i = 0;
+    // It swims slowly back and forth, side on (the usual way it catches things).
+    let dir = 1;
+    const onUpdate = () => {
+      if (!ax.sprite.active) return;
+      if (ax.x > cx + 300) dir = -1;
+      if (ax.x < cx - 300) dir = 1;
+      ax.guide(ax.x + dir * 60, 470);
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
+    const next = () => {
+      if (!ax.sprite.active) return;
+      // A new size every 6 catches.
+      if (i % 6 === 0) ax.setGrowth(sizes[Math.floor(i / 6) % sizes.length], true);
+      const type = order[i % order.length];
+      i += 1;
+      const m = ax.mouth();
+      const item = this.foods.add(type, m.x, m.y);
+      if (item) {
+        const rarity = catchRarity(item.type, item.info);
+        const entry = RARE_FOODS.find((e) => e.id === type);
+        const name = entry ? entry.name : type;
+        label.setText(rarity === 'superRare' ? `${name}\nSuper rare (under 1%): extra special wiggle` : `${name}\nRare: happy wiggle`);
+        if (entry) foundBanner(this, entry.picture, rarity === 'superRare' ? 'Super rare!' : 'Rare find!');
+        this.onGoodFood(item);
+        item.respawnIn = Infinity; // (the preview's foods don't come back)
+      }
+      this.time.delayedCall(2500, next);
+    };
+    this.time.delayedCall(800, next);
+  }
+
   // ---------- collecting (design doc, section 16, "Coming back") ----------
 
   // A good or rare food: into the food book. A banner the first time.
@@ -1712,7 +2031,7 @@ export default class PlayScene extends Phaser.Scene {
       // (A rare shrimp color doesn't reset the clock toward a rare food.)
       if (!item.info.rareShrimp) rareEaten(this.save);
       const entry = RARE_FOODS.find((e) => e.id === item.type);
-      foundBanner(this, entry.picture, 'Rare find!');
+      foundBanner(this, entry.picture, catchRarity(item.type, item.info) === 'superRare' ? 'Super rare!' : 'Rare find!');
     } else if (first) {
       const entry = [...GOOD_FOODS, ...RARE_FOODS].find((e) => e.id === item.type);
       if (entry) foundBanner(this, entry.picture, 'New!');
@@ -1885,6 +2204,21 @@ export default class PlayScene extends Phaser.Scene {
     this.hurt(HEALTH.bite);
   }
 
+  // The slingshot rammed a turtle from underneath or behind (design doc,
+  // section 9, "Snapping turtles"): it's knocked along and goes a shade darker;
+  // the axolotl bounces back a little. The third hit sends it away for good.
+  onDashHit(turtle) {
+    const ax = this.axolotl;
+    const at = { x: (ax.x + turtle.x) / 2, y: (ax.y + turtle.y) / 2 };
+    const leaving = turtle.takeDashHit(ax);
+    ax.vel.scale(-THREAT.dashHit.bounce);
+    ax.setMode('water');
+    this.effects.bump(at.x, at.y, leaving);
+    this.cameras.main.shake(leaving ? 220 : 140, leaving ? 0.008 : 0.005);
+    sfx.dashHit(turtle.hits);
+    if (leaving) this.time.delayedCall(250, () => sfx.turtleLeave());
+  }
+
   // Which way to escape: away from the turtle, but toward open water, so one scare
   // doesn't lead to another (away from the sand, the surface, the dock, bad foods,
   // the walls and any other turtle).
@@ -2005,6 +2339,7 @@ export default class PlayScene extends Phaser.Scene {
     }
     this.updateFrenzy(time);
     const sucking = this.foods.update(dt, time, ax);
+    this.bubbleTrap.update(dt, this.foods);
 
     // The pirate chest, its bubbles and the bubble helmet; the shore's crabs and
     // drying out (design doc, section 9, "The shore and the bubble helmet").
@@ -2027,6 +2362,13 @@ export default class PlayScene extends Phaser.Scene {
     }
     ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
     for (const hatchling of this.hatchlings) hatchling.update(dt, time, this.hidden ? null : ax);
+    // The slingshot rams a turtle from underneath or behind: a hit (head-on is no hit).
+    if (ax.mode === 'launch' && !this.hidden && !this.knockedOut) {
+      for (const turtle of this.turtles) {
+        const from = turtle.dashHitFrom(ax);
+        if (from === 'below' || from === 'behind') this.onDashHit(turtle);
+      }
+    }
     for (const turtle of this.turtles) {
       const scared = turtle.update(dt, time, ax, this.hidden || this.intro || this.finished || this.knockedOut);
       if (scared) this.onScare(turtle);
@@ -2035,6 +2377,17 @@ export default class PlayScene extends Phaser.Scene {
           Phaser.Math.Distance.Between(turtle.x, turtle.y, ax.x, ax.y) < PLANT.predatorRadius) {
         turtle.leave(ax, PLANT.predatorLeave, PLANT.predatorLeaveSpeed);
       }
+    }
+
+    // A turtle hit three times has swum away for good (for the rest of this run).
+    if (this.turtles.some((t) => t.gone)) {
+      for (const t of this.turtles) if (t.gone) t.look.destroy();
+      this.turtles = this.turtles.filter((t) => !t.gone);
+    }
+
+    // Pearl clams: they open, close, snap shut and give up pearls (objects/Clams.js).
+    if (this.clams) {
+      this.clams.update(dt, time, ax, !this.hidden && !this.knockedOut && !this.finished && !this.intro);
     }
 
     this.checkObstacle();

@@ -66,6 +66,7 @@ export const ENERGY = {
   landWalkPerSec: 3,     // cost per second while walking on land
   chargedDash: 15,       // cost of a charged (slingshot) dash
   powerGulp: GOOD_FOOD * 0.75, // cost of a power gulp while hiding: 75% of a good food's energy (3); with less, it can't do one (design doc, section 9)
+  bubbleTrap: GOOD_FOOD * 0.25, // cost of blowing a trap bubble while hiding: 25% of a good food's energy (1)
 };
 
 // Health (design doc, section 9, "Health"): four hearts, counted in quarters.
@@ -234,6 +235,25 @@ export const THREAT = {
     bite: 34,            // a food this close to the beak tip when the jaws snap is eaten
     cooldown: 0.9,       // seconds before it can strike again
   },
+
+  // Fighting back (design doc, section 9, "Snapping turtles"): a slingshot
+  // (charged dash) that rams a snapping turtle from underneath or from behind
+  // is a hit. Each hit makes it a shade darker; the third sends it swimming
+  // away for good (for the rest of that level run). Ramming it head-on is no
+  // hit: if it gets almost touching, that's the usual bite.
+  dashHit: {
+    hitsToLeave: 3,
+    shades: [1, 0.78, 0.6, 0.45], // brightness after 0, 1, 2 and 3 hits (1 = its own colors)
+    reach: 10,           // extra pixels of contact, past "almost touching" (so a hit counts before a bite)
+    below: 0.35,         // "underneath": the axolotl's middle is this share of the shell's size below the turtle's
+    behind: 0.2,         // "behind": the axolotl's middle is this share of the shell's size behind the turtle's middle
+    cooldown: 0.6,       // seconds before the same turtle can be hit again (one hit per slingshot)
+    shove: 300,          // the turtle is knocked this fast along the dash
+    stunTime: 3,         // ...and then swims off for this long (the usual short reset)
+    bounce: 0.3,         // the axolotl bounces back at this share of its dash speed
+    leaveSpeed: 420,     // after the third hit it swims away this fast...
+    leaveTime: 4,        // ...and if it's still on screen after this long, it fades out
+  },
 };
 
 // Turtle swimming (design doc, section 9, "Snapping turtles"): both kinds of
@@ -276,12 +296,31 @@ export const PLANT = {
   headNear: 140,         // ...and out to this far is "near the head": a power gulp aimed that way, in a cone
   coneAngle: 90,         // the cone's width in degrees
   coneSize: 0.49,        // the cone's area, as a share of the round gulp's (30% smaller, twice: 0.7 x 0.7); with 90 degrees it reaches 1.4 x the circle's radius
-  powerReach: 1.5,       // the power gulp reaches 50% farther than the axolotl's gulp does now
+  powerReach: 0.75,      // the power gulp reaches 75% as far as the axolotl's gulp does now (was 1.5; halved December 21, 2026, for both the round and the aimed gulp, so sneaking up matters more)
   powerPull: 2.5,        // ...and pulls this much harder, so things in range arrive in time
   powerTime: 0.75,       // seconds a power gulp sucks
   predatorRadius: 560,   // turtles this close swim away while the axolotl hides in a plant
   predatorLeave: 5,      // ...for this many seconds at a time (again if they come back)
   predatorLeaveSpeed: 240, // how fast they swim off
+};
+
+// The bubble trap (design doc, section 9, "Hiding plants"): while hiding in a
+// plant, a tap out in the water (past the near-head zone) blows a bubble that
+// drifts that way. Food it touches is trapped in a floating bubble that rises
+// slowly and pops, letting the food go, so the axolotl has to dart out and eat
+// it in time. Bubbles do nothing to turtles.
+export const TRAP = {
+  distance: 2,           // how far a bubble drifts, in body lengths (256 x the drawn size; 256 pixels at baby size)
+  travelTime: 1.6,       // seconds it takes to drift that far (slowing down as it goes)
+  linger: 0.35,          // seconds it hangs at the end before popping on its own
+  radius: 26,            // the bubble's radius in pixels at baby size (a bit bigger as the axolotl grows)
+  catchSlack: 10,        // pixels of slack on "touches a food"
+  holdTime: 3,           // seconds a trapped food stays in its bubble before it pops
+  trappedRadius: 34,     // a trapped food's bubble, in pixels (any size axolotl)
+  rise: 22,              // how fast a trapped food floats up (pixels per second)
+  topGap: 60,            // ...but it stops this far below the surface
+  flashFor: 0.8,         // the trapped bubble flickers for the last this-many seconds, so the pop isn't a surprise
+  wait: 2,               // seconds after blowing one before the next can be blown
 };
 
 // Worms (design doc, section 4). Sizes are how big each is drawn (earthworms
@@ -360,6 +399,14 @@ export const SNEAK = {
   milestoneHeal: 4,      // ...a whole heart back
   milestoneEnergy: 10,   // ...and this much extra energy
   showFrom: 2,           // the streak counter (top left) shows from this many in a row
+  // Sneak speed (December 21, 2026): guided slower than this, in the water or
+  // walking on the sand, the axolotl is sneaking. It swims silently (no swim
+  // bubble sound) and its gills slick back along its head; faster, the gills
+  // stand up and out again. Other things that care about a slow approach should
+  // use this same number (or Axolotl's sneaking flag).
+  quietSpeed: 120,       // pixels a second (top swimming speed is 330)
+  sneakAfter: 0.2,       // seconds it must stay that slow before it counts, so a quick start or turn doesn't flicker the gills
+  gillEase: 6,           // how quickly the gills move between the two poses (about half a second)
 };
 
 // The home tank (design doc, section 16, "Coming back").
@@ -384,8 +431,51 @@ export const GROWTH = {
   bigGulp: { reach: 1.3, pull: 1.5 },    // adult: suction reaches this much farther and pulls this much harder (not on shrimp: sneak up on them as before)
 };
 
+// Happy wiggle (design doc, section 16, "Happy wiggle"): catching a rare food
+// makes the axolotl do a happy little wiggle; catching a super rare one (a
+// food with under a 1% chance of turning up) gets an extra special wiggle with
+// a twirl, rainbow sparkles and its own sound. It's only for looks: the player
+// keeps control the whole time, so it never gets in the way of play.
+export const WIGGLE = {
+  superRareBelow: 0.01,  // a catch whose chance of turning up is under this (1%) is super rare
+  delay: 0.3,            // seconds after the gulp starts, so the gulp shows first
+  rare: { time: 0.8, swing: 0.2, wiggles: 3, bounce: 0.08 },
+  // The extra special one is longer and bigger, with a twirl (a quick turn
+  // around and back) in the middle.
+  superRare: { time: 1.4, swing: 0.28, wiggles: 4, bounce: 0.14, twirl: true },
+};
+
 // Where progress is saved in the browser.
 export const SAVE_KEY = 'axolotlGame.save.v1';
 
 // Where the sound buttons' choices (music on or off, sounds on or off) are saved.
 export const SOUND_KEY = 'axolotlGame.sound.v1';
+
+// Pearl clams (design doc, section 16, "Pearl clams"): pretty saltwater clams
+// with colorful lips sit on the sand and stone piles. Now and then one opens all
+// the way and shows a pearl; sneak up from behind, slowly, to take it.
+export const CLAM = {
+  scale: 0.8,            // drawn size (the drawings are 200 x 140)
+  closedTime: [7, 15],   // seconds it stays shut before opening again (a new random time each time)
+  openTime: [7, 15],     // seconds it stays open before closing on its own
+  pearlChance: 0.5,      // each time it opens: the chance it opens all the way and shows its pearl
+  halfAngle: 16,         // how far the top shell lifts when it opens partway (degrees; lips show, no pearl)
+  fullAngle: 40,         // ...and all the way (the pearl shows)
+  openSwing: 0.9,        // seconds to swing open
+  closeSwing: 0.7,       // seconds to close on its own
+  snapSwing: 0.12,       // seconds to snap shut when startled
+  noticeRadius: 230,     // it notices the axolotl's mouth this close (from the pearl, grows a little with the axolotl)
+  frontAngle: 65,        // "in front" means within this many degrees of the way its opening faces
+  sneakSpeed: SNEAK.quietSpeed, // faster than this (pixels per second) anywhere near it is "rushing in": the same speed
+                         // at which the gills stand up out of their slicked-back sneaking pose, so the gills show it
+  rushGrace: SNEAK.sneakAfter, // seconds of rushing it puts up with before it snaps (so one wobble doesn't count)
+  grabRadius: 48,        // the mouth this close to the pearl takes it...
+  grabSpeed: 150,        // ...if it isn't moving faster than this
+  firstOpen: [1, 9],     // seconds before each clam first opens in a level run (so they don't all open together)
+  pearlEnergy: 8,        // a pearl gives this much energy...
+  pearlHeal: 2,          // ...and this many quarter hearts back (half a heart)
+  blackEnergy: 10,       // a black pearl gives this much energy...
+  blackHeal: 4,          // ...and a whole heart back
+  blackChance: 0.2,      // chance that a rare black-pearl clam turns up in a level run
+  blackGoal: 3,          // black pearls (all time) that earn the black pearl clam for the home tank
+};

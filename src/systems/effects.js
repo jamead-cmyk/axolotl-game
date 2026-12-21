@@ -136,6 +136,33 @@ export default class Effects {
     sfx.grow();
   }
 
+  // The happy wiggle's sparkles (design doc, section 16, "Happy wiggle"):
+  // little stars that hop off the axolotl. radius: about the axolotl's half
+  // width, so they fit any size. superRare: more of them, in rainbow colors,
+  // and they fly farther. Each color's star is drawn here once, in that color
+  // (not tinted), so the colors come out clean on every device.
+  happySparkle(x, y, radius, superRare) {
+    const n = superRare ? 12 : 7;
+    const colors = superRare
+      ? [0xff6b6b, 0xffa94d, 0xffe14d, 0x6bea8a, 0x58c8ff, 0xb98cff]
+      : [0xffe066, 0xff8fc0];
+    const turn = Math.random() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      const a = turn + (i / n) * Math.PI * 2;
+      const from = radius * 0.45;
+      const to = radius * (superRare ? 1.5 : 1.15);
+      this.burst(happyStarKey(this.scene, colors[i % colors.length]), x + Math.cos(a) * from, y + Math.sin(a) * from * 0.7, {
+        x: x + Math.cos(a) * to,
+        y: y + Math.sin(a) * to * 0.7 - 20,
+        angle: 180,
+        alpha: 0,
+        scale: superRare ? 0.85 : 0.65,
+        duration: superRare ? 800 : 600,
+        ease: 'Sine.easeOut',
+      }, 22).setScale(0.35);
+    }
+  }
+
   // The log jam flies apart.
   breakApart(x, y, height) {
     for (let i = 0; i < 16; i++) {
@@ -156,6 +183,34 @@ export default class Effects {
   }
 
   // A white burst when the axolotl gets a scare.
+  // The slingshot hit a turtle (from below or behind): a white ring that
+  // pops out and a few little stars spinning off. Bigger when it's the third hit.
+  bump(x, y, big) {
+    const scene = this.scene;
+    const ring = scene.add.graphics().setDepth(27).setPosition(x, y);
+    ring.lineStyle(big ? 7 : 5, 0xffffff, 0.95);
+    ring.strokeCircle(0, 0, 26);
+    ring.setScale(0.5);
+    scene.tweens.add({
+      targets: ring, scale: big ? 2.6 : 1.9, alpha: 0, duration: big ? 520 : 380, ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+    const n = big ? 7 : 4;
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = (big ? 90 : 60) + Math.random() * 20;
+      this.burst(ART.eatSparkle, x, y, {
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist,
+        angle: 180,
+        alpha: 0,
+        scale: 0.5,
+        duration: 480,
+        ease: 'Sine.easeOut',
+      }, 27).setScale(0.3).setTint(0xfff2a8);
+    }
+  }
+
   startle(x, y) {
     const fx = this.scene.add.image(x, y, ART.startle).setDepth(26).setScale(0.4);
     this.scene.tweens.add({
@@ -163,4 +218,30 @@ export default class Effects {
       onComplete: () => fx.destroy(),
     });
   }
+}
+
+// The happy wiggle's star: a four-point star in one color with a soft white
+// halo, drawn in code the first time it's needed (FX_HappyStar_01_<color>).
+function happyStarKey(scene, color) {
+  const key = `FX_HappyStar_01_${color.toString(16)}`;
+  if (scene.textures.exists(key)) return key;
+  const star = (outer, inner) => {
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: 24 + Math.cos(a) * r, y: 24 + Math.sin(a) * r });
+    }
+    return pts;
+  };
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.fillStyle(0xffffff, 0.35);
+  g.fillPoints(star(23, 9), true);
+  g.fillStyle(color, 1);
+  g.fillPoints(star(18, 5), true);
+  g.fillStyle(0xffffff, 0.9);
+  g.fillPoints(star(7, 2), true);
+  g.generateTexture(key, 48, 48);
+  g.destroy();
+  return key;
 }

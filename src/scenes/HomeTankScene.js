@@ -12,6 +12,9 @@
 //   - At night (by the device's clock) the tank gets dark, and a GFP axolotl glows.
 //   - Treats are the foods found so far in the food book (worms, shrimp, snails,
 //     even rare finds), a different one each drop; bloodworms before anything is found.
+//   - Pearls (design doc, section 16, "Pearl clams"): next to the growth badge, each
+//     level's pearls found so far and the black pearl count. Tap it for what they earn.
+//     Clams earned with pearls wait in the tray like any decoration.
 //   - Continue (a play button with the next level's number, bottom middle) goes
 //     to the next level's start screen. Coming straight from a finished level
 //     ({ fromLevel }), it bounces: finish a level, visit the tank, then go on.
@@ -33,6 +36,8 @@ import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
 import { showNewThing, showNewThings, describeNew } from '../ui/newThing.js';
+import { treasureRow } from '../ui/pearlRow.js';
+import { allTreasures } from '../systems/pearls.js';
 
 const TRAY_H = 112;       // the decoration tray along the top
 const SAND_TOP = 610 / 720; // where the sand starts in the tank picture (share of its height)
@@ -95,6 +100,7 @@ export default class HomeTankScene extends Phaser.Scene {
       this.scene.start('FoodBookScene', { back: 'HomeTankScene' });
     }).setDepth(60);
     this.buildGrowthBadge(H);
+    this.buildPearls(H);
     this.buildContinue(W, H);
 
     // Tap open water: a treat drops there.
@@ -256,6 +262,37 @@ export default class HomeTankScene extends Phaser.Scene {
       this.scene.start('CustomizeScene', { tab: 'growth', next: 'HomeTankScene' });
     }).setDepth(61);
     return badge;
+  }
+
+  // ---------- pearls (design doc, section 16, "Pearl clams") ----------
+
+  // A little shelf next to the growth badge: each level's pearls (filled once
+  // found) and the black pearl count. Tapping it says what they earn.
+  buildPearls(H) {
+    const levels = allTreasures(this.save);
+    if (!levels.length) return;
+    const x = 290;
+    const rowH = 44;
+    const rows = levels.map((l, i) => treasureRow(this, x, H - 80 - (levels.length - 1 - i) * rowH, this.save, l.id,
+      { size: 16, black: i === levels.length - 1 })).filter(Boolean);
+    const top = H - 80 - (levels.length - 1) * rowH - 28;
+    const width = 250;
+    const shelf = this.add.graphics().setDepth(59);
+    shelf.fillStyle(0xffffff, 0.3).fillRoundedRect(x - width / 2, top, width, H - 80 + 28 - top, 22);
+    rows.forEach((r) => r.setDepth(60));
+    const hit = this.add.zone(x, (top + H - 52) / 2, width, H - 52 - top).setInteractive({ useHandCursor: true }).setDepth(61);
+    hit.on('pointerup', () => {
+      sfx.tap();
+      if (this.pearlTip) this.pearlTip.destroy();
+      const t = levels[0].treasure;
+      const text = `Find all ${t.goal} ${t.names} in a level to get a clam for your tank.\nFind 3 black pearls for a rare black pearl clam.`;
+      this.pearlTip = this.add.text(Math.max(20, x - width / 2), top - 12, text, {
+        fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '20px', color: '#0b2a3a',
+        backgroundColor: '#fff8ea', padding: { x: 12, y: 8 }, wordWrap: { width: 420 },
+      }).setOrigin(0, 1).setDepth(70);
+      const tip = this.pearlTip;
+      this.time.delayedCall(4000, () => { if (tip.active) tip.destroy(); });
+    });
   }
 
   // ---------- the axolotl ----------
