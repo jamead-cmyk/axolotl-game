@@ -139,10 +139,9 @@ export default class Effects {
   // The happy wiggle's sparkles (design doc, section 16, "Happy wiggle"):
   // little stars that hop off the axolotl. radius: about the axolotl's half
   // width, so they fit any size. superRare: more of them, in rainbow colors,
-  // and they fly farther. The star is white (drawn here, once), so each color
-  // comes out clean.
+  // and they fly farther. Each color's star is drawn here once, in that color
+  // (not tinted), so the colors come out clean on every device.
   happySparkle(x, y, radius, superRare) {
-    const key = happyStarKey(this.scene);
     const n = superRare ? 12 : 7;
     const colors = superRare
       ? [0xff6b6b, 0xffa94d, 0xffe14d, 0x6bea8a, 0x58c8ff, 0xb98cff]
@@ -152,7 +151,7 @@ export default class Effects {
       const a = turn + (i / n) * Math.PI * 2;
       const from = radius * 0.45;
       const to = radius * (superRare ? 1.5 : 1.15);
-      this.burst(key, x + Math.cos(a) * from, y + Math.sin(a) * from * 0.7, {
+      this.burst(happyStarKey(this.scene, colors[i % colors.length]), x + Math.cos(a) * from, y + Math.sin(a) * from * 0.7, {
         x: x + Math.cos(a) * to,
         y: y + Math.sin(a) * to * 0.7 - 20,
         angle: 180,
@@ -160,7 +159,7 @@ export default class Effects {
         scale: superRare ? 0.85 : 0.65,
         duration: superRare ? 800 : 600,
         ease: 'Sine.easeOut',
-      }, 22).setScale(0.35).setTint(colors[i % colors.length]);
+      }, 22).setScale(0.35);
     }
   }
 
@@ -221,10 +220,10 @@ export default class Effects {
   }
 }
 
-// The happy wiggle's star: a white four-point star with a soft halo, drawn
-// in code the first time it's needed (FX_HappyStar_01).
-function happyStarKey(scene) {
-  const key = 'FX_HappyStar_01';
+// The happy wiggle's star: a four-point star in one color with a soft white
+// halo, drawn in code the first time it's needed (FX_HappyStar_01_<color>).
+function happyStarKey(scene, color) {
+  const key = `FX_HappyStar_01_${color.toString(16)}`;
   if (scene.textures.exists(key)) return key;
   const star = (outer, inner) => {
     const pts = [];
@@ -238,8 +237,10 @@ function happyStarKey(scene) {
   const g = scene.make.graphics({ x: 0, y: 0 }, false);
   g.fillStyle(0xffffff, 0.35);
   g.fillPoints(star(23, 9), true);
-  g.fillStyle(0xffffff, 1);
+  g.fillStyle(color, 1);
   g.fillPoints(star(18, 5), true);
+  g.fillStyle(0xffffff, 0.9);
+  g.fillPoints(star(7, 2), true);
   g.generateTexture(key, 48, 48);
   g.destroy();
   return key;
