@@ -5,9 +5,9 @@
 //     make a chain. A chain of 5 starts a frenzy. Each step of the chain plays
 //     a rising sound, and the frenzy starts with a payoff sound.
 //   - A frenzy lasts 4 seconds, plus 1 second for each good food eaten during
-//     it (never more than 6 seconds left). While it lasts, good food gives
-//     double energy (growing counts as usual), moves that cost energy are free,
-//     and the gulp sucks good food in from 20% farther.
+//     it (never more than 6 seconds left). While it lasts, moves that cost
+//     energy are free, the gulp sucks good food in from 20% farther, and the
+//     axolotl moves 20% faster. Food gives the usual energy and growth.
 //   - Eating a bad food starts the chain over (a frenzy already going keeps going).
 //   - When a frenzy ends, the chain starts from zero again.
 
@@ -27,7 +27,7 @@ export function frenzyLeft(f, now) {
 }
 
 // A good food was eaten at `now` (seconds). Returns { active, started, chain }:
-// active: this food counts double; started: this food started the frenzy;
+// active: a frenzy is on (or just started); started: this food started it;
 // chain: how long the chain is with this food (1 to 5; 0 during a frenzy).
 export function frenzyEat(f, now) {
   if (frenzyActive(f, now)) {

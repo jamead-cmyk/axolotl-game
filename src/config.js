@@ -281,8 +281,10 @@ export const FRENZY = {
   seconds: 4,         // how long a frenzy lasts...
   addPerFood: 1,      // ...plus this many seconds for each food eaten during it...
   maxLeft: 6,         // ...but never more than this many seconds left
-  times: 2,           // during a frenzy, energy from good food is multiplied by this (growth is not)
-  gulpReach: 1.2,     // during a frenzy, good food is sucked in from this much farther (20%)
+  // While a frenzy lasts, moves that cost energy are free, and (food gives the
+  // usual energy and growth):
+  gulpReach: 1.2,     // good food is sucked in from this much farther (20%)
+  speed: 1.2,         // the axolotl swims, walks, dashes and launches this much faster (20%)
   fadeFor: 1.5,       // the glow flickers for the last this-many seconds, so the end isn't a surprise
   glowSize: 1.26,     // the gold glow's size, times the axolotl's size (was 2.1; 40% smaller)
   glowPulse: 0.07,    // how much the glow's size pulses (was 0.12; 40% smaller)

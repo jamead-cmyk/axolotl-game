@@ -940,6 +940,11 @@ export default class PlayScene extends Phaser.Scene {
     return this.frenzyOn() ? FRENZY.gulpReach : 1;
   }
 
+  // How much faster the axolotl moves right now (Axolotl.js): 20% during a frenzy.
+  speedBoost() {
+    return this.frenzyOn() ? FRENZY.speed : 1;
+  }
+
   setEnergy(value) {
     this.energy = Phaser.Math.Clamp(value, 0, this.maxEnergy);
     this.meter.set(this.energy, this.maxEnergy);
@@ -1095,7 +1100,7 @@ export default class PlayScene extends Phaser.Scene {
 
   // ?show=frenzy: the axolotl eats worms quickly until a frenzy starts, keeps
   // eating for a while, then stops so the glow flickers and ends; then it eats
-  // slowly (no frenzy) and quickly again. Energy starts low to see it fill twice as fast. Nothing is saved.
+  // slowly (no frenzy) and quickly again. Energy starts low, to see moves stay free during a frenzy. Nothing is saved.
   frenzyPreview() {
     const ax = this.axolotl;
     const cx = 2200;
@@ -1219,14 +1224,12 @@ export default class PlayScene extends Phaser.Scene {
     } else if (!this.learnMode) {
       this.foundFood(item);
     }
-    // A quick chain of good food starts a feeding frenzy; during one, good food
-    // gives double energy (gift bubbles don't count). Growing counts as usual.
-    let times = 1;
+    // A quick chain of good food starts a feeding frenzy (gift bubbles don't
+    // count). Food gives the usual energy and growth during one.
     let f = null;
     if (!item.info.gift && (!this.learnMode || this.frenzyPreviewOn)) {
       f = frenzyEat(this.frenzy, this.time.now / 1000);
       if (f.started) this.startFrenzy();
-      if (f.active) times = FRENZY.times;
     }
     if (item.type === 'shiny') {
       gain = ENERGY.shinyFind;
@@ -1241,13 +1244,13 @@ export default class PlayScene extends Phaser.Scene {
     const s = item.sprite;
     this.effects.suckIn(item.info.key, s.x, s.y, s.scaleX, mouth.x, mouth.y, ax.facing);
     this.foods.eat(item, this.foods.goodRespawnTime());
-    this.setEnergy(this.energy + gain * times);
+    this.setEnergy(this.energy + gain);
     ax.gulp();
     this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
     // The slurp-and-gulp, then a happy chime (or a frenzy chain sound; see below).
     sfx.gulp();
     if (item.info.dart || item.info.snail) sfx.crunch(); // (a cherry shrimp, or a bladder snail's thin shell)
-    const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare || times > 1;
+    const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare || Boolean(f && f.active);
     // A rare find gives back a whole heart.
     if (item.info.rare) this.heal(HEALTH.rareFind);
     // A cherry shrimp of any color adds to the sneak streak.

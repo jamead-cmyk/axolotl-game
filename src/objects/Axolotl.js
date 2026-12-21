@@ -199,7 +199,7 @@ export default class Axolotl {
     dir.normalize();
     // With no energy it still does a small, free dash, so it's never stuck.
     const paid = this.scene.spendEnergy(ENERGY.tapDash);
-    const speed = paid ? MOVE.dashSpeed : MOVE.dashSpeed * 0.5;
+    const speed = (paid ? MOVE.dashSpeed : MOVE.dashSpeed * 0.5) * this.speedBoost();
     this.vel.set(dir.x * speed, dir.y * speed);
     if (Math.abs(dir.x) > 0.1) this.facing = Math.sign(dir.x);
     this.setMode('dash');
@@ -233,8 +233,8 @@ export default class Axolotl {
   launch() {
     const energyBefore = this.scene.energy;
     const energyShare = Math.min(1, energyBefore / ENERGY.baseMax);
-    const speed = MOVE.launchMinSpeed +
-      (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare * this.power;
+    const speed = (MOVE.launchMinSpeed +
+      (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare * this.power) * this.speedBoost();
     this.strong = energyBefore >= ENERGY.finaleNeeded && this.power >= 0.6;
     this.scene.spendEnergy(Math.min(ENERGY.chargedDash, energyBefore));
     this.vel.set(this.aim.x * speed, this.aim.y * speed);
@@ -310,7 +310,8 @@ export default class Axolotl {
     this.powerTime = 0;
     this.guiding = false;
     this.cover = null;
-    this.vel.set(dirX * MOVE.swimSpeed, dirY * MOVE.swimSpeed);
+    const swim = MOVE.swimSpeed * this.speedBoost();
+    this.vel.set(dirX * swim, dirY * swim);
     if (Math.abs(dirX) > 0.1) this.facing = Math.sign(dirX);
     this.setMode('water');
   }
@@ -403,6 +404,11 @@ export default class Axolotl {
     this.soundTimer = 0;
   }
 
+  // 20% faster during a feeding frenzy (PlayScene.speedBoost); 1 anywhere else.
+  speedBoost() {
+    return this.scene.speedBoost ? this.scene.speedBoost() : 1;
+  }
+
   move(dt) {
     this.sprite.x += this.vel.x * dt;
     this.sprite.y += this.vel.y * dt;
@@ -411,7 +417,8 @@ export default class Axolotl {
   // Swim toward the target, with a little lag, or sink slowly when let go.
   swimToward(dt) {
     const desired = new Phaser.Math.Vector2(this.target.x - this.x, this.target.y - this.y).scale(3);
-    if (desired.length() > MOVE.swimSpeed) desired.setLength(MOVE.swimSpeed);
+    const swim = MOVE.swimSpeed * this.speedBoost();
+    if (desired.length() > swim) desired.setLength(swim);
     const catchUp = ease(MOVE.swimLag, dt);
     this.vel.x += (desired.x - this.vel.x) * catchUp;
     this.vel.y += (desired.y - this.vel.y) * catchUp;
@@ -464,7 +471,8 @@ export default class Axolotl {
         return;
       }
       const dx = this.target.x - this.x;
-      const want = Phaser.Math.Clamp(dx * 3, -MOVE.floorWalkSpeed, MOVE.floorWalkSpeed);
+      const walk = MOVE.floorWalkSpeed * this.speedBoost();
+      const want = Phaser.Math.Clamp(dx * 3, -walk, walk);
       this.vel.x += (want - this.vel.x) * ease(6, dt);
       this.faceToward(dx, 20);
     } else {
@@ -542,7 +550,7 @@ export default class Axolotl {
       if (Math.abs(dx) > 10) {
         // Slow walking on land drains energy gently.
         this.faceToward(dx, 10);
-        this.vel.x += (this.facing * MOVE.landWalkSpeed - this.vel.x) * ease(8, dt);
+        this.vel.x += (this.facing * MOVE.landWalkSpeed * this.speedBoost() - this.vel.x) * ease(8, dt);
         this.scene.drainEnergy(ENERGY.landWalkPerSec * dt);
         if (this.scene.energy <= 0) {
           this.startFlop();
