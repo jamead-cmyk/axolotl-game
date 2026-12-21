@@ -1155,7 +1155,11 @@ export default class PlayScene extends Phaser.Scene {
     const onUpdate = (time, delta) => {
       if (!ax.sprite.active) return;
       left -= delta / 1000;
-      if (left <= 0) { i = (i + 1) % plan.length; left = plan[i].secs; }
+      if (left <= 0) {
+        i = (i + 1) % plan.length;
+        left = plan[i].secs;
+        this.setHealth(HEALTH.hearts * 4); // (bumping into a bad food doesn't wear the preview down)
+      }
       const p = plan[i];
       // Keep to open water: turn early near the ends of the stretch.
       const x = Phaser.Math.Clamp(ax.x + p.dir * p.lead, cx - 700, cx + 700);
