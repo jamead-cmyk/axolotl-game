@@ -19,9 +19,8 @@
 //   - the beak tip is at HEAD_TIP across the head's box;
 //   - the legs hang from FRONT_HIP and BACK_HIP (the middle of each leg's top edge).
 
-import { drawingKey, drawingSize } from './drawings.js';
+import { drawingKey, drawingSize, shadeKey } from './drawings.js';
 import SwimLegs from './swimLegs.js';
-import { SWIM } from '../config.js';
 
 export const TURTLE_PARTS = {
   body: 'Threat_SnappingTurtle_Body',
@@ -119,19 +118,16 @@ export default class TurtleLook {
     return this;
   }
 
-  // Darker or lighter: 1 is its own colors, 0.6 is 60% as bright. Every part
-  // gets the same shade (the far-side legs stay a step darker, as always).
-  // Used when the axolotl's slingshot hits it (design doc, section 9).
+  // Darker: 1 is its own colors, 0.6 is 60% as bright. Every part swaps to a
+  // darker copy of its drawing (drawings.js, shadeKey), so it shows on every
+  // device. Used when the axolotl's slingshot hits it (design doc, section 9).
   setShade(k) {
-    const mul = (color) => {
-      const r = Math.round(((color >> 16) & 255) * k);
-      const g = Math.round(((color >> 8) & 255) * k);
-      const b = Math.round((color & 255) * k);
-      return (r << 16) | (g << 8) | b;
-    };
-    for (const part of [this.neck, this.body, this.head]) part.setTint(mul(0xffffff));
-    for (const leg of this.legs.legs) leg.img.setTint(mul(leg.far ? SWIM.farTint : 0xffffff));
     this.shade = k;
+    const scene = this.scene;
+    this.body.setTexture(shadeKey(scene, drawingKey(scene, TURTLE_PARTS.body), k));
+    this.neck.setTexture(shadeKey(scene, drawingKey(scene, TURTLE_PARTS.neck), k));
+    for (const leg of this.legs.legs) leg.img.setTexture(shadeKey(scene, leg.key, k));
+    this.layout(); // (the head picks its darker copy there)
     return this;
   }
 
@@ -179,7 +175,7 @@ export default class TurtleLook {
     this.body.x = shift;
     this.head.setPosition(ax + cos * this.neckLen, ay + sin * this.neckLen);
     this.head.rotation = this.angle;
-    const key = drawingKey(this.scene, this.open ? TURTLE_PARTS.headOpen : TURTLE_PARTS.head);
+    const key = shadeKey(this.scene, drawingKey(this.scene, this.open ? TURTLE_PARTS.headOpen : TURTLE_PARTS.head), this.shade ?? 1);
     if (this.head.texture.key !== key) this.head.setTexture(key);
     this.head.setScale(this.open ? this.headOpenScale : this.headScale);
   }
