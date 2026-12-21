@@ -4,7 +4,8 @@
 //   water  - swimming, or sinking slowly when no one is guiding it
 //   floor  - walking on the pond floor
 //   air    - jumped out of the water and falling back
-//   land   - walking slowly on the floating dock (the "land" in the tank)
+//   land   - walking slowly on land: the floating dock, or the shore past the
+//            right end of the tank (design doc, section 9, "The shore and the bubble helmet")
 //   flop   - out of energy on land, flopping back into the water
 //   dash   - a quick tap dash (or the escape dash after a scare)
 //   charge - being pulled back like a slingshot
@@ -17,7 +18,8 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, MOVE, ENERGY, THREAT, PLANT } from '../config.js';
+import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SHORE, HELMET } from '../config.js';
+import { BANK_X } from '../levels/level1.js';
 import { scaleFor, moveBoosts, stageIndex } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
 import { RESTING, HIDE_FACE, restingKey, swimKey, walkingKey, hideFaceKey, hideBodyKey } from '../art/drawAxolotl.js';
@@ -111,7 +113,13 @@ export default class Axolotl {
   get halfWidth() { return 100 * this.baseScale; }
   get bottom() { return 48 * this.baseScale; }       // from its middle down to its feet
   get floorTop() { return this.scene.floorAt(this.x) - this.bottom; }
-  get landTop() { return LEVEL.bankTopY - this.bottom; }
+  // Where its middle sits when it stands on land: on the dock, or on the shore's ground.
+  get landTop() {
+    if (this.x > SHORE.startX) return this.scene.floorAt(this.x) - this.bottom;
+    return LEVEL.bankTopY - this.bottom;
+  }
+  // Is it on (or over) the shore, rather than the dock?
+  get atShore() { return this.x > SHORE.startX; }
   get x() { return this.sprite.x; }
   get y() { return this.sprite.y; }
 
@@ -165,6 +173,31 @@ export default class Axolotl {
       this.x + lx * Math.cos(r) - ly * Math.sin(r),
       this.y + lx * Math.sin(r) + ly * Math.cos(r)
     );
+  }
+
+  // Where the bubble helmet sits (design doc, section 9, "The shore and the
+  // bubble helmet"): over the head and gills, wherever the head is right now.
+  helmetPoint() {
+    const s = this.baseScale;
+    if (this.mode === 'hide') return new Phaser.Math.Vector2(this.hideHead.x, this.hideHead.y - 6 * s);
+    if (this.front && !this.faceKey) {
+      const dx = (RESTING.head.x - RESTING.width / 2) * this.facing;
+      const dy = RESTING.head.y - 8 - RESTING.originY * RESTING.height;
+      return new Phaser.Math.Vector2(this.x + dx * s, this.y + dy * s);
+    }
+    const lx = 62 * s * this.faceShown;
+    const ly = -6 * s;
+    const r = this.sprite.rotation;
+    return new Phaser.Math.Vector2(
+      this.x + lx * Math.cos(r) - ly * Math.sin(r),
+      this.y + lx * Math.sin(r) + ly * Math.cos(r)
+    );
+  }
+
+  // How wide the bubble helmet is drawn right now, in pixels.
+  helmetSize() {
+    const front = this.mode === 'hide' || (this.front && !this.faceKey);
+    return (front ? 150 : 132) * HELMET.size * this.baseScale;
   }
 
   // ---------- what PlayScene calls ----------
@@ -390,7 +423,7 @@ export default class Axolotl {
       sfx.sinkBubble();
       this.soundTimer = Phaser.Math.FloatBetween(1.2, 2.0);
     } else if ((this.mode === 'floor' || this.mode === 'land') && Math.abs(this.vel.x) > 30) {
-      sfx.step(this.mode === 'land' ? 'dock' : 'sand');
+      sfx.step(this.mode === 'land' && !this.atShore ? 'dock' : 'sand');
       this.soundTimer = this.mode === 'land' ? 0.36 : 0.28;
     } else {
       this.soundTimer = 0.1;
@@ -435,6 +468,12 @@ export default class Axolotl {
         this.climbOntoBank();
         return;
       }
+      // Next to the shore's bank, near the top, and guided onto the land: climb out.
+      if (this.x > BANK_X - this.halfWidth - 60 && this.target.x > this.x + 10 &&
+          (nearSurface || this.scene.floorAt(this.x) < LEVEL.waterY + 120)) {
+        this.climbOntoShore();
+        return;
+      }
       // Guided past the waterline near the surface: jump!
       if (nearSurface && this.target.y < LEVEL.waterY - 20 && this.jumpCooldown === 0) {
         this.jump();
@@ -460,6 +499,12 @@ export default class Axolotl {
   }
 
   updateFloor(dt) {
+    // Walked up the shore's bank to the top of the water, still heading for the
+    // land: climb out onto it.
+    if (this.x > BANK_X && this.guiding && this.target.x > this.x - 5) {
+      this.climbOntoShore();
+      return;
+    }
     // Follow the ground up and down the stone piles, smoothly.
     this.sprite.y += (this.floorTop - this.y) * ease(14, dt);
     if (this.guiding) {
@@ -516,8 +561,16 @@ export default class Axolotl {
       sfx.flop();
       return;
     }
+    // Landed on the shore?
+    if (this.vel.y > 0 && this.x > SHORE.edgeX && this.y >= this.landTop) {
+      this.sprite.y = this.landTop;
+      this.vel.set(0, 0);
+      this.setMode('land');
+      sfx.flop();
+      return;
+    }
     // Back in the water?
-    if (this.vel.y > 0 && this.y > LEVEL.waterY + 10 && this.x >= LEVEL.bankEndX) {
+    if (this.vel.y > 0 && this.y > LEVEL.waterY + 10 && this.x >= LEVEL.bankEndX && this.x <= SHORE.edgeX) {
       this.vel.y *= 0.3;
       this.jumpCooldown = 0.6;
       this.setMode('water');
@@ -543,7 +596,31 @@ export default class Axolotl {
     this.scene.effects.splash(LEVEL.bankEndX + 20, LEVEL.waterY);
   }
 
+  // At the shore's bank: crawl up out of the water onto the land.
+  climbOntoShore() {
+    this.setMode('flop'); // (as with the dock: nothing else moves it during the climb)
+    this.vel.set(0, 0);
+    this.facing = 1;
+    const x = SHORE.edgeX + this.halfWidth * 0.9;
+    this.scene.tweens.add({
+      targets: this.sprite,
+      x,
+      y: this.scene.floorAt(x) - this.bottom,
+      duration: 520,
+      ease: 'Sine.easeOut',
+      onComplete: () => {
+        this.setMode('land');
+        sfx.flop();
+      },
+    });
+    this.scene.effects.splash(SHORE.edgeX - 40, LEVEL.waterY);
+  }
+
   updateLand(dt) {
+    if (this.atShore) {
+      this.updateShore(dt);
+      return;
+    }
     this.sprite.y = this.landTop;
     if (this.guiding) {
       const dx = this.target.x - this.x;
@@ -571,8 +648,72 @@ export default class Axolotl {
     }
   }
 
+  // Walking on the shore's land: like the dock, but there's more of it. Out of
+  // energy far from the water it keeps crawling slowly (it can't flop all the
+  // way back); near the water's edge it flops back in, as on the dock.
+  updateShore(dt) {
+    this.sprite.y += (this.landTop - this.y) * ease(16, dt);
+    if (this.guiding) {
+      const dx = this.target.x - this.x;
+      if (Math.abs(dx) > 10) {
+        this.faceToward(dx, 10);
+        const tired = this.scene.energy <= 0;
+        if (tired && this.x - SHORE.edgeX < SHORE.flopReach) {
+          this.startFlop();
+          return;
+        }
+        const speed = SHORE.walkSpeed * this.speedBoost() * (tired ? SHORE.tiredSpeed : 1);
+        this.vel.x += (this.facing * speed - this.vel.x) * ease(8, dt);
+        if (!tired) this.scene.drainEnergy(ENERGY.landWalkPerSec * dt);
+      } else {
+        this.vel.x *= Math.exp(-10 * dt);
+      }
+    } else {
+      this.vel.x *= Math.exp(-10 * dt);
+    }
+    this.move(dt);
+    // Walked back off the land: slide down the bank into the water.
+    if (this.x < SHORE.edgeX - 4) this.slideIntoWater();
+  }
+
+  // From the shore's edge, slide down the bank and back into the water.
+  slideIntoWater() {
+    this.setMode('flop');
+    this.vel.set(0, 0);
+    this.facing = -1;
+    this.scene.tweens.add({
+      targets: this.sprite,
+      x: BANK_X - 60 - this.halfWidth * 0.3,
+      y: LEVEL.waterY + 70,
+      duration: 450,
+      ease: 'Sine.easeIn',
+      onComplete: () => {
+        this.vel.set(-120, 40);
+        this.setMode('water');
+      },
+    });
+    this.scene.time.delayedCall(250, () => this.scene.effects.splash(SHORE.edgeX - 80, LEVEL.waterY));
+  }
+
   // Out of energy on land: flop back into the water on its own. No penalty.
   startFlop() {
+    if (this.atShore) {
+      // Flop back down the shore toward the water's edge, and in.
+      this.setMode('flop');
+      this.vel.set(0, 0);
+      this.facing = -1;
+      sfx.flop();
+      const x = SHORE.edgeX + 10;
+      this.scene.tweens.add({
+        targets: this.sprite,
+        x,
+        y: this.scene.floorAt(x) - this.bottom,
+        duration: Math.max(500, (this.x - x) * 4),
+        ease: 'Sine.easeInOut',
+        onComplete: () => this.slideIntoWater(),
+      });
+      return;
+    }
     this.setMode('flop');
     this.vel.set(0, 0);
     this.facing = 1;
@@ -617,6 +758,9 @@ export default class Axolotl {
     const right = LEVEL.width - this.halfWidth;
     if (s.x < left) { s.x = left; if (this.vel.x < 0) this.vel.x = 0; }
     if (s.x > right) { s.x = right; if (this.vel.x > 0) this.vel.x = 0; }
+    // In the water, the shore's bank is a wall: it climbs out only when guided onto the land.
+    const inWater = this.mode !== 'air' && this.mode !== 'land' && this.mode !== 'hide';
+    if (inWater && s.x > BANK_X + 10) { s.x = BANK_X + 10; if (this.vel.x > 0) this.vel.x = 0; }
     // Never below the sand (it can happen for a moment on a steep stone pile).
     if (this.mode !== 'air' && this.mode !== 'land' && s.y > this.floorTop + 2) {
       s.y += (this.floorTop - s.y) * ease(14, dt);

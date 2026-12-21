@@ -143,6 +143,8 @@ export default class Foods {
     if (cherrySpot) type = cherryShrimpColor();
     const info = this.infoFor(type);
     if (info.onSand) y = this.scene.floorAt(x) - info.onSand * info.scale;
+    // On the shore (y: 'shore'): resting on the ground there.
+    if (y === 'shore') y = this.scene.floorAt(x) - (type === 'shiny' ? 18 : 10);
     const sprite = this.scene.add.image(x, y, info.key).setScale(info.scale).setDepth(15);
     const item = {
       type,

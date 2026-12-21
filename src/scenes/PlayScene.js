@@ -20,6 +20,13 @@
 //     Turtles can't see it there and swim away. Tap its head for a power gulp,
 //     which sucks in everything in range, bad foods too. Double-tap outside the plant to
 //     come out.
+//   - Past the big pot, a pirate chest bubbles on the sand at the foot of the
+//     shore. Every 20 seconds its lid pops open and lets out a big bubble: swim
+//     through it for a water-filled bubble helmet, then climb out onto the shore.
+//     Out of the water, hits (red claw crab pinches) cost a quarter of the
+//     helmet's bubble meter instead of hearts, and the helmet pops when it's
+//     empty. Without one, the axolotl has 10 seconds to get back to the water,
+//     then loses a quarter heart every 5 seconds (design doc, section 9).
 //   - Fill the energy bar past the flag, then press on the axolotl, pull back
 //     and let go (a slingshot) to smash the sticks plugging the big pot at the
 //     far right, and swim into the glow.
@@ -34,8 +41,12 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY } from '../config.js';
-import { LEVEL1, floorAt } from '../levels/level1.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, SHORE, HELMET } from '../config.js';
+import { LEVEL1, floorAt, BANK_X } from '../levels/level1.js';
+import Chest from '../objects/Chest.js';
+import Crab from '../objects/Crab.js';
+import BubbleMeter from '../ui/BubbleMeter.js';
+import { makeShoreTextures, SHORE_ART, SHORE_TOP, SHORE_BLEND } from '../art/drawShore.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
 import Hatchling from '../objects/Hatchling.js';
@@ -95,8 +106,16 @@ export default class PlayScene extends Phaser.Scene {
     // another, to see the sneak streak's bonuses, milestones and unlocks, and a
     // startle ending it (nothing is saved).
     this.sneakPreviewOn = Boolean(data.sneakPreview);
+    // ?show=helmet: a practice tank at the shore: the pirate chest opens, the
+    // axolotl catches the big bubble's helmet, climbs out, gets pinched until
+    // the helmet pops, dries out and hops back in (nothing is saved).
+    this.helmetPreviewOn = Boolean(data.helmetPreview);
+    // ?show=far: out of hearts more than a screen from the water, the level
+    // starts over (here the practice starts over; nothing is saved).
+    this.farPreviewOn = Boolean(data.farPreview);
+    this.startData = data;
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
-      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn;
+      this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.helmetPreviewOn || this.farPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -125,6 +144,10 @@ export default class PlayScene extends Phaser.Scene {
     this.health = HEALTH.hearts * 4;
     this.knockedOut = false;                 // out of hearts: it hides on its own while its hearts fill back up
     this.recovery = null;                    // what it's doing while out of hearts (worried, swim, hide)
+
+    // The bubble helmet (design doc, section 9, "The shore and the bubble helmet").
+    this.helmet = null;                      // { quarters } while it wears one (it lasts until it pops)
+    this.dry = null;                         // { left, drip }: on the shore without a helmet
 
     // Energy
     this.maxEnergy = ENERGY.baseMax + this.save.growthStep * ENERGY.maxPerGrowth;
@@ -155,6 +178,15 @@ export default class PlayScene extends Phaser.Scene {
     const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
     this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
+    // The pirate chest bubbler, and red claw crabs on the shore (not while learning to play).
+    this.chests = (LEVEL1.chests || []).map((cfg) => new Chest(this, cfg));
+    const withCrabs = !this.learnMode || this.helmetPreviewOn || this.farPreviewOn;
+    this.crabs = withCrabs ? (LEVEL1.crabs || []).map((cfg) => new Crab(this, cfg)) : [];
+    this.helmetImage = this.add.image(0, 0, SHORE_ART.helmet).setDepth(20.8).setVisible(false);
+    this.dryText = this.add.text(0, 0, '', {
+      fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: '#ffffff',
+      stroke: '#0b2a3a', strokeThickness: 6,
+    }).setOrigin(0.5).setDepth(32).setVisible(false);
     this.hidden = false;
     this.scares = 0;
 
@@ -187,7 +219,10 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.helmetPreviewOn || this.farPreviewOn
+        ? null : new LearnToPlay(this);
+      if (this.helmetPreviewOn) this.time.delayedCall(300, () => this.helmetPreview());
+      if (this.farPreviewOn) this.time.delayedCall(300, () => this.farPreview());
       if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
       if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
@@ -256,9 +291,14 @@ export default class PlayScene extends Phaser.Scene {
     // The floating dock on the far left: the "land" in this tank.
     this.add.image(-10, LEVEL.bankTopY, ART.dock).setOrigin(0, 8 / 90).setDepth(12);
 
-    // Bubbles drifting up
+    // The shore past the right end of the tank (design doc, section 9): a bank
+    // rising out of the water onto mossy land.
+    makeShoreTextures(this);
+    this.add.image(SHORE.startX - SHORE_BLEND, SHORE_TOP, SHORE_ART.shore).setOrigin(0).setDepth(2);
+
+    // Bubbles drifting up (in the painted tank)
     for (let i = 0; i < 26; i++) {
-      const x = Phaser.Math.Between(LEVEL.bankEndX + 40, W - 40);
+      const x = Phaser.Math.Between(LEVEL.bankEndX + 40, SHORE.startX - 40);
       const bubble = this.add.image(x, floorAt(x) - 10, ART.bubble)
         .setDepth(8).setScale(Phaser.Math.FloatBetween(0.4, 1)).setAlpha(0.7);
       this.tweens.add({
@@ -284,7 +324,8 @@ export default class PlayScene extends Phaser.Scene {
       .setDisplaySize(o.radius * 2.1, o.radius * 2.1).setDepth(18);
 
     // The water surface, drawn over everything underwater.
-    this.surface = this.add.tileSprite(0, LEVEL.waterY - 16, W, 32, ART.waterSurface).setOrigin(0).setDepth(22);
+    // (It stops where the shore's land begins.)
+    this.surface = this.add.tileSprite(0, LEVEL.waterY - 16, SHORE.edgeX - 40, 32, ART.waterSurface).setOrigin(0).setDepth(22);
   }
 
   // The ground height at any x (the axolotl, foods and turtles ask for this).
@@ -295,6 +336,8 @@ export default class PlayScene extends Phaser.Scene {
   buildHud() {
     // Four hearts at the top left, with the energy bar just under them.
     this.hearts = new Hearts(this);
+    // The bubble helmet's meter, just right of the hearts (only while it's needed).
+    this.bubbleMeter = new BubbleMeter(this);
     this.meter = new EnergyMeter(this);
     this.meter.set(this.energy, this.maxEnergy);
 
@@ -956,8 +999,14 @@ export default class PlayScene extends Phaser.Scene {
 
   // Lose some quarter hearts (a bad food, a bite). Right after waking up,
   // nothing takes a heart for a few seconds.
-  hurt(quarters) {
+  hurt(quarters, cause = 'hit') {
     if (this.knockedOut || this.finished) return;
+    // Out of the water with a bubble helmet on, a hit costs a quarter of the
+    // helmet's bubble meter instead (design doc, section 9). Drying out doesn't.
+    if (this.helmet && cause !== 'dry' && this.outOfWater()) {
+      this.hitHelmet();
+      return;
+    }
     const ax = this.axolotl;
     this.setHealth(this.health - quarters);
     // A little piece of heart pops out of the axolotl and floats away.
@@ -987,12 +1036,16 @@ export default class PlayScene extends Phaser.Scene {
   // growing and everything found are kept: mistakes never end the game.
   knockOut() {
     const ax = this.axolotl;
-    if (this.learnMode && !this.heartsPreviewOn) {
+    if (this.learnMode && !this.heartsPreviewOn && !this.helmetPreviewOn && !this.farPreviewOn) {
       // Learning to play: just fill the hearts back up.
       this.time.delayedCall(500, () => this.setHealth(HEALTH.hearts * 4));
       return;
     }
     if (ax.mode === 'charge' || (this.press && this.press.charging)) this.cancelCharge();
+    if (this.onShore()) {
+      this.knockOutOnShore();
+      return;
+    }
     this.knockedOut = true;                 // the player has no control until it's better
     this.press = null;
     this.lastTap = null;
@@ -1052,7 +1105,7 @@ export default class PlayScene extends Phaser.Scene {
   // hiding while the hearts fill back up.
   updateRecovery(dt) {
     const r = this.recovery;
-    if (!r) return;
+    if (!r || r.phase === 'hop') return; // (hopping back into the water: a tween moves it)
     const ax = this.axolotl;
     r.time -= dt;
     if (r.phase === 'worried') {
@@ -1095,6 +1148,337 @@ export default class PlayScene extends Phaser.Scene {
       this.recovery = null;
       this.knockedOut = false;
       sfx.ready();
+    }
+  }
+
+  // ---------- the shore and the bubble helmet (design doc, section 9) ----------
+
+  // Is the axolotl out of the water right now (on land, or above the waterline)?
+  outOfWater() {
+    const ax = this.axolotl;
+    if (ax.mode === 'land') return true;
+    return (ax.mode === 'air' || ax.mode === 'flop') && ax.y < LEVEL.waterY - 4;
+  }
+
+  // Is it on the shore's land (not the little dock)?
+  onShore() {
+    const ax = this.axolotl;
+    return (ax.mode === 'land' || ax.mode === 'flop' || ax.mode === 'air') && ax.x > SHORE.edgeX - 10 &&
+      ax.y < LEVEL.waterY;
+  }
+
+  updateShore(dt, time) {
+    const ax = this.axolotl;
+    // The chest builds up, rattles and opens; its bubbles rise.
+    for (const chest of this.chests) {
+      chest.update(dt, time);
+      // Swimming through a bubble pops it; the big one becomes a bubble helmet.
+      if (ax.mode === 'land' || this.knockedOut) continue;
+      const head = ax.helmetPoint();
+      for (const b of chest.bubbles) {
+        if (!b.alive || b.age < 0.15) continue;
+        const touchBody = Phaser.Math.Distance.Between(b.x, b.y, ax.x, ax.y) < b.r + ax.halfWidth * 0.45;
+        const touchHead = Phaser.Math.Distance.Between(b.x, b.y, head.x, head.y) < b.r + ax.helmetSize() * 0.3;
+        if (!touchBody && !touchHead) continue;
+        chest.pop(b, true);
+        if (b.kind === 'big') this.giveHelmet();
+      }
+    }
+
+    // Red claw crabs scuttle about the shore and pinch an axolotl that comes close.
+    const canSee = this.onShore() && !this.knockedOut && !this.finished && !this.leaving;
+    for (const crab of this.crabs) {
+      if (crab.update(dt, time, ax, canSee && !crab.parked)) this.onPinch(crab);
+    }
+
+    // The helmet sits over the head, wobbling a little like water in a bubble.
+    if (this.helmet) {
+      const p = ax.helmetPoint();
+      // (A new helmet pops into place with a little overshoot.)
+      this.helmetPop = Math.min(1, (this.helmetPop ?? 1) + dt / 0.35);
+      const k = this.helmetPop;
+      const grow = k < 1 ? 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2) : 1;
+      const size = ax.helmetSize() * Math.max(0.05, grow);
+      const wobble = Math.sin(time / 260) * 0.025;
+      this.helmetImage.setPosition(p.x, p.y).setDisplaySize(size * (1 + wobble), size * (1 - wobble))
+        .setAlpha(ax.sprite.alpha);
+    }
+
+    this.updateDry(dt);
+  }
+
+  // Swam through a big bubble: a water-filled bubble helmet (or a full one again).
+  giveHelmet() {
+    const ax = this.axolotl;
+    const had = Boolean(this.helmet);
+    this.helmet = { quarters: HELMET.quarters };
+    this.bubbleMeter.setHelmet(this.helmet.quarters);
+    sfx.helmetOn();
+    this.effects.sparkle(ax.helmetPoint().x, ax.helmetPoint().y);
+    if (!had) {
+      // It pops into place with a little wobble (see updateShore).
+      this.helmetImage.setVisible(true);
+      this.helmetPop = 0;
+    }
+  }
+
+  // A hit out of the water with the helmet on: a quarter of the bubble meter.
+  hitHelmet() {
+    const ax = this.axolotl;
+    this.helmet.quarters = Math.max(0, this.helmet.quarters - HELMET.hit);
+    this.bubbleMeter.setHelmet(this.helmet.quarters);
+    const p = ax.helmetPoint();
+    // A few drops of water splash out of the helmet.
+    for (let i = 0; i < 4; i++) {
+      const d = this.add.image(p.x, p.y, ART.bubble).setDepth(31).setScale(0.22);
+      this.tweens.add({ targets: d, x: p.x + Phaser.Math.Between(-50, 50), y: p.y - Phaser.Math.Between(10, 50),
+        alpha: 0, duration: 420, onComplete: () => d.destroy() });
+    }
+    if (this.helmet.quarters <= 0) this.popHelmet();
+    else sfx.helmetHit();
+  }
+
+  // The bubble meter is empty: the helmet pops.
+  popHelmet() {
+    const ax = this.axolotl;
+    const p = ax.helmetPoint();
+    const size = ax.helmetSize();
+    this.helmet = null;
+    this.helmetImage.setVisible(false);
+    this.bubbleMeter.setHelmet(null);
+    sfx.helmetPop();
+    const ring = this.add.image(p.x, p.y, SHORE_ART.bigBubble).setDepth(31).setDisplaySize(size, size);
+    this.tweens.add({ targets: ring, scale: ring.scaleX * 1.6, alpha: 0, duration: 260, onComplete: () => ring.destroy() });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const d = this.add.image(p.x, p.y, ART.bubble).setDepth(31).setScale(0.25);
+      this.tweens.add({ targets: d, x: p.x + Math.cos(a) * size * 0.8, y: p.y + Math.sin(a) * size * 0.8 + 20,
+        alpha: 0, duration: 450, ease: 'Cubic.easeOut', onComplete: () => d.destroy() });
+    }
+    ax.showFace(ART.axolotlStartle, 1.0);
+  }
+
+  // A crab's pinch: a quarter of the helmet's meter (or, without one, a quarter heart).
+  onPinch(crab) {
+    const ax = this.axolotl;
+    crab.backOff(ax);
+    sfx.pinch();
+    this.effects.startle(ax.x, ax.y - ax.bottom);
+    ax.showFace(ART.axolotlStartle, 0.9);
+    if (ax.mode === 'land') ax.vel.x = Math.sign(ax.x - crab.x || 1) * 280; // a little hop away
+    this.hurt(HEALTH.bite);
+  }
+
+  // On the shore without a helmet: 10 seconds to get back to the water, with a
+  // countdown over its head and in the bubble meter's spot; then a quarter heart
+  // every 5 seconds until it's back in. Back in the water, it all stops.
+  updateDry(dt) {
+    const ax = this.axolotl;
+    const drying = !this.helmet && !this.knockedOut && !this.finished && this.onShore();
+    if (!drying) {
+      if (this.dry) {
+        this.dry = null;
+        this.bubbleMeter.setDry(null);
+        this.dryText.setVisible(false);
+      }
+      return;
+    }
+    if (!this.dry) {
+      this.dry = { left: HELMET.dryTime, drip: 0, shown: -1 };
+      ax.showFace(ART.axolotlStartle, 0.8);
+      sfx.dryTick(false);
+    }
+    const d = this.dry;
+    const top = ax.sprite.getBounds().top;
+    if (d.left > 0) {
+      d.left -= dt;
+      const secs = Math.max(0, Math.ceil(d.left));
+      if (secs !== d.shown) {
+        d.shown = secs;
+        this.bubbleMeter.setDry(secs);
+        if (secs > 0) {
+          this.dryText.setText(String(secs)).setColor(secs <= 3 ? '#ffd23f' : '#ffffff').setVisible(true);
+          this.tweens.add({ targets: this.dryText, scale: { from: 1.4, to: 1 }, duration: 260, ease: 'Sine.easeOut' });
+          if (secs < HELMET.dryTime) sfx.dryTick(secs <= 3);
+        }
+      }
+      if (d.left <= 0) {
+        // Time's up: it starts drying out, a quarter heart now and every 5 seconds.
+        this.dryText.setVisible(false);
+        this.dryOut();
+      }
+    } else {
+      d.drip += dt;
+      if (d.drip >= HELMET.dryEvery) {
+        d.drip -= HELMET.dryEvery;
+        this.dryOut();
+      }
+    }
+    this.dryText.setPosition(ax.x, top - 26);
+  }
+
+  // Drying out: a quarter heart, a worried look and a dry little puff.
+  dryOut() {
+    const ax = this.axolotl;
+    sfx.dryOut();
+    this.effects.burst(ART.spitPuff, ax.x, ax.y - ax.bottom, { scale: 1.3, alpha: 0, y: ax.y - ax.bottom - 40, duration: 600 }, 31)
+      .setScale(0.5).setAlpha(0.7);
+    if (this.health > HELMET.hit) ax.showFace(ART.axolotlStartle, 0.6);
+    this.hurt(HELMET.hit, 'dry');
+  }
+
+  // Out of hearts on the shore: if the water is within a screen, it hops back
+  // in (and hides to get its hearts back, as anywhere); farther than that, the
+  // level starts over.
+  knockOutOnShore() {
+    const ax = this.axolotl;
+    this.knockedOut = true;
+    this.press = null;
+    this.lastTap = null;
+    ax.stopGuiding();
+    sfx.chargeStop();
+    sfx.worried();
+    this.dry = null;
+    this.bubbleMeter.setDry(null);
+    this.dryText.setVisible(false);
+    ax.showFace(ART.axolotlStartle, 1.4);
+    this.sweatDrop();
+    const far = ax.x - SHORE.edgeX > SHORE.screen;
+    if (far) {
+      // Too far from the water: the level starts over.
+      this.recovery = { phase: 'hop' };
+      this.tweens.add({
+        targets: ax.sprite, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 6,
+        onComplete: () => ax.sprite.setAngle(0),
+      });
+      this.time.delayedCall(900, () => {
+        if (this.leaving) return;
+        this.leaving = true;
+        this.cameras.main.fadeOut(600, 11, 42, 58);
+        this.time.delayedCall(620, () => this.scene.restart(this.learnMode ? this.startData : { level: this.levelId }));
+      });
+      return;
+    }
+    // Within a screen of the water: a big, worried hop back in.
+    this.recovery = { phase: 'hop' };
+    ax.setMode('flop');
+    ax.vel.set(0, 0);
+    ax.facing = -1;
+    const from = { x: ax.x, y: ax.y };
+    const to = { x: BANK_X - 140, y: LEVEL.waterY + 110 };
+    const peak = Math.min(from.y, LEVEL.waterY) - 180;
+    const hop = { t: 0 };
+    this.tweens.add({
+      targets: hop,
+      t: 1,
+      delay: 500,
+      duration: 700 + (from.x - to.x) * 0.35,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        const t = hop.t;
+        const x = from.x + (to.x - from.x) * t;
+        // Up over a peak and down into the water.
+        const y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * peak + t * t * to.y;
+        ax.sprite.setPosition(x, y);
+      },
+      onComplete: () => {
+        this.effects.splash(ax.x, LEVEL.waterY);
+        ax.setMode('water');
+        ax.vel.set(-60, 40);
+        // Then the usual: worried a moment, swim to the nearest plant and hide
+        // there while the hearts fill back up.
+        this.recovery = { phase: 'worried', time: HEALTH.worriedTime * 0.5, cover: null, refill: 0 };
+      },
+    });
+  }
+
+  // ?show=helmet: a practice tank at the shore. The chest opens soon, the axolotl
+  // swims through the big bubble (helmet on), climbs out onto the shore and lets
+  // a crab pinch it until the helmet pops; then the dry countdown runs out, it
+  // dries out a quarter heart at a time and hops back into the water. Nothing is saved.
+  helmetPreview() {
+    const ax = this.axolotl;
+    const chest = this.chests[0];
+    if (!chest) return;
+    ax.sprite.setPosition(chest.x - 330, 760);
+    ax.setMode('water');
+    this.setEnergy(60);
+    chest.openIn(2.5);
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(chest.x, 640);
+    this.time.delayedCall(400, () => this.followAxolotl());
+    // Crabs: one waits on the land near the water; the other stays far off.
+    const [crab, other] = this.crabs;
+    if (crab) {
+      crab.sprite.x = SHORE.edgeX + 640;
+      crab.minX = SHORE.edgeX + 560;
+      crab.maxX = SHORE.edgeX + 720;
+      crab.backOffTime = 1.2;
+    }
+    if (other) this.parkCrab(other, SHORE.endX - 60);
+    this.preview = { step: 'wait', time: 0, pinches: 0 };
+  }
+
+  // ?show=far: on the shore, more than a screen from the water, with no helmet
+  // and half a heart left: the countdown runs out, and out of hearts the
+  // practice starts over (in a real level, the level does). Nothing is saved.
+  farPreview() {
+    const ax = this.axolotl;
+    const x = SHORE.edgeX + SHORE.screen + 250;
+    ax.sprite.setPosition(x, floorAt(x) - ax.bottom);
+    ax.setMode('land');
+    this.setEnergy(40);
+    this.setHealth(2);
+    // (The crabs stay out of the way here, to watch the countdown.)
+    this.parkCrab(this.crabs[0], SHORE.edgeX + 200);
+    this.parkCrab(this.crabs[1], SHORE.endX - 40);
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(x, 300);
+    this.time.delayedCall(300, () => this.followAxolotl());
+  }
+
+  // A preview's crab that stays put, out of the way, and never chases.
+  parkCrab(crab, x) {
+    if (!crab) return;
+    crab.sprite.x = x;
+    crab.minX = x;
+    crab.maxX = x;
+    crab.parked = true;
+  }
+
+  // Each frame of the ?show=helmet preview: what the axolotl does next.
+  updatePreview(dt) {
+    const pv = this.preview;
+    if (!pv || this.knockedOut) return;
+    const ax = this.axolotl;
+    pv.time += dt;
+    const chest = this.chests[0];
+    if (pv.step === 'wait') {
+      // Swim over to the chest and wait for the big bubble.
+      ax.guide(chest.x - 200, 700);
+      const big = chest.bubbles.find((b) => b.kind === 'big' && b.alive);
+      if (big) { pv.step = 'catch'; pv.time = 0; }
+    } else if (pv.step === 'catch') {
+      const big = chest.bubbles.find((b) => b.kind === 'big' && b.alive);
+      if (big && !this.helmet) ax.guide(big.x, big.y - 20);
+      if (this.helmet) { pv.step = 'climb'; pv.time = 0; }
+      else if (!big) { pv.step = 'wait'; chest.openIn(1); }
+    } else if (pv.step === 'climb') {
+      // Up the bank and onto the shore, toward the crab.
+      ax.guide(SHORE.edgeX + 430, LEVEL.waterY - 80);
+      if (ax.mode === 'land' && ax.x > SHORE.edgeX + 400) { ax.stopGuiding(); pv.step = 'pinch'; pv.time = 0; }
+    } else if (pv.step === 'pinch') {
+      // Stand still and let the crab pinch until the helmet pops.
+      if (!this.helmet) {
+        pv.step = 'dry';
+        pv.time = 0;
+        this.setHealth(2); // (half a heart, so drying out doesn't take long to watch)
+        for (const crab of this.crabs) { crab.backOff(ax); crab.backOffTime = 999; }
+      }
+    } else if (pv.step === 'dry') {
+      // Stay on the land while the countdown runs out and it dries out.
+      if (ax.mode === 'land' && ax.x < SHORE.edgeX + 250) ax.guide(ax.x + 200, ax.y);
+      else ax.stopGuiding();
     }
   }
 
@@ -1609,6 +1993,9 @@ export default class PlayScene extends Phaser.Scene {
     }
     if (press && press.charging && ax.mode !== 'charge') this.cancelCharge();
 
+    // ?show=helmet: the preview moves the axolotl.
+    if (this.preview) this.updatePreview(realDt);
+
     // Out of hearts: it moves on its own (the player has no control).
     this.updateRecovery(dt);
 
@@ -1618,6 +2005,10 @@ export default class PlayScene extends Phaser.Scene {
     }
     this.updateFrenzy(time);
     const sucking = this.foods.update(dt, time, ax);
+
+    // The pirate chest, its bubbles and the bubble helmet; the shore's crabs and
+    // drying out (design doc, section 9, "The shore and the bubble helmet").
+    this.updateShore(dt, time);
 
     // Hiding plants sway; a hiding axolotl moves along with its cover.
     this.plants.update(dt, time);

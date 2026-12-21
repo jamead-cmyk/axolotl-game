@@ -9,7 +9,7 @@
 //
 // Later this can come from a map made in Tiled; for now it is a simple list.
 
-import { PAINT, LEVEL } from '../config.js';
+import { PAINT, LEVEL, SHORE } from '../config.js';
 
 const PANEL_W = PAINT.width * PAINT.scale;
 
@@ -43,8 +43,47 @@ function paintY(py) {
 
 // ---------- helpers the game uses ----------
 
+// ---------- the shore (design doc, section 9, "The shore and the bubble helmet") ----------
+
+// The sand at the right end of the painting, where the shore begins.
+const SHORE_FOOT_Y = paintY(GROUND[GROUND.length - 1][1]);
+// The bank tops out just above the waterline at the water's edge.
+const EDGE_Y = LEVEL.waterY - 4;
+
+// The shore's ground height (y) at a level x past the painting: flat sand, the
+// bank rising out of the water (a smooth S-curve), then rolling, mossy land.
+export function shoreGroundAt(x) {
+  const bankFrom = SHORE.startX + SHORE.flat;
+  if (x <= bankFrom) return SHORE_FOOT_Y;
+  if (x <= SHORE.edgeX) {
+    const t = (x - bankFrom) / SHORE.slope;
+    return SHORE_FOOT_Y + (EDGE_Y - SHORE_FOOT_Y) * (1 - Math.cos(Math.PI * t)) / 2;
+  }
+  // Up from the water's edge onto the land over the first 160 pixels, then gentle bumps.
+  const d = x - SHORE.edgeX;
+  const rise = Math.min(1, d / 160);
+  const ease = rise * rise * (3 - 2 * rise);
+  const bumps = 9 * Math.sin(d / 170) + 5 * Math.sin(d / 61 + 1.3);
+  return EDGE_Y + (SHORE.landY + bumps * ease - EDGE_Y) * ease;
+}
+
+// Where the bank comes within 50 pixels of the waterline: past this, walking up
+// the bank means climbing out of the water.
+export const BANK_X = (() => {
+  for (let x = SHORE.startX + SHORE.flat; x < SHORE.edgeX; x += 2) {
+    if (shoreGroundAt(x) < LEVEL.waterY + 50) return x;
+  }
+  return SHORE.edgeX;
+})();
+
+// Is this spot on the shore's land (above the water, past the water's edge)?
+export function onShoreLand(x) {
+  return x > SHORE.edgeX;
+}
+
 // The ground height (y) at any level x.
 export function floorAt(x) {
+  if (x > SHORE.startX) return shoreGroundAt(x);
   const panel = Math.max(0, Math.min(PAINT.panels.length - 1, Math.floor(x / PANEL_W)));
   const flipped = PAINT.panels[panel] === 'flipped';
   let px = (x - panel * PANEL_W) / PAINT.scale;
@@ -209,6 +248,27 @@ export const LEVEL1 = {
     // on the floating dock: earthworms and a shiny find, worth the trip
     { type: 'earthworm', x: 170, y: 244 },
     { type: 'shiny', x: 40, y: 238 },
+
+    // On the shore (design doc, section 9): earthworms in the moss, worth the
+    // walk, and a shiny find at the far end, more than a screen from the water.
+    // (The y doesn't matter: they're placed on the ground.)
+    { type: 'earthworm', x: 6060, y: 'shore' },
+    { type: 'earthworm', x: 6620, y: 'shore' },
+    { type: 'earthworm', x: 7180, y: 'shore' },
+    { type: 'shiny', x: 7480, y: 'shore' },
+  ],
+
+  // The pirate chest bubbler (design doc, section 9, "The shore and the bubble
+  // helmet"): on the sand at the foot of the shore, so a big bubble's helmet
+  // can be taken straight up onto the land. firstIn: seconds before it first opens.
+  chests: [
+    { x: SHORE.startX + 88, firstIn: 12 },
+  ],
+
+  // Red claw crabs on the shore: each scuttles about its own stretch of land.
+  crabs: [
+    { x: 6300, minX: 5950, maxX: 6650 },
+    { x: 7000, minX: 6750, maxX: 7400 },
   ],
 };
 

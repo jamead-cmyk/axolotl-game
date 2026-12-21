@@ -22,9 +22,27 @@ export const PAINT = {
 
 const panelW = PAINT.width * PAINT.scale;
 
+// The shore (design doc, section 9, "The shore and the bubble helmet"): past the
+// right end of the painted tank, a rocky bank rises out of the water onto land,
+// like the land part of a paludarium (a tank that's half water, half land).
+// x positions are measured from where the painting ends (4896).
+export const SHORE = {
+  flat: 170,             // flat sand at the foot of the bank first (the pirate chest sits here)...
+  slope: 560,            // ...then the bank rises this far to the water's edge...
+  land: 2000,            // ...then this much land, mossy and gently rolling, to the end of the level
+  landY: 236,            // the land's height (the waterline is at 280), give or take its bumps
+  walkSpeed: 110,        // walking on the shore (firmer than the little dock, so a bit faster than MOVE.landWalkSpeed)
+  tiredSpeed: 0.5,       // out of energy on the shore, it keeps crawling at this share of its speed (no flop: water may be far)
+  flopReach: 260,        // ...unless the water's edge is this close: then it flops back in, as on the dock
+  screen: 1280,          // "a screen": out of hearts this close to the water, it hops back in; farther, the level starts over
+};
+SHORE.startX = panelW * PAINT.panels.length;          // 4896: where the painting ends
+SHORE.edgeX = SHORE.startX + SHORE.flat + SHORE.slope; // 5626: the water's edge
+SHORE.endX = SHORE.edgeX + SHORE.land;                 // 7626: the end of the level
+
 // y grows downward.
 export const LEVEL = {
-  width: panelW * PAINT.panels.length,               // 4896: about four screens wide
+  width: SHORE.endX,                                 // 7626: the painted tank (4896, about four screens) plus the shore
   height: PAINT.top + PAINT.height * PAINT.scale,    // 1178
   waterY: 280,     // the waterline, near the top of the painting
   bankEndX: 320,   // the floating dock ("land") runs from x = 0 to here...
@@ -62,6 +80,46 @@ export const HEALTH = {
   swimMax: 6,            // ...seconds it may take to reach cover before it just slips in
   arriveDistance: 120,   // ...how close to the cover's hiding spot counts as there
   recoverTime: 15,       // ...seconds hidden while the hearts fill back up; then the player has control
+};
+
+// The pirate chest bubbler (design doc, section 9, "The shore and the bubble
+// helmet"): an aquarium ornament on the sand that bubbles all the time and now
+// and then pops its lid, letting out one big bubble and two medium ones.
+export const CHEST = {
+  cycle: 20,             // seconds of pressure building between one opening and the next
+  rattle: 3,             // the lid rattles for the last this-many seconds, as a warning
+  openTime: 1.6,         // seconds the lid stays open
+  smallEvery: [0.25, 0.6], // seconds between the little bubbles that always leak out
+  smallRise: [70, 110],  // how fast the little bubbles rise (pixels per second)
+  bigSize: 96,           // the big bubble's width in pixels
+  mediumSize: 50,        // the two medium bubbles' width
+  bigRise: 52,           // how fast the big bubble rises: slowly, so there's time to catch it (about 15 seconds to the top)
+  mediumRise: 70,
+  wobble: 16,            // how far the big bubbles sway side to side as they rise
+};
+
+// The bubble helmet (design doc, section 9, "The shore and the bubble helmet"):
+// swim through a big bubble and it becomes a water-filled bubble over the
+// axolotl's head, so it can go on land. It lasts until it breaks.
+export const HELMET = {
+  quarters: 4,           // the bubble meter: one bubble, in quarters (like a heart)
+  hit: 1,                // quarters lost for each hit while out of the water
+  dryTime: 10,           // without a helmet on the shore: seconds to get back to water...
+  dryEvery: 5,           // ...then a quarter heart is lost every this-many seconds until it's back in
+  size: 1.25,            // the helmet's width, as a share of the side-view head's (with gills)
+};
+
+// Red claw crabs (design doc, section 9, "The shore and the bubble helmet"):
+// they scuttle about on the shore and pinch an axolotl that walks too close.
+export const CRAB = {
+  size: 74,              // drawn about this many pixels wide
+  walkSpeed: 34,         // scuttling about (pixels per second)
+  chaseSpeed: 92,        // scuttling after the axolotl (it walks 110 on the shore, so it can get away)
+  notice: 300,           // it notices an axolotl on land this close
+  warnTime: 0.7,         // seconds it holds its claws up (the warning) before it comes over
+  chaseTime: 5,          // seconds it chases before giving up
+  reach: 34,             // a pinch lands when its claws get this close to the axolotl's body
+  backOff: 3,            // seconds it scuttles away after a pinch
 };
 
 // Movement speeds are in pixels per second.

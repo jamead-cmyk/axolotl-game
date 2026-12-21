@@ -708,6 +708,80 @@ export const sfx = {
     hiss(t, 0.18, 0.03, { kind: 'bandpass', q: 1.5, from: 1600, to: 500, echo: 0.4 });
   }),
 
+  // ----- the shore and the bubble helmet (design doc, section 9) -----
+
+  // The pirate chest's lid rattling as the pressure builds: a wooden "tk-tk",
+  // quicker and a little higher as it gets close (k: 0 to 1).
+  chestRattle: (k = 0) => play('chestRattle', 0.1, (t) => {
+    [0, 0.05].forEach((at, i) => {
+      tone(hz(62 + Math.round(k * 4)), hz(60), t + at, 0.04, 0.05 - i * 0.015, { type: 'triangle', filter: 1600, echo: 0.3 });
+      hiss(t + at, 0.025, 0.035, { kind: 'bandpass', q: 3, from: 1400, echo: 0.2 });
+    });
+  }),
+
+  // The lid pops open: a hollow "thunk", then a big, deep "bloop" of air rushing out.
+  chestOpen: () => play('chestOpen', 0.5, (t) => {
+    tone(hz(55), hz(48), t, 0.12, 0.07, { type: 'triangle', filter: 900, echo: 0.6 });
+    hiss(t + 0.03, 0.35, 0.06, { kind: 'bandpass', q: 1.2, from: 500, to: 1600, attack: 0.02, echo: 0.8 });
+    tone(220, 520, t + 0.1, 0.22, 0.06, { echo: 1.2 });
+    bubble(t + 0.3, 0.035, 400, 700);
+    bubble(t + 0.42, 0.03);
+  }),
+
+  // A bubble pops: a soft "plip" (a deeper "plop" for a big one).
+  bubblePop: (big = false) => play('bubblePop', 0.08, (t) => {
+    const f = big ? 380 : 700;
+    tone(f, f * 2.6, t, 0.06, big ? 0.05 : 0.035, { attack: 0.003, echo: 0.6 });
+    hiss(t, 0.04, 0.02, { kind: 'highpass', from: 3000, echo: 0.2 });
+  }),
+
+  // The bubble helmet goes on: a "bloop" that settles, then a sparkly little run up.
+  helmetOn: () => play('helmetOn', 0.5, (t) => {
+    tone(300, 900, t, 0.18, 0.06, { echo: 1 });
+    tone(900, 640, t + 0.16, 0.18, 0.04, { echo: 1 });
+    [79, 84, 88, 91].forEach((n, i) => pluck(n, t + 0.22 + i * 0.06, 0.04, 0.6));
+  }),
+
+  // A hit while wearing the helmet: a glassy "tink" with a wobble.
+  helmetHit: () => play('helmetHit', 0.15, (t) => {
+    tone(hz(96), hz(94), t, 0.12, 0.05, { type: 'triangle', echo: 0.6, vibrato: { rate: 16, depth: 30 } });
+    hiss(t, 0.05, 0.03, { kind: 'highpass', from: 4000, echo: 0.3 });
+  }),
+
+  // The helmet pops: a bright "pop" and a splash of water.
+  helmetPop: () => play('helmetPop', 0.5, (t) => {
+    tone(600, 1800, t, 0.05, 0.08, { attack: 0.002, echo: 0.6 });
+    hiss(t + 0.02, 0.3, 0.07, { kind: 'bandpass', q: 0.9, from: 2000, to: 600, echo: 0.6 });
+    bubble(t + 0.12, 0.03);
+  }),
+
+  // A tick for each second of the dry countdown (higher for the last three).
+  dryTick: (urgent = false) => play('dryTick', 0.3, (t) => {
+    tone(hz(urgent ? 88 : 81), hz(urgent ? 88 : 81), t, 0.08, urgent ? 0.05 : 0.03, { type: 'triangle', echo: 0.4 });
+  }),
+
+  // Drying out costs a quarter heart: a dry, papery little crackle.
+  dryOut: () => play('dryOut', 0.4, (t) => {
+    [0, 0.04, 0.09].forEach((at, i) => {
+      hiss(t + at, 0.03, 0.05 - i * 0.012, { kind: 'bandpass', q: 4, from: 2600 - i * 300, echo: 0.2 });
+    });
+    tone(hz(76), hz(72), t + 0.05, 0.25, 0.03, { type: 'triangle', echo: 0.5 });
+  }),
+
+  // A red claw crab raises its claws: a quick "click-click".
+  crabWarn: () => play('crabWarn', 0.5, (t) => {
+    [0, 0.09].forEach((at) => {
+      tone(hz(91), hz(84), t + at, 0.03, 0.06, { type: 'square', filter: 3000, echo: 0.3 });
+      hiss(t + at, 0.02, 0.04, { kind: 'highpass', from: 3500, echo: 0.1 });
+    });
+  }),
+
+  // A crab's pinch: a sharp "snip".
+  pinch: () => play('pinch', 0.2, (t) => {
+    tone(hz(96), hz(84), t, 0.05, 0.07, { type: 'square', filter: 3500, attack: 0.002, echo: 0.3 });
+    hiss(t, 0.03, 0.05, { kind: 'highpass', from: 3000, echo: 0.2 });
+  }),
+
   // ----- collecting (design doc, section 16) -----
 
   // Something new for the food book, the home tank or a rare morph: a twinkly run up and a bell.
