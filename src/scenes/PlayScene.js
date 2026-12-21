@@ -145,10 +145,15 @@ export default class PlayScene extends Phaser.Scene {
     this.gfpGlow = glows(this.save.look)
       ? this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a).setBlendMode(Phaser.BlendModes.ADD)
       : null;
-    // The feeding frenzy (design doc, section 16): a gold glow while it lasts.
+    // The feeding frenzy (design doc, section 16): a "super star" shimmer while
+    // it lasts. A soft rainbow glow behind the axolotl, a copy of its own picture
+    // laid over it as a see-through wash of color that cycles gently through the
+    // rainbow (so the color sits on the body only), and little colored sparkles trailing behind.
     this.frenzy = newFrenzy();
-    this.frenzyGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0xffe066)
+    this.frenzyGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19)
       .setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.frenzyShine = this.add.image(0, 0, ART.axolotlSwim).setDepth(20.5).setVisible(false)
+      .setTintMode(Phaser.TintModes.FILL); // (a see-through wash of solid color: shows on pale and dark axolotls alike)
     this.frenzySparkleAt = 0;
     this.foods = new Foods(this, LEVEL1.foods);
     // The turtles and hatchlings stay away while learning to play.
@@ -1281,6 +1286,7 @@ export default class PlayScene extends Phaser.Scene {
     sfx.frenzyStart();
     this.effects.sparkle(ax.x, ax.y);
     this.frenzyGlow.setVisible(true).setAlpha(0);
+    this.frenzyShine.setVisible(true).setAlpha(0);
     // A big gold "Frenzy!" near the top, for a moment.
     const W = this.scale.width;
     const text = this.add.text(W / 2, 250, 'Frenzy!', {
@@ -1296,26 +1302,57 @@ export default class PlayScene extends Phaser.Scene {
     });
   }
 
-  // Every frame: the gold glow follows the axolotl and pulses quickly, with a
-  // sparkle now and then; it flickers near the end, then the frenzy is over.
+  // Every frame: the super-star shimmer. The colors run around the rainbow
+  // about once a second; the shine on the body breathes between faint and
+  // stronger, never hiding the axolotl's own colors; sparkles trail behind.
+  // Near the end it flickers (on and off, like a star running out), then stops.
   updateFrenzy(time) {
     const now = time / 1000;
     const glow = this.frenzyGlow;
+    const shine = this.frenzyShine;
     if (!glow.visible) return;
     const ax = this.axolotl;
     if (!frenzyActive(this.frenzy, now)) {
       glow.setVisible(false);
+      shine.setVisible(false);
       sfx.frenzyEnd();
       return;
     }
     const left = frenzyLeft(this.frenzy, now);
     const fading = left < FRENZY.fadeFor;
-    const flicker = fading ? (Math.sin(time / 60) > 0 ? 1 : 0.35) : 1;
-    glow.setPosition(ax.x, ax.y).setScale(ax.baseScale * FRENZY.glowSize + Math.sin(time / 120) * FRENZY.glowPulse)
-      .setAlpha((0.95 + Math.sin(time / 150) * 0.05) * flicker);
-    if (time > this.frenzySparkleAt) {
-      this.frenzySparkleAt = time + 350;
-      this.effects.sparkle(ax.x + (Math.random() - 0.5) * 60, ax.y + (Math.random() - 0.5) * 40);
+    const flicker = fading ? (Math.sin(time / 55) > 0 ? 1 : 0.15) : 1;
+    const hue = (time / 1000 / FRENZY.rainbowSeconds) % 1;
+    const color = (h, s) => Phaser.Display.Color.HSVToRGB(h % 1, s, 1).color;
+
+    // The soft rainbow glow behind (a little behind the shine's color).
+    glow.setPosition(ax.x, ax.y).setTint(color(hue + 0.15, 0.6))
+      .setScale(ax.baseScale * FRENZY.glowSize + Math.sin(time / 120) * FRENZY.glowPulse)
+      .setAlpha((0.55 + Math.sin(time / 150) * 0.1) * flicker);
+
+    // The shine: the axolotl's own picture, same pose and size, tinted and added on top.
+    const s = ax.sprite;
+    const hidingNow = ax.mode === 'hide';
+    shine.setVisible(s.visible && !hidingNow);
+    if (shine.visible) {
+      shine.setTexture(s.texture.key, s.frame.name).setPosition(s.x, s.y).setOrigin(s.originX, s.originY)
+        .setScale(s.scaleX, s.scaleY).setRotation(s.rotation).setFlip(s.flipX, s.flipY)
+        .setTint(color(hue, 0.8))
+        .setAlpha((FRENZY.shine + Math.sin(time / 90) * FRENZY.shine * 0.4) * flicker);
+    }
+
+    // Little sparkles in the same running colors, dropped behind the tail.
+    if (time > this.frenzySparkleAt && !hidingNow) {
+      this.frenzySparkleAt = time + FRENZY.sparkleEvery;
+      const back = -(ax.facing || 1) * ax.halfWidth * 0.8;
+      const sx = ax.x + back + (Math.random() - 0.5) * 30;
+      const sy = ax.y + (Math.random() - 0.5) * 36;
+      const spark = this.add.image(sx, sy, ART.eatSparkle).setDepth(19.5).setScale(0.45)
+        .setTint(color(hue + Math.random() * 0.3, 0.55)).setBlendMode(Phaser.BlendModes.ADD)
+        .setAngle(Math.random() * 90).setAlpha(0.9 * flicker);
+      this.tweens.add({
+        targets: spark, y: sy + 14, scale: 0.1, alpha: 0, angle: spark.angle + 90,
+        duration: 600, ease: 'Sine.easeOut', onComplete: () => spark.destroy(),
+      });
     }
   }
 
@@ -1542,6 +1579,7 @@ export default class PlayScene extends Phaser.Scene {
     this.finished = true;
     frenzyStop(this.frenzy);
     this.frenzyGlow.setVisible(false);
+    this.frenzyShine.setVisible(false);
     this.press = null;
     ax.stopGuiding();
     ax.setMode('flop'); // let the tween below move it

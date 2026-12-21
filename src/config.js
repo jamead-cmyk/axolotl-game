@@ -273,8 +273,8 @@ export const GROWN = {
 };
 
 // The feeding frenzy (design doc, section 16, "Feeding frenzy"): eat good foods
-// quickly, one after another, and the axolotl glows gold for a few seconds;
-// while it glows, every good food counts double toward energy and growing.
+// quickly, one after another, and the axolotl shimmers like a super star for
+// a few seconds; while it lasts, moves are free, the gulp reaches farther and it moves faster.
 export const FRENZY = {
   chainGap: 2.5,      // seconds allowed between one food and the next to keep the chain going
   startAt: 5,         // this many good foods in a quick chain starts a frenzy
@@ -286,8 +286,12 @@ export const FRENZY = {
   gulpReach: 1.2,     // good food is sucked in from this much farther (20%)
   speed: 1.2,         // the axolotl swims, walks, dashes and launches this much faster (20%)
   fadeFor: 1.5,       // the glow flickers for the last this-many seconds, so the end isn't a surprise
-  glowSize: 1.26,     // the gold glow's size, times the axolotl's size (was 2.1; 40% smaller)
+  glowSize: 1.26,     // the rainbow glow's size, times the axolotl's size (was 2.1; 40% smaller)
   glowPulse: 0.07,    // how much the glow's size pulses (was 0.12; 40% smaller)
+  // The look (a gentle "super star" shimmer):
+  rainbowSeconds: 1.1, // the colors go once around the rainbow in this many seconds
+  shine: 0.2,          // how strongly the color sits on the body (0 none, 1 strong); it breathes 40% either way
+  sparkleEvery: 110,   // milliseconds between the little sparkles trailing behind
 };
 
 // The sneak streak (design doc, section 16, "Sneaking up on shrimp"): cherry
