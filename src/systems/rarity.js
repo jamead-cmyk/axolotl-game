@@ -13,10 +13,13 @@
 //     red rili, carbon rili): SHRIMP.veryRareColorChance each (0.1%), so super rare
 //   golden bloodworm, blackworm, daphnia: RARE.chance per level run, split
 //     between the three (about 12% each), so rare
+//   black pearl (from a rare black-pearl clam, design doc section 16, "Pearl
+//     clams"): CLAM.blackChance per level run (20%), so rare. White pearls aren't
+//     rare catches: three are in every run, like the gift bubble.
 // A new rare food can give its own chance as info.odds (0 to 1); one with none
 // counts as rare.
 
-import { SHRIMP, RARE, WIGGLE } from '../config.js';
+import { SHRIMP, RARE, WIGGLE, CLAM } from '../config.js';
 import { RARE_FOOD_IDS } from '../content/collection.js';
 
 const RARE_COLORS = ['blueCherryShrimp', 'yellowCherryShrimp', 'greenCherryShrimp'];
@@ -29,6 +32,7 @@ export function chanceOf(type, info = {}) {
   if (RARE_COLORS.includes(type)) return SHRIMP.rareColorChance;
   if (VERY_RARE_COLORS.includes(type)) return SHRIMP.veryRareColorChance;
   if (RARE_FOOD_IDS.includes(type)) return RARE.chance / RARE_FOOD_IDS.length;
+  if (type === 'blackPearl') return CLAM.blackChance;
   return null;
 }
 

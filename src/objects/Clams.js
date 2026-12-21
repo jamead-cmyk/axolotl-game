@@ -25,6 +25,7 @@ import { writeSave } from '../systems/save.js';
 import { sfx } from '../systems/sounds.js';
 import { foundBanner } from '../ui/newThing.js';
 import { onResize } from '../ui/layout.js';
+import { catchRarity } from '../systems/rarity.js';
 
 const DEPTH = 13;          // behind the plants (14), foods (15) and the axolotl
 const HUD_Y = 38;          // the pearl count's height on screen
@@ -133,6 +134,9 @@ export default class Clams {
       scene.heal(CLAM.blackHeal);
       scene.setEnergy(scene.energy + CLAM.blackEnergy);
       sfx.blackPearl();
+      // A rare catch: a happy wiggle (systems/rarity.js sorts it by how often black-pearl clams turn up).
+      const rarity = catchRarity('blackPearl', { rare: true, good: true });
+      if (rarity && scene.happyWiggle) scene.happyWiggle(rarity);
       this.flyToHud(p, 'Find_BlackPearl', this.screenOf(this.blackIcon), () => this.updateHud(true));
       foundBanner(scene, 'Find_BlackPearl', r.count < CLAM.blackGoal ? `Black pearl! ${r.count} of ${CLAM.blackGoal}` : 'Black pearl!');
       if (r.unlock) this.unlockBanner(r.unlock);
