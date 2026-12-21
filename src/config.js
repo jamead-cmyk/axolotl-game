@@ -373,6 +373,20 @@ export const GROWTH = {
   bigGulp: { reach: 1.3, pull: 1.5 },    // adult: suction reaches this much farther and pulls this much harder (not on shrimp: sneak up on them as before)
 };
 
+// Happy wiggle (design doc, section 16, "Happy wiggle"): catching a rare food
+// makes the axolotl do a happy little wiggle; catching a super rare one (a
+// food with under a 1% chance of turning up) gets an extra special wiggle with
+// a twirl, rainbow sparkles and its own sound. It's only for looks: the player
+// keeps control the whole time, so it never gets in the way of play.
+export const WIGGLE = {
+  superRareBelow: 0.01,  // a catch whose chance of turning up is under this (1%) is super rare
+  delay: 0.3,            // seconds after the gulp starts, so the gulp shows first
+  rare: { time: 0.8, swing: 0.2, wiggles: 3, bounce: 0.08 },
+  // The extra special one is longer and bigger, with a twirl (a quick turn
+  // around and back) in the middle.
+  superRare: { time: 1.4, swing: 0.28, wiggles: 4, bounce: 0.14, twirl: true },
+};
+
 // Where progress is saved in the browser.
 export const SAVE_KEY = 'axolotlGame.save.v1';
 

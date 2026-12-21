@@ -17,7 +17,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK } from '../config.js';
+import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK, WIGGLE } from '../config.js';
 import { scaleFor, moveBoosts, stageIndex } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
 import { RESTING, HIDE_FACE, restingKey, swimKey, walkingKey, sideKey, hideFaceKey, hideBodyKey } from '../art/drawAxolotl.js';
@@ -78,6 +78,7 @@ export default class Axolotl {
     this.sneaking = false;        // guided slower than SNEAK.quietSpeed for a moment (see updateSneak)
     this.slowFor = 0;             // seconds it has been that slow
     this.gillAmount = 0;          // gills as drawn: 0 up and out, 1 slicked back (eases toward sneaking)
+    this.happy = null;            // a happy wiggle after a rare catch: { kind, t, time } (see happyWiggle)
 
     // The lump that slides down its throat after a gulp.
     this.bulge = scene.add.image(x, y, ART.gulpBulge).setDepth(21).setVisible(false);
@@ -276,6 +277,39 @@ export default class Axolotl {
     this.showFace(ART.axolotlEat, 0.4); // mouth open through the suck and the swallow
   }
 
+  // A happy wiggle after catching something rare (design doc, section 16,
+  // "Happy wiggle"). kind: 'rare' (a happy little wiggle) or 'superRare' (an
+  // extra special one: bigger, longer, with a twirl). It starts just after the
+  // gulp, and it's only for looks: guiding, dashing and eating all carry on.
+  // It works at any size and in any colors, since it only tilts and stretches
+  // the axolotl's own picture.
+  happyWiggle(kind = 'rare') {
+    const w = kind === 'superRare' ? WIGGLE.superRare : WIGGLE.rare;
+    // A new catch during a wiggle starts it over (a super rare one wins).
+    if (this.happy && this.happy.kind === 'superRare' && kind !== 'superRare' && this.happy.t < this.happy.time) return;
+    this.happy = { kind, t: -WIGGLE.delay, time: w.time, ...w };
+  }
+
+  // How far along the happy wiggle is: tilt (radians), stretch across (sx),
+  // stretch up (sy) and twirl (1 = facing as usual, -1 = turned around).
+  happyPose() {
+    const h = this.happy;
+    if (!h || h.t < 0 || h.t >= h.time) return null;
+    const p = h.t / h.time;                       // 0 to 1
+    const env = Math.sin(p * Math.PI);            // grows, then settles
+    const wave = Math.sin(p * h.wiggles * Math.PI * 2);
+    let twirl = 1;
+    // The extra special one twirls around and back in the middle third.
+    if (h.twirl && p > 0.33 && p < 0.67) twirl = Math.cos(((p - 0.33) / 0.34) * Math.PI * 2);
+    return {
+      tilt: h.swing * env * wave,
+      // A bouncy squash and stretch, twice as fast as the tilt.
+      sx: 1 - h.bounce * env * Math.sin(p * h.wiggles * Math.PI * 4) * 0.5,
+      sy: 1 + h.bounce * env * Math.sin(p * h.wiggles * Math.PI * 4),
+      twirl,
+    };
+  }
+
   // ---------- hiding behind a plant (PlayScene decides when) ----------
 
   // Tuck in behind a cover (see hiding.js), facing you. The tail sticks out on
@@ -352,6 +386,10 @@ export default class Axolotl {
     this.wiggleTime = Math.max(0, this.wiggleTime - dt);
     this.gulpTime = Math.max(0, this.gulpTime - dt);
     this.powerTime = Math.max(0, this.powerTime - dt);
+    if (this.happy) {
+      this.happy.t += dt;
+      if (this.happy.t >= this.happy.time) this.happy = null;
+    }
     if (this.faceTime > 0) {
       this.faceTime -= dt;
       if (this.faceTime <= 0) this.faceKey = null;
@@ -752,12 +790,19 @@ export default class Axolotl {
     }
     this.popScale = this.popScale ? Phaser.Math.Linear(this.popScale, 1, ease(4, dt)) : 1;
 
+    // The happy wiggle after a rare catch, on top of everything else.
+    const happy = this.happyPose();
+    if (happy) {
+      sx *= happy.sx;
+      sy *= happy.sy;
+    }
+
     const scale = this.baseScale * this.popScale;
-    s.setScale(scale * sx * turnSquash * facingScale, scale * sy);
+    s.setScale(scale * sx * turnSquash * facingScale * (happy ? happy.twirl : 1), scale * sy);
     // Lean and wobble ease toward their new angle rather than jumping to it.
     const wantAngle = showFront ? 0 : angle;
     this.lean += Phaser.Math.Angle.Wrap(wantAngle - this.lean) * ease(16, dt);
-    s.rotation = this.lean + (showFront ? 0 : sway);
+    s.rotation = this.lean + (showFront ? 0 : sway) + (happy ? happy.tilt : 0);
 
     this.updateBulge(scale);
     this.updatePeek();
@@ -783,7 +828,7 @@ export default class Axolotl {
       .setOrigin(H.head.x / H.width, H.head.y / H.height)
       .setPosition(this.hideHead.x, this.hideHead.y)
       .setScale(scale, scale * breathe)
-      .setRotation(0)
+      .setRotation(this.happy ? (this.happyPose() || { tilt: 0 }).tilt : 0)
       .setAlpha(s.alpha);
   }
 

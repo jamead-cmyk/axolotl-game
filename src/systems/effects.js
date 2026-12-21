@@ -136,6 +136,32 @@ export default class Effects {
     sfx.grow();
   }
 
+  // The happy wiggle's sparkles (design doc, section 16, "Happy wiggle"):
+  // little sparkles that hop off the axolotl. radius: about the axolotl's
+  // half width, so they fit any size. superRare: more of them, in rainbow
+  // colors, and they fly farther.
+  happySparkle(x, y, radius, superRare) {
+    const n = superRare ? 12 : 6;
+    const colors = superRare
+      ? [0xff7a7a, 0xffb347, 0xfff36b, 0x7dffa0, 0x6bd5ff, 0xc29bff]
+      : [0xfff3a0, 0xff9ec4];
+    const turn = Math.random() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      const a = turn + (i / n) * Math.PI * 2;
+      const from = radius * 0.45;
+      const to = radius * (superRare ? 1.5 : 1.15);
+      this.burst(ART.eatSparkle, x + Math.cos(a) * from, y + Math.sin(a) * from * 0.7, {
+        x: x + Math.cos(a) * to,
+        y: y + Math.sin(a) * to * 0.7 - 20,
+        angle: 180,
+        alpha: 0,
+        scale: superRare ? 0.75 : 0.55,
+        duration: superRare ? 750 : 550,
+        ease: 'Sine.easeOut',
+      }, 22).setScale(0.3).setTint(colors[i % colors.length]);
+    }
+  }
+
   // The log jam flies apart.
   breakApart(x, y, height) {
     for (let i = 0; i < 16; i++) {

@@ -36,7 +36,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT } from '../config.js';
+import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE } from '../config.js';
 import { LEVEL1, floorAt } from '../levels/level1.js';
 import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
@@ -54,6 +54,7 @@ import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { onResize } from '../ui/layout.js';
 import { foundBanner } from '../ui/newThing.js';
+import { catchRarity } from '../systems/rarity.js';
 import {
   rareForRun, giftForRun, addPlayTime, rareEaten, recordEaten, recordSeen, awardDecor,
   checkMorphs, unlockNextFact, unlockFact,
@@ -102,6 +103,10 @@ export default class PlayScene extends Phaser.Scene {
     // sneaking slowly, then swimming fast, to see the gills slick back and
     // stand up again (nothing is saved).
     this.gillsPreviewOn = Boolean(data.gillsPreview);
+    // ?show=wiggle: a practice tank where the axolotl catches rare and super rare
+    // foods one after another, growing between rounds, to see the happy
+    // wiggles (nothing is saved).
+    this.wigglePreviewOn = Boolean(data.wigglePreview);
     // ?show=bubbletrap: a practice tank where the axolotl hides in a plant and
     // blows trap bubbles at shrimp and worms, then darts out to eat one (nothing is saved).
     this.trapPreviewOn = Boolean(data.trapPreview);
@@ -111,7 +116,7 @@ export default class PlayScene extends Phaser.Scene {
     this.dashHitPreviewOn = Boolean(data.dashHitPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
       this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
-      this.trapPreviewOn || this.dashHitPreviewOn;
+      this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -205,7 +210,8 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn ? null : new LearnToPlay(this);
+      if (this.wigglePreviewOn) this.time.delayedCall(300, () => this.wigglePreview());
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
       if (this.dashHitPreviewOn) this.time.delayedCall(300, () => this.dashHitPreview());
@@ -1459,6 +1465,9 @@ export default class PlayScene extends Phaser.Scene {
     const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare || Boolean(f && f.active);
     // A rare find gives back a whole heart.
     if (item.info.rare) this.heal(HEALTH.rareFind);
+    // ...and a happy wiggle; a super rare one (under 1%) gets an extra special one.
+    const rarity = catchRarity(item.type, item.info);
+    if (rarity) this.happyWiggle(rarity);
     // A cherry shrimp of any color adds to the sneak streak.
     if (item.info.dart && (!this.learnMode || this.sneakPreviewOn)) this.sneakShrimp();
     // The chime after the gulp. While a frenzy chain builds (2 to 4 in a row),
@@ -1525,6 +1534,65 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
+  // ---------- the happy wiggle (design doc, section 16, "Happy wiggle") ----------
+
+  // A rare catch: the axolotl wiggles happily, with sparkles and a giggly
+  // sound. kind 'superRare' (a food with under a 1% chance of turning up): a
+  // bigger, longer wiggle with a twirl, rainbow sparkles in three puffs and
+  // its own sound. The player keeps control the whole time.
+  happyWiggle(kind) {
+    const ax = this.axolotl;
+    const superRare = kind === 'superRare';
+    ax.happyWiggle(kind);
+    sfx.happyWiggle(superRare);
+    const puffs = superRare ? [0, 450, 900] : [0];
+    puffs.forEach((ms) => this.time.delayedCall(WIGGLE.delay * 1000 + ms, () => {
+      if (ax.sprite.active) this.effects.happySparkle(ax.x, ax.y, ax.halfWidth, superRare);
+    }));
+  }
+
+  // ?show=wiggle: the axolotl floats in open water and catches a rare food,
+  // then a super rare one, every 2.5 seconds, going through every rare food;
+  // after each round it grows a size (baby, juvenile, adult, then baby again).
+  // A label at the top names each catch and how rare it is. Touching the
+  // screen still guides it as usual. Nothing is saved.
+  wigglePreview() {
+    const ax = this.axolotl;
+    const cx = 2200;
+    ax.sprite.setPosition(cx, 470);
+    ax.setMode('water');
+    this.setEnergy(this.maxEnergy);
+    const label = this.add.text(this.scale.width / 2, 160, '', {
+      fontFamily: 'sans-serif', fontSize: '30px', color: '#ffffff', stroke: '#22404f', strokeThickness: 6, align: 'center',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+    const order = ['goldenBloodworm', 'blueCherryShrimp', 'blackworm', 'blackRoseShrimp', 'daphnia',
+      'yellowCherryShrimp', 'goldenBloodworm', 'snowballShrimp', 'blackworm', 'carbonRiliShrimp',
+      'daphnia', 'greenCherryShrimp', 'goldenBloodworm', 'orangeCherryShrimp', 'blackworm', 'chocolateShrimp',
+      'daphnia', 'redRiliShrimp'];
+    const sizes = [0, 3, 6];        // growth steps: baby, juvenile, adult
+    let i = 0;
+    const next = () => {
+      if (!ax.sprite.active) return;
+      // A new size every 6 catches.
+      if (i % 6 === 0) ax.setGrowth(sizes[Math.floor(i / 6) % sizes.length], true);
+      const type = order[i % order.length];
+      i += 1;
+      const m = ax.mouth();
+      const item = this.foods.add(type, m.x, m.y);
+      if (item) {
+        const rarity = catchRarity(item.type, item.info);
+        const entry = RARE_FOODS.find((e) => e.id === type);
+        const name = entry ? entry.name : type;
+        label.setText(rarity === 'superRare' ? `${name}\nSuper rare (under 1%): extra special wiggle` : `${name}\nRare: happy wiggle`);
+        if (entry) foundBanner(this, entry.picture, rarity === 'superRare' ? 'Super rare!' : 'Rare find!');
+        this.onGoodFood(item);
+        item.respawnIn = Infinity; // (the preview's foods don't come back)
+      }
+      this.time.delayedCall(2500, next);
+    };
+    this.time.delayedCall(800, next);
+  }
+
   // ---------- collecting (design doc, section 16, "Coming back") ----------
 
   // A good or rare food: into the food book. A banner the first time.
@@ -1534,7 +1602,7 @@ export default class PlayScene extends Phaser.Scene {
       // (A rare shrimp color doesn't reset the clock toward a rare food.)
       if (!item.info.rareShrimp) rareEaten(this.save);
       const entry = RARE_FOODS.find((e) => e.id === item.type);
-      foundBanner(this, entry.picture, 'Rare find!');
+      foundBanner(this, entry.picture, catchRarity(item.type, item.info) === 'superRare' ? 'Super rare!' : 'Rare find!');
     } else if (first) {
       const entry = [...GOOD_FOODS, ...RARE_FOODS].find((e) => e.id === item.type);
       if (entry) foundBanner(this, entry.picture, 'New!');

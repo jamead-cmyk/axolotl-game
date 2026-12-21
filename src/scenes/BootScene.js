@@ -23,11 +23,12 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=frenzy eats worms quickly to start a feeding frenzy, then lets it run out (nothing is saved).
 // ?show=bubbletrap hides in a plant and blows trap bubbles at shrimp and worms, darting out to eat some (nothing is saved).
 // ?show=dashhit slingshots into a snapping turtle from behind and below (it darkens), once head-on (a bite), then a third hit sends it away (nothing is saved).
+// ?show=wiggle catches rare and super rare foods one after another to show the happy wiggles, growing a size every 6 (nothing is saved).
 // ?show=done opens the end-of-level screen, to try its home tank, play again and home buttons.
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
-  hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene',
+  hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene',
   done: 'CompleteScene',
 };
 const SHORTCUT_DATA = {
@@ -46,6 +47,7 @@ const SHORTCUT_DATA = {
   frenzy: { frenzyPreview: true },
   gills: { gillsPreview: true },
   dashhit: { dashHitPreview: true },
+  wiggle: { wigglePreview: true },
   done: { seconds: 300, level: 1 },
 };
 

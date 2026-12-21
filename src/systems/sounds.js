@@ -747,6 +747,29 @@ export const sfx = {
     hiss(t, 0.18, 0.03, { kind: 'bandpass', q: 1.5, from: 1600, to: 500, echo: 0.4 });
   }),
 
+  // ----- the happy wiggle (design doc, section 16, "Happy wiggle") -----
+
+  // A rare catch: a bouncy, giggly "bwee-dee-dee" as it wiggles (after the gulp
+  // and its chime). superRare: the extra special one, a sparkly run all the way
+  // up, a ringing chord and a shimmer on top.
+  happyWiggle: (superRare = false) => play('happyWiggle', 0.5, (t) => {
+    const at = t + 0.55;
+    if (!superRare) {
+      [[79, 0], [84, 0.09], [79, 0.18], [86, 0.27]].forEach(([n, d], i) => pluck(n, at + d, i === 3 ? 0.07 : 0.055, 0.5));
+      tone(hz(88), hz(91), at + 0.05, 0.3, 0.02, { type: 'triangle', vibrato: { rate: 14, depth: 30 }, echo: 0.8 });
+      return;
+    }
+    [72, 74, 76, 79, 81, 84, 86, 88, 91].forEach((n, i) => pluck(n, at + i * 0.05, 0.05, 0.5));
+    const top = at + 0.5;
+    [84, 88, 91].forEach((n) => pluck(n, top, 0.06, 1.8));
+    pluck(96, top + 0.02, 0.07, 1.8);
+    pluck(60, top, 0.05, 1.8);
+    [96, 93, 98, 96, 100].forEach((n, i) => pluck(n, top + 0.25 + i * 0.07, 0.025, 0.6));
+    tone(hz(91), hz(96), top + 0.05, 0.6, 0.018, { type: 'triangle', vibrato: { rate: 12, depth: 40 }, echo: 1.2 });
+    bubble(at + 0.1, 0.03);
+    bubble(top + 0.3, 0.03);
+  }),
+
   // ----- collecting (design doc, section 16) -----
 
   // Something new for the food book, the home tank or a rare morph: a twinkly run up and a bell.

@@ -88,7 +88,7 @@ Every picture these features use is a PNG in `public/assets/drawings/`, listed i
 
 ### Play-testing shortcuts
 
-Add `?show=book`, `?show=tank`, `?show=about`, `?show=card`, `?show=dress` or `?show=growth` (the growth chart) to the web address to open that screen straight away. `?show=juvenile` or `?show=adult` plays that size's growing-up celebration over the title screen, just to look; nothing is saved. `?show=hide` opens a practice tank with the axolotl hiding behind a plant, doing a round power gulp, an aimed one and a plain gulp in turn; nothing is saved. `?show=bubbletrap` hides it in a plant and blows trap bubbles at a shrimp or a worm (now and then a miss), darting out to eat every other catch; nothing is saved.
+Add `?show=book`, `?show=tank`, `?show=about`, `?show=card`, `?show=dress` or `?show=growth` (the growth chart) to the web address to open that screen straight away. `?show=juvenile` or `?show=adult` plays that size's growing-up celebration over the title screen, just to look; nothing is saved. `?show=wiggle` opens a practice tank where the axolotl catches rare and super rare foods one after another, to see the happy wiggle and the extra special one, growing a size every six catches; nothing is saved. `?show=hide` opens a practice tank with the axolotl hiding behind a plant, doing a round power gulp, an aimed one and a plain gulp in turn; nothing is saved. `?show=bubbletrap` hides it in a plant and blows trap bubbles at a shrimp or a worm (now and then a miss), darting out to eat every other catch; nothing is saved.
 
 ## Changing the numbers
 
