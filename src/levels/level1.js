@@ -168,7 +168,7 @@ export const LEVEL1 = {
   ],
   // Where a rare black-pearl clam turns up, in the runs it does (config.js CLAM.blackChance).
   blackClamSpots: [
-    { x: 4255, dir: 1 },   // (its opening faces the big pot: sneak up from the left or from above)
+    { x: 4140, dir: -1 },  // on the sand between the small pot and the big pot, fully in view; sneak up from the right or from above
   ],
 
   // Hiding plants (design doc, section 9, "Hiding plants"): light green Anubias
