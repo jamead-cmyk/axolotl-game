@@ -137,28 +137,30 @@ export default class Effects {
   }
 
   // The happy wiggle's sparkles (design doc, section 16, "Happy wiggle"):
-  // little sparkles that hop off the axolotl. radius: about the axolotl's
-  // half width, so they fit any size. superRare: more of them, in rainbow
-  // colors, and they fly farther.
+  // little stars that hop off the axolotl. radius: about the axolotl's half
+  // width, so they fit any size. superRare: more of them, in rainbow colors,
+  // and they fly farther. The star is white (drawn here, once), so each color
+  // comes out clean.
   happySparkle(x, y, radius, superRare) {
-    const n = superRare ? 12 : 6;
+    const key = happyStarKey(this.scene);
+    const n = superRare ? 12 : 7;
     const colors = superRare
-      ? [0xff7a7a, 0xffb347, 0xfff36b, 0x7dffa0, 0x6bd5ff, 0xc29bff]
-      : [0xfff3a0, 0xff9ec4];
+      ? [0xff6b6b, 0xffa94d, 0xffe14d, 0x6bea8a, 0x58c8ff, 0xb98cff]
+      : [0xffe066, 0xff8fc0];
     const turn = Math.random() * Math.PI * 2;
     for (let i = 0; i < n; i++) {
       const a = turn + (i / n) * Math.PI * 2;
       const from = radius * 0.45;
       const to = radius * (superRare ? 1.5 : 1.15);
-      this.burst(ART.eatSparkle, x + Math.cos(a) * from, y + Math.sin(a) * from * 0.7, {
+      this.burst(key, x + Math.cos(a) * from, y + Math.sin(a) * from * 0.7, {
         x: x + Math.cos(a) * to,
         y: y + Math.sin(a) * to * 0.7 - 20,
         angle: 180,
         alpha: 0,
-        scale: superRare ? 0.75 : 0.55,
-        duration: superRare ? 750 : 550,
+        scale: superRare ? 0.85 : 0.65,
+        duration: superRare ? 800 : 600,
         ease: 'Sine.easeOut',
-      }, 22).setScale(0.3).setTint(colors[i % colors.length]);
+      }, 22).setScale(0.35).setTint(colors[i % colors.length]);
     }
   }
 
@@ -217,4 +219,28 @@ export default class Effects {
       onComplete: () => fx.destroy(),
     });
   }
+}
+
+// The happy wiggle's star: a white four-point star with a soft halo, drawn
+// in code the first time it's needed (FX_HappyStar_01).
+function happyStarKey(scene) {
+  const key = 'FX_HappyStar_01';
+  if (scene.textures.exists(key)) return key;
+  const star = (outer, inner) => {
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: 24 + Math.cos(a) * r, y: 24 + Math.sin(a) * r });
+    }
+    return pts;
+  };
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.fillStyle(0xffffff, 0.35);
+  g.fillPoints(star(23, 9), true);
+  g.fillStyle(0xffffff, 1);
+  g.fillPoints(star(18, 5), true);
+  g.generateTexture(key, 48, 48);
+  g.destroy();
+  return key;
 }

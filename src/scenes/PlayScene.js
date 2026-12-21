@@ -1551,11 +1551,10 @@ export default class PlayScene extends Phaser.Scene {
     }));
   }
 
-  // ?show=wiggle: the axolotl floats in open water and catches a rare food,
+  // ?show=wiggle: the axolotl swims slowly in open water and catches a rare food,
   // then a super rare one, every 2.5 seconds, going through every rare food;
   // after each round it grows a size (baby, juvenile, adult, then baby again).
-  // A label at the top names each catch and how rare it is. Touching the
-  // screen still guides it as usual. Nothing is saved.
+  // A label at the top names each catch and how rare it is. Nothing is saved.
   wigglePreview() {
     const ax = this.axolotl;
     const cx = 2200;
@@ -1571,6 +1570,16 @@ export default class PlayScene extends Phaser.Scene {
       'daphnia', 'redRiliShrimp'];
     const sizes = [0, 3, 6];        // growth steps: baby, juvenile, adult
     let i = 0;
+    // It swims slowly back and forth, side on (the usual way it catches things).
+    let dir = 1;
+    const onUpdate = () => {
+      if (!ax.sprite.active) return;
+      if (ax.x > cx + 300) dir = -1;
+      if (ax.x < cx - 300) dir = 1;
+      ax.guide(ax.x + dir * 60, 470);
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
     const next = () => {
       if (!ax.sprite.active) return;
       // A new size every 6 catches.
