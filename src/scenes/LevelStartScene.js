@@ -15,6 +15,8 @@ import { initSounds, sfx } from '../systems/sounds.js';
 import { music } from '../systems/music.js';
 import { addSoundButtons } from '../ui/soundButtons.js';
 import { levelInfo } from '../levels/levels.js';
+import { DRAW, addDrawingButton } from '../art/drawings.js';
+import { treasureRow } from '../ui/pearlRow.js';
 
 const FONT = 'Arial Rounded MT Bold, Arial, sans-serif';
 
@@ -53,6 +55,9 @@ export default class LevelStartScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '38px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 7,
     }).setOrigin(0.5);
 
+    // The level's pearls to find (design doc, section 16, "Pearl clams"): filled once found.
+    treasureRow(this, cx, top + 336, save, level.id, { size: 18 });
+
     // The two big buttons, each with a word or two under it.
     const button = (x, key, label, action) => {
       const b = this.add.image(x, top + 440, key).setScale(1.25).setInteractive({ useHandCursor: true });
@@ -80,6 +85,12 @@ export default class LevelStartScene extends Phaser.Scene {
     home.on('pointerdown', () => {
       sfx.tap();
       this.scene.start('TitleScene');
+    });
+
+    // The home tank, next to home: visit it between levels to see what you've found.
+    addDrawingButton(this, 150, 56, DRAW.buttonHomeTank, 0.55, () => {
+      sfx.tap();
+      this.scene.start('HomeTankScene');
     });
 
     addSoundButtons(this);

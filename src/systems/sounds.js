@@ -784,6 +784,48 @@ export const sfx = {
     hiss(t, 0.14, 0.05, { kind: 'bandpass', q: 1.2, from: 1800, to: 3200, attack: 0.03, echo: 0.2 });
   }),
 
+  // ----- pearl clams (design doc, section 16, "Pearl clams") -----
+
+  // A clam opening (only when it's on screen): a slow, soft creak and a couple of bubbles.
+  clamOpen: () => play('clamOpen', 0.4, (t) => {
+    tone(hz(55), hz(60), t, 0.5, 0.035, { type: 'triangle', attack: 0.15, filter: 700, echo: 0.6 });
+    bubble(t + 0.25, 0.02, 400, 800);
+    bubble(t + 0.45, 0.015, 500, 900);
+  }),
+
+  // A clam closing slowly on its own: a soft, low "clop".
+  clamClose: () => play('clamClose', 0.3, (t) => {
+    tone(hz(52), hz(47), t, 0.12, 0.05, { type: 'triangle', echo: 0.4 });
+    hiss(t, 0.06, 0.025, { kind: 'lowpass', from: 900, echo: 0.3 });
+  }),
+
+  // Startled: it snaps shut with a quick, woody "clack!" and a puff of bubbles. Not a scold.
+  clamSnap: () => play('clamSnap', 0.2, (t) => {
+    tone(hz(60), hz(50), t, 0.07, 0.09, { type: 'triangle', echo: 0.4 });
+    hiss(t, 0.04, 0.08, { kind: 'bandpass', q: 3, from: 1400, echo: 0.3 });
+    bubble(t + 0.05, 0.03, 600, 1200);
+    bubble(t + 0.1, 0.025, 700, 1300);
+  }),
+
+  // A warning: something is rushing in. A tiny shiver.
+  clamFlinch: () => play('clamFlinch', 0.5, (t) => {
+    tone(hz(67), hz(66), t, 0.15, 0.02, { type: 'triangle', vibrato: { rate: 30, depth: 12 }, echo: 0.3 });
+  }),
+
+  // A pearl taken: a shimmering run up on glassy plucks, ending on a bright bell.
+  pearl: () => play('pearl', 0.3, (t) => {
+    [79, 83, 86, 91, 95].forEach((n, i) => pluck(n, t + i * 0.05, 0.05, 0.7));
+    pluck(98, t + 0.3, 0.07, 1.8);
+    bubble(t + 0.05, 0.02);
+  }),
+
+  // A black pearl: the same shimmer, lower and richer, with a deep bell under it.
+  blackPearl: () => play('blackPearl', 0.3, (t) => {
+    [67, 71, 74, 79, 83].forEach((n, i) => pluck(n, t + i * 0.06, 0.06, 0.9));
+    pluck(86, t + 0.36, 0.08, 2.2);
+    pluck(55, t + 0.36, 0.06, 2.2);
+  }),
+
   // Older name for the soft tap (kept so nothing breaks).
   pop: () => sfx.tap(),
 };

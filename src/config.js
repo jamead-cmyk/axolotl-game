@@ -392,3 +392,32 @@ export const SAVE_KEY = 'axolotlGame.save.v1';
 
 // Where the sound buttons' choices (music on or off, sounds on or off) are saved.
 export const SOUND_KEY = 'axolotlGame.sound.v1';
+
+// Pearl clams (design doc, section 16, "Pearl clams"): pretty saltwater clams
+// with colorful lips sit on the sand and stone piles. Now and then one opens all
+// the way and shows a pearl; sneak up from behind, slowly, to take it.
+export const CLAM = {
+  scale: 0.8,            // drawn size (the drawings are 200 x 140)
+  closedTime: [7, 15],   // seconds it stays shut before opening again (a new random time each time)
+  openTime: [7, 15],     // seconds it stays open before closing on its own
+  pearlChance: 0.5,      // each time it opens: the chance it opens all the way and shows its pearl
+  halfAngle: 16,         // how far the top shell lifts when it opens partway (degrees; lips show, no pearl)
+  fullAngle: 40,         // ...and all the way (the pearl shows)
+  openSwing: 0.9,        // seconds to swing open
+  closeSwing: 0.7,       // seconds to close on its own
+  snapSwing: 0.12,       // seconds to snap shut when startled
+  noticeRadius: 230,     // it notices the axolotl's mouth this close (from the pearl, grows a little with the axolotl)
+  frontAngle: 65,        // "in front" means within this many degrees of the way its opening faces
+  sneakSpeed: SNEAK.quietSpeed, // faster than this (pixels per second) anywhere near it is "rushing in": the same speed
+                         // at which the gills stand up out of their slicked-back sneaking pose, so the gills show it
+  rushGrace: SNEAK.sneakAfter, // seconds of rushing it puts up with before it snaps (so one wobble doesn't count)
+  grabRadius: 48,        // the mouth this close to the pearl takes it...
+  grabSpeed: 150,        // ...if it isn't moving faster than this
+  firstOpen: [1, 9],     // seconds before each clam first opens in a level run (so they don't all open together)
+  pearlEnergy: 8,        // a pearl gives this much energy...
+  pearlHeal: 2,          // ...and this many quarter hearts back (half a heart)
+  blackEnergy: 10,       // a black pearl gives this much energy...
+  blackHeal: 4,          // ...and a whole heart back
+  blackChance: 0.2,      // chance that a rare black-pearl clam turns up in a level run
+  blackGoal: 3,          // black pearls (all time) that earn the black pearl clam for the home tank
+};

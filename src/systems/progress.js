@@ -91,7 +91,7 @@ export function rareEaten(save) {
 
 // The decoration a gift bubble holds this run (null once all are found).
 export function giftForRun(save, rand = Math.random) {
-  const left = DECORATIONS.filter((d) => !d.sneak && !save.decor.includes(d.id));
+  const left = DECORATIONS.filter((d) => !d.sneak && !d.pearls && !save.decor.includes(d.id));
   if (!left.length) return null;
   return left[Math.floor(rand() * left.length) % left.length].id;
 }

@@ -69,6 +69,9 @@ import {
 import { glows } from '../art/axolotlLook.js';
 import { eatGood, scaleFor } from '../systems/growth.js';
 import { showGrowUp } from '../ui/growUp.js';
+import Clams from '../objects/Clams.js';
+import { blackClamThisRun } from '../systems/pearls.js';
+import { clamPreview } from './clamPreview.js';
 
 // How far the pause button is from the right edge (the full-screen button is in the corner).
 const PAUSE_FROM_RIGHT = 130;
@@ -114,9 +117,12 @@ export default class PlayScene extends Phaser.Scene {
     // from behind and from below (it darkens), once head-on (the usual bite),
     // then a third hit sends it away for good (nothing is saved).
     this.dashHitPreviewOn = Boolean(data.dashHitPreview);
+    // ?show=clams: a practice tank by a pearl clam: sneaking up from behind takes the
+    // pearl, the front or rushing in makes it snap shut, then a black pearl (nothing is saved).
+    this.clamPreviewOn = Boolean(data.clamPreview);
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
       this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
-      this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn;
+      this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): stop the slingshot hum and
@@ -181,6 +187,19 @@ export default class PlayScene extends Phaser.Scene {
     this.hidden = false;
     this.scares = 0;
 
+    // Pearl clams (design doc, section 16, "Pearl clams"): the level's pearls, and now
+    // and then a rare black-pearl clam. Not while learning to play.
+    this.clams = null;
+    if (LEVEL1.clams && (!this.learnMode || this.clamPreviewOn)) {
+      this.clams = new Clams(this, {
+        levelId: this.levelId,
+        clams: this.clamPreviewOn ? LEVEL1.clams.filter((c) => c.slot === 2) : LEVEL1.clams,
+        blackSpots: LEVEL1.blackClamSpots,
+        black: this.clamPreviewOn || blackClamThisRun(),
+        preview: this.clamPreviewOn,
+      });
+    }
+
     // Coming back (design doc, section 16): now and then a rare food, and a
     // gift bubble holding a decoration for the home tank. Not while learning.
     this.seenTimer = 0;
@@ -210,11 +229,13 @@ export default class PlayScene extends Phaser.Scene {
       this.cameras.main.centerOn(LEVEL1.start.x, LEVEL1.start.y);
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
-        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn ? null : new LearnToPlay(this);
+        || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn
+        ? null : new LearnToPlay(this);
       if (this.wigglePreviewOn) this.time.delayedCall(300, () => this.wigglePreview());
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
       if (this.dashHitPreviewOn) this.time.delayedCall(300, () => this.dashHitPreview());
+      if (this.clamPreviewOn) this.time.delayedCall(300, () => clamPreview(this));
       if (this.frenzyPreviewOn) this.time.delayedCall(300, () => this.frenzyPreview());
       if (this.sneakPreviewOn) this.time.delayedCall(300, () => this.sneakPreview());
       if (this.heartsPreviewOn) this.time.delayedCall(300, () => this.heartsPreview());
@@ -1971,6 +1992,11 @@ export default class PlayScene extends Phaser.Scene {
     if (this.turtles.some((t) => t.gone)) {
       for (const t of this.turtles) if (t.gone) t.look.destroy();
       this.turtles = this.turtles.filter((t) => !t.gone);
+    }
+
+    // Pearl clams: they open, close, snap shut and give up pearls (objects/Clams.js).
+    if (this.clams) {
+      this.clams.update(dt, time, ax, !this.hidden && !this.knockedOut && !this.finished && !this.intro);
     }
 
     this.checkObstacle();

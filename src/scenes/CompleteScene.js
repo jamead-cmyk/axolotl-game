@@ -10,6 +10,7 @@ import { keepCentered } from '../ui/layout.js';
 import { sfx } from '../systems/sounds.js';
 import { loadSave, writeSave } from '../systems/save.js';
 import { showAnnouncements } from '../ui/newThing.js';
+import { treasureRow } from '../ui/pearlRow.js';
 
 function clock(seconds) {
   const m = Math.floor(seconds / 60);
@@ -58,7 +59,10 @@ export default class CompleteScene extends Phaser.Scene {
       this.scene.start('TitleScene');
     });
 
-    keepCentered(this, this.add.container(0, 0, [shade, panel, time, again, tank, home]));
+    // The level's pearls found so far (design doc, section 16, "Pearl clams"), and black pearls.
+    const pearls = treasureRow(this, 0, 240, loadSave(), level, { size: 20, black: true });
+
+    keepCentered(this, this.add.container(0, 0, [shade, panel, time, again, tank, home, ...(pearls ? [pearls] : [])]));
 
     // Then anything new: the fact card this level unlocked, a rare morph earned
     // (design doc, section 16).

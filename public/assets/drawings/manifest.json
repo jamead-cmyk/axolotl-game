@@ -752,6 +752,70 @@
    "height": 30,
    "group": "Turtles",
    "shows": "Hatchling: a little back leg hanging straight down, with a webbed foot at the bottom. The hip is the middle of the top edge."
+  },
+  {
+   "name": "Clam_Bottom",
+   "file": "Clam_Bottom.png",
+   "width": 200,
+   "height": 140,
+   "group": "Pearl clams",
+   "shows": "Pearl clam (level), bottom half: a wavy cream shell seen from the side, its opening facing right and its hinge at the left, with colorful lips (blue, teal, purple and green, with little dots) along its top edge. Keep the 200 x 140 box and these spots: the pearl rests on the lips at x 113, y 60, the hinge is at x 14, y 78, and the bottom of the shell is at y 133."
+  },
+  {
+   "name": "Clam_Top",
+   "file": "Clam_Top.png",
+   "width": 200,
+   "height": 140,
+   "group": "Pearl clams",
+   "shows": "Pearl clam (level), top half: the lid, drawn shut in the same 200 x 140 box so it lines up with the bottom half. The game swings it open around the hinge at x 14, y 78."
+  },
+  {
+   "name": "Clam_Black_Bottom",
+   "file": "Clam_Black_Bottom.png",
+   "width": 200,
+   "height": 140,
+   "group": "Pearl clams",
+   "shows": "Rare black-pearl clam (level), bottom half: like the pearl clam but with a dark shell and purple and pink lips with gold dots. Same box and spots as Clam_Bottom."
+  },
+  {
+   "name": "Clam_Black_Top",
+   "file": "Clam_Black_Top.png",
+   "width": 200,
+   "height": 140,
+   "group": "Pearl clams",
+   "shows": "Rare black-pearl clam (level), top half: the dark lid, drawn shut, lined up with its bottom half."
+  },
+  {
+   "name": "Find_Pearl",
+   "file": "Find_Pearl.png",
+   "width": 64,
+   "height": 64,
+   "group": "Pearl clams",
+   "shows": "A shiny white pearl with a pink sheen. Sits in the pearl clams, and shows in the pearl count at the top of the screen, the end-of-level screen and the home tank."
+  },
+  {
+   "name": "Find_BlackPearl",
+   "file": "Find_BlackPearl.png",
+   "width": 64,
+   "height": 64,
+   "group": "Pearl clams",
+   "shows": "A shiny black pearl with a green and purple sheen, from the rare black-pearl clams. Shows in the black pearl count."
+  },
+  {
+   "name": "Decor_Clam",
+   "file": "Decor_Clam.png",
+   "width": 150,
+   "height": 136,
+   "group": "Pearl clams",
+   "shows": "Decoration: an open pearl clam holding a white pearl. Earned by finding all 3 pearls in level 1."
+  },
+  {
+   "name": "Decor_BlackPearlClam",
+   "file": "Decor_BlackPearlClam.png",
+   "width": 150,
+   "height": 136,
+   "group": "Pearl clams",
+   "shows": "Decoration: an open black-pearl clam holding a black pearl. Earned by finding 3 black pearls (from any levels)."
   }
  ]
 }

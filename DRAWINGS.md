@@ -189,3 +189,24 @@ Its face and body come from the axolotl's own pictures, so no extra "hiding" dra
 | `Plant_AnubiasNana.png` | 150 x 130 | A small Anubias nana: round leaves on short stems growing from a brown rhizome (the creeping stem along the bottom). Light green. |
 | `Plant_AnubiasBarteri.png` | 180 x 210 | A taller Anubias barteri: broad, heart-shaped leaves on long stems. Light green. |
 | `Plant_JavaFern.png` | 160 x 260 | A Java fern: long, pointed leaves arching up and out from the rhizome. Light green. |
+
+## Pearl clams
+
+Pretty saltwater clams in level 1 (design doc, section 16, "Pearl clams"). Each clam in the level is two
+drawings, a bottom half and a top half (the lid), drawn in the **same 200 x 140 box** so they line up when
+shut. Draw them from the side with the opening facing **right** and the hinge at the **left**; the game
+flips them for clams that face left. Keep these spots: the lid swings open around the hinge at x 14, y 78;
+the pearl rests on the lips at x 113, y 60; the bottom of the shell is at y 133 (it stands on the sand there).
+The lips (the colorful wavy part) should show along the top edge of the bottom half, and the shut lid should
+cover them.
+
+| File | Size (pixels) | What it shows |
+|---|---|---|
+| `Clam_Bottom.png` | 200 x 140 | Pearl clam, bottom half: a wavy cream shell with colorful lips (blue, teal, purple and green, with little dots) along its top edge. |
+| `Clam_Top.png` | 200 x 140 | Pearl clam, top half: the lid, drawn shut. |
+| `Clam_Black_Bottom.png` | 200 x 140 | Rare black-pearl clam, bottom half: a dark shell with purple and pink lips and gold dots. |
+| `Clam_Black_Top.png` | 200 x 140 | Rare black-pearl clam, top half: the dark lid, drawn shut. |
+| `Find_Pearl.png` | 64 x 64 | A shiny white pearl with a pink sheen. Also the pearl count at the top of the screen, the end-of-level screen and the home tank. |
+| `Find_BlackPearl.png` | 64 x 64 | A shiny black pearl with a green and purple sheen. Also the black pearl count. |
+| `Decor_Clam.png` | 150 x 136 | Decoration: an open pearl clam holding a white pearl. Earned by finding all 3 pearls in level 1. |
+| `Decor_BlackPearlClam.png` | 150 x 136 | Decoration: an open black-pearl clam holding a black pearl. Earned by finding 3 black pearls, from any levels. |

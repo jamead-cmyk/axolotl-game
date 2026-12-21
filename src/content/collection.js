@@ -90,6 +90,9 @@ export const DECORATIONS = [
   { id: 'stone', picture: 'Decor_SmoothStone', name: 'Smooth stone', sand: true },
   { id: 'chollaWood', picture: 'Decor_ChollaWood', name: 'Cholla wood', sand: true, sneak: 5 },
   { id: 'goldShrimp', picture: 'Decor_GoldShrimp', name: 'Golden shrimp trophy', sand: true, sneak: 20 },
+  // Earned with pearls (design doc, section 16, "Pearl clams"; systems/pearls.js), never in gift bubbles.
+  { id: 'clam', picture: 'Decor_Clam', name: 'Pearl clam', sand: true, pearls: 'level 1' },
+  { id: 'blackPearlClam', picture: 'Decor_BlackPearlClam', name: 'Black pearl clam', sand: true, pearls: 'black' },
 ];
 
 // Daily visitors: one comes to the home tank each day (the same one for everyone
