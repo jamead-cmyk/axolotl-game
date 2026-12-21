@@ -45,3 +45,18 @@ if (import.meta.env.DEV) window.game = game;
 
 // The full-screen button in the top-right corner.
 setupFullscreen();
+
+// Play-testing shortcuts (?show=...): show any error on the page itself, so a
+// test browser that can't open the console can still read it.
+if (new URLSearchParams(window.location.search).has('show')) {
+  const showError = (text) => {
+    const box = document.createElement('pre');
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;left:8px;bottom:8px;max-width:90vw;max-height:40vh;overflow:auto;'
+      + 'background:#300;color:#fdd;font:12px monospace;padding:6px;z-index:9999;white-space:pre-wrap';
+    box.textContent = text;
+    document.body.appendChild(box);
+  };
+  window.addEventListener('error', (e) => showError(`${e.message}\n${e.error && e.error.stack ? e.error.stack : ''}`));
+  window.addEventListener('unhandledrejection', (e) => showError(`Promise: ${e.reason && (e.reason.stack || e.reason)}`));
+}
