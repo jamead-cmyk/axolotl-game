@@ -1,10 +1,11 @@
 // frenzy.js: the feeding frenzy (design doc, section 16, "Feeding frenzy").
 // Plain functions with no Phaser, so they're easy to test.
 //
-//   - Good foods eaten one after another, each within 3 seconds of the last,
-//     make a chain. A chain of 5 starts a frenzy.
-//   - A frenzy lasts 6 seconds, plus 1 second for each good food eaten during
-//     it (never more than 10 seconds left). While it lasts, good food counts
+//   - Good foods eaten one after another, each within 2.5 seconds of the last,
+//     make a chain. A chain of 5 starts a frenzy. Each step of the chain plays
+//     a rising sound, and the frenzy starts with a payoff sound.
+//   - A frenzy lasts 4 seconds, plus 1 second for each good food eaten during
+//     it (never more than 6 seconds left). While it lasts, good food counts
 //     double toward energy and growing.
 //   - Eating a bad food starts the chain over (a frenzy already going keeps going).
 //   - When a frenzy ends, the chain starts from zero again.
@@ -24,22 +25,24 @@ export function frenzyLeft(f, now) {
   return Math.max(0, f.until - now);
 }
 
-// A good food was eaten at `now` (seconds). Returns { active, started }:
-// active: this food counts double; started: this food started the frenzy.
+// A good food was eaten at `now` (seconds). Returns { active, started, chain }:
+// active: this food counts double; started: this food started the frenzy;
+// chain: how long the chain is with this food (1 to 5; 0 during a frenzy).
 export function frenzyEat(f, now) {
   if (frenzyActive(f, now)) {
     f.until = Math.min(f.until + FRENZY.addPerFood, now + FRENZY.maxLeft);
     f.lastEat = now;
-    return { active: true, started: false };
+    return { active: true, started: false, chain: 0 };
   }
   f.chain = now - f.lastEat <= FRENZY.chainGap ? f.chain + 1 : 1;
   f.lastEat = now;
-  if (f.chain >= FRENZY.startAt) {
+  const chain = f.chain;
+  if (chain >= FRENZY.startAt) {
     f.chain = 0;
     f.until = now + FRENZY.seconds;
-    return { active: true, started: true };
+    return { active: true, started: true, chain };
   }
-  return { active: false, started: false };
+  return { active: false, started: false, chain };
 }
 
 // A bad food was eaten: the chain starts over.

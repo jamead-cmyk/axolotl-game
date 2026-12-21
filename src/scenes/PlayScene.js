@@ -1208,8 +1208,9 @@ export default class PlayScene extends Phaser.Scene {
     // A quick chain of good food starts a feeding frenzy; during one, good food
     // counts double toward energy and growing (gift bubbles don't count).
     let times = 1;
+    let f = null;
     if (!item.info.gift && (!this.learnMode || this.frenzyPreviewOn)) {
-      const f = frenzyEat(this.frenzy, this.time.now / 1000);
+      f = frenzyEat(this.frenzy, this.time.now / 1000);
       if (f.started) this.startFrenzy();
       if (f.active) times = FRENZY.times;
     }
@@ -1229,7 +1230,7 @@ export default class PlayScene extends Phaser.Scene {
     this.setEnergy(this.energy + gain * times);
     ax.gulp();
     this.time.delayedCall(200, () => this.effects.sparkle(ax.mouth().x, ax.mouth().y));
-    // The slurp-and-gulp, then a happy chime (it climbs a scale for a streak).
+    // The slurp-and-gulp, then a happy chime (or a frenzy chain sound; see below).
     sfx.gulp();
     if (item.info.dart || item.info.snail) sfx.crunch(); // (a cherry shrimp, or a bladder snail's thin shell)
     const sparkly = item.type === 'shiny' || item.info.gift || item.info.rare || times > 1;
@@ -1237,7 +1238,17 @@ export default class PlayScene extends Phaser.Scene {
     if (item.info.rare) this.heal(HEALTH.rareFind);
     // A cherry shrimp of any color adds to the sneak streak.
     if (item.info.dart && (!this.learnMode || this.sneakPreviewOn)) this.sneakShrimp();
-    sfx.yum(sparkly ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water');
+    // The chime after the gulp. While a frenzy chain builds (2 to 4 in a row),
+    // a rising chain sound plays instead, a step higher each time, so the chime
+    // and the chain don't climb on top of each other; the 5th food plays the
+    // frenzy's payoff sound (startFrenzy). Outside a chain the chime stays on its
+    // first note; during a frenzy it rings high and sparkly.
+    const kind = sparkly ? 'shiny' : gain === ENERGY.landBug ? 'land' : 'water';
+    if (!f) sfx.yum(kind);
+    else if (f.started) { /* the payoff sound plays instead */ }
+    else if (f.active) sfx.yum('shiny', 5);
+    else if (f.chain >= 2) sfx.frenzyChain(f.chain, FRENZY.startAt);
+    else sfx.yum(kind, 0);
 
     if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {
       this.goodEaten += 1;
@@ -1283,7 +1294,7 @@ export default class PlayScene extends Phaser.Scene {
     const left = frenzyLeft(this.frenzy, now);
     const fading = left < FRENZY.fadeFor;
     const flicker = fading ? (Math.sin(time / 60) > 0 ? 1 : 0.35) : 1;
-    glow.setPosition(ax.x, ax.y).setScale(ax.baseScale * 2.1 + Math.sin(time / 120) * 0.12)
+    glow.setPosition(ax.x, ax.y).setScale(ax.baseScale * FRENZY.glowSize + Math.sin(time / 120) * FRENZY.glowPulse)
       .setAlpha((0.95 + Math.sin(time / 150) * 0.05) * flicker);
     if (time > this.frenzySparkleAt) {
       this.frenzySparkleAt = time + 350;

@@ -276,13 +276,15 @@ export const GROWN = {
 // quickly, one after another, and the axolotl glows gold for a few seconds;
 // while it glows, every good food counts double toward energy and growing.
 export const FRENZY = {
-  chainGap: 3,        // seconds allowed between one food and the next to keep the chain going (as the climbing chime)
+  chainGap: 2.5,      // seconds allowed between one food and the next to keep the chain going
   startAt: 5,         // this many good foods in a quick chain starts a frenzy
-  seconds: 6,         // how long a frenzy lasts...
+  seconds: 4,         // how long a frenzy lasts...
   addPerFood: 1,      // ...plus this many seconds for each food eaten during it...
-  maxLeft: 10,        // ...but never more than this many seconds left
+  maxLeft: 6,         // ...but never more than this many seconds left
   times: 2,           // during a frenzy, energy and growth from good food are multiplied by this
   fadeFor: 1.5,       // the glow flickers for the last this-many seconds, so the end isn't a surprise
+  glowSize: 1.26,     // the gold glow's size, times the axolotl's size (was 2.1; 40% smaller)
+  glowPulse: 0.07,    // how much the glow's size pulses (was 0.12; 40% smaller)
 };
 
 // The sneak streak (design doc, section 16, "Sneaking up on shrimp"): cherry

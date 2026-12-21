@@ -337,10 +337,13 @@ export const sfx = {
 
   // Right after the gulp of a good food: a bright little chime. Several in a
   // row climb a happy scale. kind: 'water' (worms), 'land' (bugs), 'shiny'.
-  yum: (kind = 'water') => play('yum', 0.05, (t) => {
+  // step: which note of the scale to start on, instead of climbing (the level
+  // uses it, since there the frenzy chain sound does the climbing).
+  yum: (kind = 'water', step) => play('yum', 0.05, (t) => {
     const now = ctx.currentTime;
     streak = now - lastYum < 3 ? Math.min(streak + 1, SCALE.length - 3) : 0;
     lastYum = now;
+    if (step !== undefined) streak = Math.min(step, SCALE.length - 3);
     const note = SCALE[streak];
     const at = t + 0.3;
     pluck(note, at, 0.1);
@@ -641,12 +644,36 @@ export const sfx = {
 
   // ----- the feeding frenzy (design doc, section 16, "Feeding frenzy") -----
 
-  // A frenzy starts: a quick sweep up the scale and a bright shimmer.
+  // A step of the frenzy chain (2, 3 or 4 good foods in a quick row, of 5): a
+  // rising "bwip" that lands on a higher note each step, a bell on that note,
+  // and a shimmer that gets brighter as the frenzy gets close. It plays in
+  // place of the good-food chime.
+  frenzyChain: (step = 2, of = 5) => play('frenzyChain', 0.05, (t) => {
+    const at = t + 0.3;
+    const notes = [72, 76, 79, 84, 88];               // C5 E5 G5 C6 E6 (in the music's key)
+    const k = Math.max(0, Math.min(step - 1, notes.length - 1));
+    const n = notes[k];
+    const close = (step - 1) / Math.max(1, of - 2);   // 0.33, 0.67, 1 for steps 2, 3, 4
+    tone(hz(n - 5), hz(n), at, 0.11, 0.07 + close * 0.03, { type: 'triangle', filter: 3000, echo: 0.5 });
+    pluck(n + 12, at + 0.09, 0.06 + close * 0.03, 0.5 + close * 0.3);
+    pluck(n + 19, at + 0.12, 0.02 + close * 0.02, 0.4);
+    hiss(at + 0.05, 0.15 + close * 0.1, 0.012 + close * 0.012,
+      { kind: 'bandpass', q: 3, from: 2500 + close * 1500, to: 5000 + close * 2000, echo: 0.3 });
+  }),
+
+  // A frenzy starts, the payoff: a quick run up to the top of the chain, then a
+  // big, bright chord that rings, a low "whump" under it, a sparkly shimmer
+  // and a fizz of bubbles.
   frenzyStart: () => play('frenzyStart', 0.8, (t) => {
-    const at = t + 0.35;
-    SCALE.slice(0, 7).forEach((n, i) => pluck(n + 12, at + i * 0.045, 0.06, 0.4));
-    [91, 96].forEach((n, i) => pluck(n, at + 0.34 + i * 0.07, 0.05, 1.0));
-    hiss(at, 0.35, 0.025, { kind: 'bandpass', q: 2, from: 900, to: 4000, echo: 0.4 });
+    const at = t + 0.3;
+    [88, 91, 96].forEach((n, i) => pluck(n, at + i * 0.05, 0.07, 0.35));
+    const hit = at + 0.17;
+    tone(110, 220, hit, 0.35, 0.12, { type: 'triangle', filter: 900, echo: 0.6 });
+    [84, 88, 91, 96].forEach((n) => pluck(n, hit, 0.075, 1.6));
+    pluck(100, hit + 0.02, 0.04, 1.2);
+    [96, 100, 103, 108].forEach((n, i) => pluck(n, hit + 0.12 + i * 0.06, 0.03, 0.6));
+    hiss(hit, 0.7, 0.03, { kind: 'bandpass', q: 2, from: 2000, to: 7000, attack: 0.02, echo: 0.6 });
+    for (let i = 0; i < 6; i++) bubble(hit + 0.05 + i * 0.07, 0.025, 700, 1500);
   }),
 
   // A frenzy ends: a soft settle back down (not a scold).
