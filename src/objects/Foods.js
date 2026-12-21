@@ -204,7 +204,10 @@ export default class Foods {
     let sucking = false;
     // Suction and eating reach a bit further as the axolotl grows.
     const sizeBoost = axolotl.baseScale / 0.5;
-    const suctionR = EAT.suctionRadius * sizeBoost;
+    // During a feeding frenzy the gulp sucks good food in from 20% farther
+    // (PlayScene.gulpBoost); food still has to touch the mouth to be eaten, so
+    // bad food is no easier to swallow by accident.
+    const suctionR = EAT.suctionRadius * sizeBoost * (this.scene.gulpBoost ? this.scene.gulpBoost() : 1);
     const mouthR = EAT.mouthRadius * sizeBoost;
     const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
     // A power gulp (hiding in a plant, design doc section 9): it reaches 50%

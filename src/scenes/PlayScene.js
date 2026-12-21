@@ -702,7 +702,7 @@ export default class PlayScene extends Phaser.Scene {
     if (!ax.powerGulp(dir)) return;
     sfx.powerGulp();
     const mouth = ax.mouth();
-    const r = EAT.suctionRadius * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * PLANT.powerReach;
+    const r = EAT.suctionRadius * (ax.baseScale / 0.5) * (ax.gulpReach || 1) * PLANT.powerReach * this.gulpBoost();
     const area = powerGulpArea(mouth, r, dir, PLANT.coneAngle, PLANT.coneSize);
     const duration = PLANT.powerTime * 1000;
     if (!area.cone) {
@@ -916,14 +916,28 @@ export default class PlayScene extends Phaser.Scene {
 
   // ---------- energy (Axolotl calls these) ----------
 
+  // During a feeding frenzy every move that costs energy is free (design doc,
+  // section 16): it works as if paid, and the meter doesn't go down.
   spendEnergy(amount) {
+    if (this.frenzyOn()) return true;
     if (this.energy < amount) return false;
     this.setEnergy(this.energy - amount);
     return true;
   }
 
   drainEnergy(amount) {
+    if (this.frenzyOn()) return;
     this.setEnergy(this.energy - amount);
+  }
+
+  // Is a feeding frenzy going on right now?
+  frenzyOn() {
+    return Boolean(this.frenzy) && frenzyActive(this.frenzy, this.time.now / 1000);
+  }
+
+  // How much farther the gulp reaches right now (Foods.js): 20% during a frenzy.
+  gulpBoost() {
+    return this.frenzyOn() ? FRENZY.gulpReach : 1;
   }
 
   setEnergy(value) {
@@ -1206,7 +1220,7 @@ export default class PlayScene extends Phaser.Scene {
       this.foundFood(item);
     }
     // A quick chain of good food starts a feeding frenzy; during one, good food
-    // counts double toward energy and growing (gift bubbles don't count).
+    // gives double energy (gift bubbles don't count). Growing counts as usual.
     let times = 1;
     let f = null;
     if (!item.info.gift && (!this.learnMode || this.frenzyPreviewOn)) {
@@ -1253,7 +1267,7 @@ export default class PlayScene extends Phaser.Scene {
     if (item.type !== 'shiny' && !item.info.gift && !this.learnMode) {
       this.goodEaten += 1;
       // (A bloodworm from a bundle counts 1/2 or 1/3: the whole bundle is one food.)
-      this.growTick((item.growthShare ?? 1) * times);
+      this.growTick(item.growthShare ?? 1);
     }
   }
 
