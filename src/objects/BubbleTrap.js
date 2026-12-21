@@ -160,7 +160,6 @@ export default class BubbleTrap {
   trap(item, b) {
     item.trapped = true;
     item.dartLeft = 0;
-    if (item.dartVel) item.dartVel.set(0, 0);
     const full = TRAP.trappedRadius / R;
     b.sprite.setPosition(item.pos.x + item.pull.x, item.pos.y + item.pull.y);
     this.scene.tweens.add({ targets: b.sprite, scale: full, duration: 180, ease: 'Back.easeOut' });
