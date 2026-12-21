@@ -1226,7 +1226,8 @@ export default class PlayScene extends Phaser.Scene {
   // axolotl slingshots into it: from behind (hit 1, a shade darker), from
   // underneath (hit 2, darker again), head-on (no hit: the usual bite), then
   // from behind once more (hit 3), and the turtle swims away for good. The
-  // camera follows the turtle. Nothing is saved.
+  // camera follows the turtle, then stays put while it leaves; then it all
+  // starts over. Nothing is saved.
   dashHitPreview() {
     const turtle = this.turtles[0];
     if (!turtle) return;
@@ -1254,8 +1255,9 @@ export default class PlayScene extends Phaser.Scene {
       { from: [330, 0], aim: [-1, 0] },      // head-on: no hit, a bite
       { from: [-300, -10], aim: [1, 0] },    // behind: the third hit
     ];
+    const gap = 4000;
     plan.forEach((step, i) => {
-      this.time.delayedCall(800 + i * 3400, () => {
+      this.time.delayedCall(800 + i * gap, () => {
         if (i < plan.length - 1 || turtle.state !== 'leave') ready();
         this.setEnergy(this.maxEnergy);
         this.setHealth(HEALTH.hearts * 4);
@@ -1268,6 +1270,19 @@ export default class PlayScene extends Phaser.Scene {
         // (a short pause where it starts, so a screenshot can see the setup)
         this.time.delayedCall(500, () => ax.launch());
       });
+    });
+    // Once it's leaving, the camera stays put and watches it swim off; then
+    // the preview starts over, with a fresh turtle.
+    const watch = this.time.addEvent({
+      delay: 100,
+      loop: true,
+      callback: () => {
+        if (turtle.state === 'leave') cam.stopFollow();
+        if (turtle.gone) {
+          watch.remove();
+          this.time.delayedCall(1500, () => this.scene.restart({ dashHitPreview: true }));
+        }
+      },
     });
   }
 
