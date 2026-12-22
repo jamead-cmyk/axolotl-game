@@ -36,7 +36,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL } from '../config.js';
+import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL, SNEAK } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
 import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
 import { powerGulpArea } from './hiding.js';
@@ -224,6 +224,7 @@ export default class Foods {
       mouth,
       axVel: axolotl.vel,
       reach: Math.sqrt(sizeBoost),
+      sneaking: Boolean(axolotl.sneaking), // a sneaking axolotl never startles a shrimp
       floorAt: (x) => this.scene.floorAt(x),
       waterY: LEVEL.waterY,
       minX: 40,
@@ -276,8 +277,11 @@ export default class Foods {
       const darting = item.info.dart && item.dartLeft > 0;
       // An adult's big gulp (systems/growth.js) reaches farther and pulls harder,
       // but not on shrimp: they're still caught by sneaking up from behind.
-      const gulp = item.info.dart ? 1 : axolotl.gulpReach || 1;
-      const pull = item.info.dart ? 1 : axolotl.gulpPull || 1;
+      // Sneaking up on a shrimp, the suction reaches it from farther and pulls
+      // harder, so a catch from behind always works (design doc, section 2, "Sneak").
+      const sneakShrimp = item.info.dart && axolotl.sneaking;
+      const gulp = item.info.dart ? (sneakShrimp ? SNEAK.shrimpReach : 1) : axolotl.gulpReach || 1;
+      const pull = item.info.dart ? (sneakShrimp ? SNEAK.shrimpPull : 1) : axolotl.gulpPull || 1;
       if (item.info.good && canEat && !darting && dist < suctionR * gulp) {
         const pullDir = new Phaser.Math.Vector2(mouth.x - fx, mouth.y - fy).normalize();
         item.pull.x += pullDir.x * EAT.suctionPull * pull * dt;

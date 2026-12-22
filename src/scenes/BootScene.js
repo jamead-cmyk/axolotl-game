@@ -29,12 +29,16 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // bubble's helmet, climbs out, gets pinched by a crab until the helmet pops, then dries out and hops back in (nothing is saved).
 // ?show=far stands on the shore more than a screen from the water with no helmet and half a heart:
 // the dry countdown runs out and the practice starts over, as the level would (nothing is saved).
+// ?show=creep creeps up on a snapping turtle (its "?" fills slowly, from half as far), swims at it (the "?" fills fast),
+// then creeps head-on at a cherry shrimp, which stays put and is caught (nothing is saved).
+// ?show=sling shows the slingshot's glowing ring, a finger pressing it and pulling back with the aim line
+// locking onto a turtle's weak spot, and hits from the side and behind until the turtle leaves (nothing is saved).
 // ?show=done opens the end-of-level screen, to try its home tank, play again and home buttons.
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
   hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene', clams: 'PlayScene',
-  helmet: 'PlayScene', far: 'PlayScene',
+  helmet: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', sling: 'PlayScene',
   done: 'CompleteScene',
 };
 const SHORTCUT_DATA = {
@@ -57,6 +61,8 @@ const SHORTCUT_DATA = {
   clams: { clamPreview: true },
   helmet: { helmetPreview: true },
   far: { farPreview: true },
+  creep: { creepPreview: true },
+  sling: { slingPreview: true },
   done: { seconds: 300, level: 1 },
 };
 

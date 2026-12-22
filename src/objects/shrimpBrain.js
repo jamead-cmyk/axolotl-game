@@ -74,7 +74,7 @@ export function seesHeadOn(item, mouth, axVel, reach = 1) {
 }
 
 // Move one shrimp for one frame. Returns true on the frame a dart starts.
-//   env: { mouth, axVel, reach, floorAt(x), waterY, minX, maxX }
+//   env: { mouth, axVel, reach, sneaking, floorAt(x), waterY, minX, maxX }
 export function updateShrimp(item, dt, time, env) {
   const p = item.pos;
   let darted = false;
@@ -86,7 +86,8 @@ export function updateShrimp(item, dt, time, env) {
   const axolotlNear = dist < SHRIMP.noticeRadius * env.reach * 1.4;
 
   // ----- the tail flick -----
-  if (item.dartLeft <= 0 && item.rest <= 0 && seesHeadOn(item, env.mouth, env.axVel, env.reach)) {
+  // (A sneaking axolotl never startles one: design doc, section 2, "Sneak".)
+  if (item.dartLeft <= 0 && item.rest <= 0 && !env.sneaking && seesHeadOn(item, env.mouth, env.axVel, env.reach)) {
     const h = headingOf(item);
     // Backward along its body, nudged a little away from the axolotl.
     let ux = -h.x * 0.75 - (dx / dist) * 0.25;

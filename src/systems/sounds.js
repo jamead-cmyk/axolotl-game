@@ -573,7 +573,7 @@ export const sfx = {
     hiss(t, 0.04, 0.04, { kind: 'highpass', from: 2500, to: 1800, attack: 0.002 });
   }),
 
-  // The slingshot hits a turtle from below or behind: a soft, rubbery "bonk"
+  // The slingshot hits a turtle anywhere but head-on: a soft, rubbery "bonk"
   // on its shell with a little bubble burst; each hit lands a step lower
   // (G, then E, then C in the music's key), so you can hear it's one closer.
   dashHit: (hits) => play('dashHit', 0.2, (t) => {

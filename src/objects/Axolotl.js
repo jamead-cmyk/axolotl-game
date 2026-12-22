@@ -78,6 +78,7 @@ export default class Axolotl {
     this.gulpTime = 0;            // counts down during a big gulp
     this.soundTimer = 0;          // counts down to the next swim blip, step or bubble
     this.sneaking = false;        // guided slower than SNEAK.quietSpeed for a moment (see updateSneak)
+    this.creeping = false;        // the finger is close to it (PlayScene sets this): it creeps (SNEAK.creepSpeed)
     this.slowFor = 0;             // seconds it has been that slow
     this.gillAmount = 0;          // gills as drawn: 0 up and out, 1 slicked back (eases toward sneaking)
     this.happy = null;            // a happy wiggle after a rare catch: { kind, t, time } (see happyWiggle)
@@ -267,11 +268,23 @@ export default class Axolotl {
   }
 
   // Let go of the slingshot.
+  // How fast the slingshot would launch right now (energy and pull).
+  launchSpeed() {
+    const energyShare = Math.min(1, this.scene.energy / ENERGY.baseMax);
+    return (MOVE.launchMinSpeed +
+      (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare * this.power) * this.speedBoost();
+  }
+
+  // About how far the slingshot would carry it (full speed for most of the
+  // launch, easing off at the end: about 83% of speed x time). The aim line
+  // is this long.
+  launchReach() {
+    return this.launchSpeed() * this.launchTime * 0.83;
+  }
+
   launch() {
     const energyBefore = this.scene.energy;
-    const energyShare = Math.min(1, energyBefore / ENERGY.baseMax);
-    const speed = (MOVE.launchMinSpeed +
-      (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare * this.power) * this.speedBoost();
+    const speed = this.launchSpeed();
     this.strong = energyBefore >= ENERGY.finaleNeeded && this.power >= 0.6;
     this.scene.spendEnergy(Math.min(ENERGY.chargedDash, energyBefore));
     this.vel.set(this.aim.x * speed, this.aim.y * speed);
@@ -491,9 +504,11 @@ export default class Axolotl {
   // Swim toward the target, with a little lag, or sink slowly when let go.
   swimToward(dt) {
     const desired = new Phaser.Math.Vector2(this.target.x - this.x, this.target.y - this.y).scale(3);
-    const swim = MOVE.swimSpeed * this.speedBoost();
+    // Creeping (the finger close to it): slow and quiet, and it settles into
+    // the slow pace quickly, so it's sneaking almost at once.
+    const swim = this.creeping ? SNEAK.creepSpeed : MOVE.swimSpeed * this.speedBoost();
     if (desired.length() > swim) desired.setLength(swim);
-    const catchUp = ease(MOVE.swimLag, dt);
+    const catchUp = ease(this.creeping ? MOVE.swimLag * 2 : MOVE.swimLag, dt);
     this.vel.x += (desired.x - this.vel.x) * catchUp;
     this.vel.y += (desired.y - this.vel.y) * catchUp;
   }
@@ -557,7 +572,7 @@ export default class Axolotl {
         return;
       }
       const dx = this.target.x - this.x;
-      const walk = MOVE.floorWalkSpeed * this.speedBoost();
+      const walk = this.creeping ? SNEAK.creepSpeed : MOVE.floorWalkSpeed * this.speedBoost();
       const want = Phaser.Math.Clamp(dx * 3, -walk, walk);
       this.vel.x += (want - this.vel.x) * ease(6, dt);
       this.faceToward(dx, 20);

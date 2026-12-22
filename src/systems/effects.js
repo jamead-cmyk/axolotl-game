@@ -183,7 +183,7 @@ export default class Effects {
   }
 
   // A white burst when the axolotl gets a scare.
-  // The slingshot hit a turtle (from below or behind): a white ring that
+  // The slingshot hit a turtle (anywhere but head-on): a white ring that
   // pops out and a few little stars spinning off. Bigger when it's the third hit.
   bump(x, y, big) {
     const scene = this.scene;
