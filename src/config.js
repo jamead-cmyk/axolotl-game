@@ -50,6 +50,18 @@ export const LEVEL = {
   dockBottomY: 320, // ...and it floats down to here. You can swim under it.
 };
 
+// The sand floor of the painted tank (design doc, section 5, "The sand floor").
+// The axolotl walks along the front of the sand, in front of every painted rock
+// and pot, so nothing blocks the way along the bottom. The sand rolls in small,
+// gentle hills (two waves added together) instead of one flat line.
+export const SAND = {
+  base: 1115,           // the middle height of the walking line (y; the level is 1178 tall)
+  hills: [              // [how high (pixels up and down), how long one hill is (pixels across), where it starts]
+    [16, 900, 0.6],     // long, low swells...
+    [8, 380, 2.1],      // ...with smaller bumps on them: about 24 pixels up and down in all
+  ],
+};
+
 // Energy: one meter powers dashes, jumps and walking on land.
 const GOOD_FOOD = 4;      // energy from a good food (a worm); the power gulp's cost follows it
 export const ENERGY = {
@@ -353,8 +365,8 @@ export const WORM = {
   bundleSpread: 16,      // how far apart the worms in a bundle sit (pixels)
 };
 
-// Snails (design doc, section 4, "Snails"): they crawl slowly along the sand and
-// over the stone piles. The bladder snail (good) is small, with a light honey
+// Snails (design doc, section 4, "Snails"): they crawl slowly along the sand.
+// The bladder snail (good) is small, with a light honey
 // shell; the trumpet snail (bad) is big, with a dark, hard, pointy shell.
 export const SNAIL = {
   goodSize: 40,          // the bladder snail is drawn this many pixels wide (smaller than a cherry shrimp)
@@ -482,7 +494,7 @@ export const SAVE_KEY = 'axolotlGame.save.v1';
 export const SOUND_KEY = 'axolotlGame.sound.v1';
 
 // Pearl clams (design doc, section 16, "Pearl clams"): pretty saltwater clams
-// with colorful lips sit on the sand and stone piles. Now and then one opens all
+// with colorful lips sit on the sand. Now and then one opens all
 // the way and shows a pearl; sneak up from behind, slowly, to take it.
 export const CLAM = {
   scale: 0.8,            // drawn size (the drawings are 200 x 140)

@@ -55,7 +55,7 @@ The art asset sheet (AxolotlGame_ArtAssetList_v01 in the Drive folder) has a row
 
 ## Snails
 
-Level foods that crawl on the sand and stone piles (design doc, section 4, "Snails"). Keep the good one small and light and the bad one big, dark and pointy, so they're easy to tell apart, even for color-blind players.
+Level foods that crawl on the sand (design doc, section 4, "Snails"). Keep the good one small and light and the bad one big, dark and pointy, so they're easy to tell apart, even for color-blind players.
 
 | File | Size (pixels) | What it shows |
 |---|---|---|

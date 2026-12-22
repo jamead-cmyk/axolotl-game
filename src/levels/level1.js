@@ -1,28 +1,28 @@
 // level1.js: where things go in the first level, the aquarium.
 //
 // The level is built from James's painting, repeated three times side by side
-// (normal, flipped, normal). Things that line up with the painting (the sand,
-// the stone piles, the pots) are written in the painting's own pixels
+// (normal, flipped, normal). Things that line up with the painting (the pots)
+// are written in the painting's own pixels
 // (0..1920 across, 0..1080 down) and turned into level positions by the helpers
 // below. Everything else (foods, turtles, the start) is in level positions:
 // x runs 0 to 4896 left to right, y runs down; the waterline is at 280.
 //
 // Later this can come from a map made in Tiled; for now it is a simple list.
 
-import { PAINT, LEVEL, SHORE } from '../config.js';
+import { PAINT, LEVEL, SHORE, SAND } from '../config.js';
 
 const PANEL_W = PAINT.width * PAINT.scale;
 
 // ---------- the painting, in its own pixels ----------
 
-// The top of the walkable ground across the painting: the sand, rising over
-// the stone piles. Pairs of [x, y]. The axolotl walks along this line.
-const GROUND = [
-  [0, 975], [150, 960], [230, 925], [330, 932], [400, 962],
-  [640, 955], [700, 840], [790, 828], [850, 885], [880, 940],
-  [1110, 945], [1150, 885], [1200, 895], [1240, 962],
-  [1500, 962], [1545, 885], [1700, 872], [1800, 885], [1860, 952], [1920, 975],
-];
+// The sand floor (design doc, section 5, "The sand floor"): the axolotl walks
+// along the front of the sand, in front of all the painted rocks and pots, on
+// small rolling hills. The numbers are in config.js under SAND.
+export function tankFloorAt(x) {
+  let y = SAND.base;
+  for (const [height, length, start] of SAND.hills) y += height * Math.sin((2 * Math.PI * x) / length + start);
+  return y;
+}
 
 // The open mouths of the three pots (centre and radius). Inside a pot
 // the axolotl is hidden from the turtle.
@@ -46,7 +46,7 @@ function paintY(py) {
 // ---------- the shore (design doc, section 9, "The shore and the bubble helmet") ----------
 
 // The sand at the right end of the painting, where the shore begins.
-const SHORE_FOOT_Y = paintY(GROUND[GROUND.length - 1][1]);
+const SHORE_FOOT_Y = tankFloorAt(SHORE.startX);
 // The bank tops out just above the waterline at the water's edge.
 const EDGE_Y = LEVEL.waterY - 4;
 
@@ -84,19 +84,7 @@ export function onShoreLand(x) {
 // The ground height (y) at any level x.
 export function floorAt(x) {
   if (x > SHORE.startX) return shoreGroundAt(x);
-  const panel = Math.max(0, Math.min(PAINT.panels.length - 1, Math.floor(x / PANEL_W)));
-  const flipped = PAINT.panels[panel] === 'flipped';
-  let px = (x - panel * PANEL_W) / PAINT.scale;
-  if (flipped) px = PAINT.width - px;
-  for (let i = 1; i < GROUND.length; i++) {
-    const [x0, y0] = GROUND[i - 1];
-    const [x1, y1] = GROUND[i];
-    if (px <= x1) {
-      const t = (px - x0) / (x1 - x0);
-      return paintY(y0 + (y1 - y0) * Math.max(0, Math.min(1, t)));
-    }
-  }
-  return paintY(GROUND[GROUND.length - 1][1]);
+  return tankFloorAt(x);
 }
 
 // Every pot in the level, in level positions.
@@ -156,7 +144,7 @@ export const LEVEL1 = {
 
   // Pearl clams (design doc, section 16, "Pearl clams"): the aquarium's three
   // pearls, one in each clam (slot: which pearl it holds). x is the middle of the
-  // clam; it sits on the sand or stone pile there. dir: the way its opening faces
+  // clam; it sits on the sand there. dir: the way its opening faces
   // (1 = right, -1 = left); sneak up from the other side. The first faces away
   // from where the player comes from, so it's the easy one; the second faces
   // them, so they have to swim around it. All are past the first stretch, kept
@@ -172,8 +160,7 @@ export const LEVEL1 = {
   ],
 
   // Hiding plants (design doc, section 9, "Hiding plants"): light green Anubias
-  // and Java fern growing on the sand and the stone piles (like real ones, tied
-  // to rocks). kind picks the drawing (see objects/Plants.js); x is the level
+  // and Java fern growing on the sand. kind picks the drawing (see objects/Plants.js); x is the level
   // position of its root. They're spaced 900 to 960 apart, so one or two are
   // on screen at any time (on screens up to about 1600 wide; the game is
   // 1280 wide) at their size (config.js PLANT.size), and kept clear of the hydra.
@@ -247,20 +234,20 @@ export const LEVEL1 = {
     { type: 'spinyShrimp', x: 4100, y: 640 },
 
     // Snails (design doc, section 4, "Snails"): they crawl slowly along the sand
-    // and over the stone piles (the y doesn't matter: they're placed on the ground).
+    // (the y doesn't matter: they're placed on the ground).
     // Bladder snails (good): small, light honey shells. From the end of the first
     // copy of the painting, past the sand Learn to play walks along (x 990 to 1250).
     { type: 'bladderSnail', x: 1600, y: 2000 },
-    { type: 'bladderSnail', x: 1800, y: 2000 },   // on the stone pile
-    { type: 'bladderSnail', x: 2620, y: 2000 },   // on the stone pile
+    { type: 'bladderSnail', x: 1800, y: 2000 },
+    { type: 'bladderSnail', x: 2620, y: 2000 },
     { type: 'bladderSnail', x: 3150, y: 2000 },
-    { type: 'bladderSnail', x: 3840, y: 2000 },   // on the stone pile
-    { type: 'bladderSnail', x: 4620, y: 2000 },   // on the stone pile
+    { type: 'bladderSnail', x: 3840, y: 2000 },
+    { type: 'bladderSnail', x: 4620, y: 2000 },
     // Trumpet snails (bad): big, dark, hard, pointy shells. Kept clear of the hydra.
     { type: 'trumpetSnail', x: 2040, y: 2000 },
     { type: 'trumpetSnail', x: 2760, y: 2000 },
     { type: 'trumpetSnail', x: 3380, y: 2000 },
-    { type: 'trumpetSnail', x: 4260, y: 2000 },   // on the stone pile
+    { type: 'trumpetSnail', x: 4260, y: 2000 },
 
     // on the floating dock: earthworms and a shiny find, worth the trip
     { type: 'earthworm', x: 170, y: 244 },

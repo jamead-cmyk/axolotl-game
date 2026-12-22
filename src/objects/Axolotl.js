@@ -561,7 +561,7 @@ export default class Axolotl {
       this.climbOntoShore();
       return;
     }
-    // Follow the ground up and down the stone piles, smoothly.
+    // Follow the ground up and down the sand's little hills, smoothly.
     this.sprite.y += (this.floorTop - this.y) * ease(14, dt);
     if (this.guiding) {
       // The buffer: only lift off when guided clearly above the floor,
@@ -817,7 +817,7 @@ export default class Axolotl {
     // In the water, the shore's bank is a wall: it climbs out only when guided onto the land.
     const inWater = this.mode !== 'air' && this.mode !== 'land' && this.mode !== 'hide';
     if (inWater && s.x > BANK_X + 10) { s.x = BANK_X + 10; if (this.vel.x > 0) this.vel.x = 0; }
-    // Never below the sand (it can happen for a moment on a steep stone pile).
+    // Never below the sand (it can happen for a moment on a hill).
     if (this.mode !== 'air' && this.mode !== 'land' && s.y > this.floorTop + 2) {
       s.y += (this.floorTop - s.y) * ease(14, dt);
     }
