@@ -7,8 +7,11 @@
 //   with the seconds left to get back to the water.
 // The pictures are drawn here (canvas), so they need no drawing file.
 
-const X = 240;          // just right of the fourth heart (hearts are at 40, 90, 140, 190)
-const Y = 30;
+import { AFTER_HEARTS_X } from './Hearts.js';
+import { HUD_ROW_Y } from './EnergyMeter.js';
+
+const X = AFTER_HEARTS_X;  // just right of the fourth heart
+const Y = HUD_ROW_Y;
 const SIZE = 46;
 const DRAW = SIZE * 2;
 

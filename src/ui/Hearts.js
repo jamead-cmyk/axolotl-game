@@ -1,5 +1,5 @@
-// Hearts.js: the axolotl's health, four red hearts in the top-left corner,
-// just above the energy bar (design doc, section 9, "Health").
+// Hearts.js: the axolotl's health, four red hearts across the top, just right
+// of the energy bar in the top-left corner (design doc, section 9, "Health").
 // - Health counts in quarter hearts: 4 hearts = 16 quarters.
 // - A heart loses its quarters one at a time, clockwise from the top, like a
 //   pie: the lost part shows dark, so a quarter-heart loss is easy to see.
@@ -8,17 +8,18 @@
 
 import Phaser from 'phaser';
 import { HEALTH } from '../config.js';
+import { BAR_RIGHT, HUD_ROW_Y } from './EnergyMeter.js';
 
-const LEFT = 40;        // middle of the first heart
-const TOP = 30;         // middle of the hearts
-const GAP = 50;         // from one heart's middle to the next
 const SIZE = 44;        // shown size of a heart (drawn twice as big, for sharp edges)
 const DRAW = SIZE * 2;
 const INSET = (SIZE * 9) / DRAW;  // the drawn heart starts this far inside its picture (pad 9 of 88)
+const SPACE = 18;       // from the energy bar's end to the first heart's edge
+const LEFT = BAR_RIGHT + SPACE - INSET + SIZE / 2;  // middle of the first heart
+const TOP = HUD_ROW_Y;  // middle of the hearts (in line with the energy bar)
+const GAP = 50;         // from one heart's middle to the next
 
-// Where the row of hearts starts and ends on screen (the energy bar below matches it).
-export const ROW_LEFT = LEFT - SIZE / 2 + INSET;
-export const ROW_RIGHT = LEFT + 3 * GAP + SIZE / 2 - INSET;
+// The middle of the spot just right of the last heart (the bubble meter goes there).
+export const AFTER_HEARTS_X = LEFT + HEALTH.hearts * GAP;
 
 export function heartKey(quarters) {
   return `UI_Heart_${quarters}of4`;

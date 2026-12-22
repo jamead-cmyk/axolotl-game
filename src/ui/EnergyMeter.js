@@ -1,21 +1,24 @@
-// EnergyMeter.js: the energy bar in the top-left corner, under the hearts (ui/Hearts.js).
+// EnergyMeter.js: the energy bar in the very top-left corner, with the four
+// hearts (ui/Hearts.js) in a row just to its right.
 // - The fill shows energy now.
 // - The little flag shows how much energy the finale needs.
 // - The bar turns gold and glows once there is enough.
-// The bar (lightning bolt included) is exactly as long as the row of hearts
-// above it. As the axolotl grows its maximum energy grows, so the same bar
+// The bar (lightning bolt included) is as long as the row of hearts beside it.
+// As the axolotl grows its maximum energy grows, so the same bar
 // holds more: each bit of energy takes a little less room, and the flag moves left.
 
 import { ART } from '../art/artList.js';
 import { ENERGY } from '../config.js';
-import { ROW_LEFT, ROW_RIGHT } from './Hearts.js';
 import { sfx } from '../systems/sounds.js';
 
-const BOLT_LEFT = ROW_LEFT;          // the lightning bolt starts where the first heart starts
-const LEFT = ROW_LEFT + 34;          // where the bar's fill starts (room for the bolt)
-const WIDTH = ROW_RIGHT - 4 - LEFT;  // the fill's full length: the frame ends where the last heart ends
-const TOP = 72;    // under the four hearts
+export const HUD_ROW_Y = 34;          // middle of the top row: energy bar, then hearts
+const BOLT_LEFT = 22;                // the lightning bolt starts near the left edge
+const LENGTH = 185;                  // bolt to frame end: as long as the row of four hearts
+const LEFT = BOLT_LEFT + 34;         // where the bar's fill starts (room for the bolt)
+export const BAR_RIGHT = BOLT_LEFT + LENGTH;  // the frame's right end (the hearts start after it)
+const WIDTH = BAR_RIGHT - 4 - LEFT;  // the fill's full length
 const HEIGHT = 30;
+const TOP = HUD_ROW_Y - HEIGHT / 2;
 
 export default class EnergyMeter {
   constructor(scene) {
@@ -26,7 +29,8 @@ export default class EnergyMeter {
     this.glow = scene.add.image(0, TOP + HEIGHT / 2, ART.energyGlow)
       .setOrigin(0, 0.5).setScrollFactor(0).setDepth(99).setAlpha(0);
     this.graphics = scene.add.graphics().setScrollFactor(0).setDepth(100);
-    this.marker = scene.add.image(LEFT + WIDTH * 0.7, TOP + HEIGHT / 2 - 6, ART.energyMarker)
+    // (The flag pole sits a little high so it stays on screen at the very top.)
+    this.marker = scene.add.image(LEFT + WIDTH * 0.7, HUD_ROW_Y - 4, ART.energyMarker)
       .setScrollFactor(0).setDepth(101);
 
     this.glowTween = scene.tweens.add({
@@ -41,8 +45,9 @@ export default class EnergyMeter {
     // Energy icon: a little lightning bolt.
     g.fillStyle(0xffd23f, 1);
     g.fillPoints([
-      { x: BOLT_LEFT + 12, y: 64 }, { x: BOLT_LEFT, y: 90 }, { x: BOLT_LEFT + 10, y: 90 },
-      { x: BOLT_LEFT + 4, y: 108 }, { x: BOLT_LEFT + 22, y: 80 }, { x: BOLT_LEFT + 12, y: 80 }, { x: BOLT_LEFT + 18, y: 64 },
+      { x: BOLT_LEFT + 12, y: TOP - 8 }, { x: BOLT_LEFT, y: TOP + 18 }, { x: BOLT_LEFT + 10, y: TOP + 18 },
+      { x: BOLT_LEFT + 4, y: TOP + 36 }, { x: BOLT_LEFT + 22, y: TOP + 8 }, { x: BOLT_LEFT + 12, y: TOP + 8 },
+      { x: BOLT_LEFT + 18, y: TOP - 8 },
     ], true);
 
     // Frame
@@ -62,7 +67,8 @@ export default class EnergyMeter {
     g.lineStyle(3, 0xffffff, 0.9);
     g.strokeRoundedRect(LEFT - 4, TOP - 4, width + 8, HEIGHT + 8, 12);
 
-    this.glow.setDisplaySize(width + 140, 110).setX(LEFT - 70);
+    // (A little narrower than the bar's surroundings, so it doesn't spill far onto the hearts.)
+    this.glow.setDisplaySize(width + 100, 100).setX(LEFT - 50);
 
     // Glow on, with a happy chime, the moment there is enough.
     if (ready && !this.ready) {

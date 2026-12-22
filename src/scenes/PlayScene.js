@@ -4,8 +4,8 @@
 //   - Press and hold to guide the axolotl. Let go and it rests.
 //   - It eats food it touches. Red bloodworms and pink-brown earthworms are good.
 //     Bad foods (hydra, bottle caps, spiny shrimp, trumpet snails) cost a quarter heart.
-//   - Four hearts at the top left, above the energy bar. Bad food and bites cost
-//     a quarter heart each; a rare find gives a whole heart back. Out of hearts,
+//   - The energy bar in the top-left corner, four hearts just right of it.
+//     Bad food and bites cost a quarter heart each; a rare find gives a whole heart back. Out of hearts,
 //     it looks worried, swims to the nearest plant and hides there 15 seconds
 //     while its hearts fill back up; then the player has control again.
 //   - A quick tap makes it dash toward that spot.
@@ -385,7 +385,7 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   buildHud() {
-    // Four hearts at the top left, with the energy bar just under them.
+    // The energy bar in the very top-left corner, with the four hearts just right of it.
     this.hearts = new Hearts(this);
     // The bubble helmet's meter, just right of the hearts (only while it's needed).
     this.bubbleMeter = new BubbleMeter(this);
@@ -393,17 +393,17 @@ export default class PlayScene extends Phaser.Scene {
     this.meter.set(this.energy, this.maxEnergy);
 
     // Shiny finds collected (all time), with a picture instead of words.
-    this.shinyIcon = this.add.image(44, 142, ART.shiny).setScrollFactor(0).setDepth(100).setScale(0.7);
-    this.shinyText = this.add.text(68, 142, '', {
+    this.shinyIcon = this.add.image(44, 92, ART.shiny).setScrollFactor(0).setDepth(100).setScale(0.7);
+    this.shinyText = this.add.text(68, 92, '', {
       fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 5,
     }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
     this.updateShinyCount();
 
     // The sneak streak (design doc, section 16): a cherry shrimp and how many in
     // a row, shown from 2 in a row. It glows gold from 5 on, when the bonuses start.
-    this.sneakIcon = this.add.image(46, 196, ART.cherryShrimp).setScrollFactor(0).setDepth(100)
+    this.sneakIcon = this.add.image(46, 146, ART.cherryShrimp).setScrollFactor(0).setDepth(100)
       .setScale(0.62).setVisible(false);
-    this.sneakText = this.add.text(76, 196, '', {
+    this.sneakText = this.add.text(76, 146, '', {
       fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#ffffff', stroke: '#0b2a3a', strokeThickness: 5,
     }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
 
