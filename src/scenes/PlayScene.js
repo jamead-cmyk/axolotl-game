@@ -446,10 +446,6 @@ export default class PlayScene extends Phaser.Scene {
 
     // Slingshot aim: a glow behind the axolotl and a dotted line to where it will go.
     this.chargeGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setVisible(false);
-    this.aimDots = [];
-    for (let i = 0; i < 12; i++) {
-      this.aimDots.push(this.add.image(0, 0, ART.chargeDot).setDepth(21).setVisible(false));
-    }
     // The rings around the axolotl (design doc, section 2): the creep ring while
     // guiding and the slingshot's glowing handle; the aim line's end and the
     // turtles' weak spots while aiming.
@@ -1256,7 +1252,7 @@ export default class PlayScene extends Phaser.Scene {
       const spot = turtle.weakSpot();
       if (!Phaser.Geom.Rectangle.Contains(view, spot.x, spot.y)) continue;
       const on = locked && locked.turtle === turtle;
-      const strength = !charging ? 0.35 : on ? 1 : 0.7;
+      const strength = !charging ? 0.55 : on ? 1 : 0.75;
       const r = on ? 20 : 15;
       g.fillStyle(0xffe066, 0.22 * strength).fillCircle(spot.x, spot.y, r * (1.6 + pulse * 0.4));
       g.fillStyle(0xffe066, 0.5 * strength).fillCircle(spot.x, spot.y, r);
@@ -2034,7 +2030,7 @@ export default class PlayScene extends Phaser.Scene {
     const cy = 650;
     const cam = this.cameras.main;
     cam.stopFollow();
-    cam.centerOn(cx, cy - 80);
+    cam.centerOn(cx, cy - 200);
     turtle.hold = true;
     turtle.holdFacing = 1;
     for (const other of this.turtles) if (other !== turtle) other.look.container.setPosition(LEVEL.width - 200, 700);
@@ -2050,8 +2046,8 @@ export default class PlayScene extends Phaser.Scene {
     // from: where the axolotl starts (from the turtle); off: how far the pull
     // aims off the weak spot (degrees), so the aim help has something to do.
     const plan = [
-      { from: [-60, -300], off: 14, says: 'From above: a side hit' },
-      { from: [180, -250], off: -12, says: 'From above its front: still a side hit' },
+      { from: [-60, -250], off: 14, says: 'From above: a side hit' },
+      { from: [170, -230], off: -12, says: 'From above its front: still a side hit' },
       { from: [-340, -40], off: 10, says: 'From behind: the third hit' },
     ];
     const gap = 5200;
@@ -2082,7 +2078,7 @@ export default class PlayScene extends Phaser.Scene {
         this.tweens.add({
           targets: pull, t: 1, duration: 1400, ease: 'Sine.easeOut',
           onUpdate: () => {
-            const len = MOVE.chargeMaxPull * pull.t;
+            const len = MOVE.chargeMaxPull * 0.85 * pull.t;
             const hx = from.x - Math.cos(want) * len;
             const hy = from.y - Math.sin(want) * len;
             hand.setPosition(hx, hy);
@@ -2783,7 +2779,6 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     const charging = ax.mode === 'charge';
     this.chargeGlow.setVisible(charging);
-    for (const dot of this.aimDots) dot.setVisible(charging);
     this.aimGfx.clear();
     const locked = charging ? this.assistAim() : null;
     this.drawRings(time);
@@ -2803,12 +2798,16 @@ export default class PlayScene extends Phaser.Scene {
       ? Phaser.Math.Distance.Between(ax.x, ax.y, locked.spot.x, locked.spot.y)
       : Math.max(40, ax.launchReach());
     const color = locked ? 0x8dff6a : strong ? 0xffd23f : 0xffffff;
-    this.aimDots.forEach((dot, i) => {
-      const t = (i + 1) / this.aimDots.length;
-      dot.setPosition(ax.x + dir.x * reach * t, ax.y + dir.y * reach * t)
-        .setAlpha(1 - t * 0.45)
-        .setTint(color);
-    });
+    // (Drawn as shapes, not tinted pictures, so the color shows on devices
+    // that draw without tints.)
+    const dots = 12;
+    for (let i = 0; i < dots; i++) {
+      const t = (i + 1) / dots;
+      const x = ax.x + dir.x * reach * t;
+      const y = ax.y + dir.y * reach * t;
+      this.aimGfx.fillStyle(0x1d3442, 0.35 * (1 - t * 0.45)).fillCircle(x, y, 8);
+      this.aimGfx.fillStyle(color, 1 - t * 0.45).fillCircle(x, y, 5.5);
+    }
     // Where it ends: a small ring (a target circle when locked on).
     const ex = ax.x + dir.x * reach;
     const ey = ax.y + dir.y * reach;
