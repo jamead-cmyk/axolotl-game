@@ -30,7 +30,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=far stands on the shore more than a screen from the water with no helmet and half a heart:
 // the dry countdown runs out and the practice starts over, as the level would (nothing is saved).
 // ?show=creep creeps up on a snapping turtle (its "?" fills slowly, from half as far), swims at it (the "?" fills fast),
-// then creeps head-on at a cherry shrimp, which stays put and is caught (nothing is saved).
+// then creeps head-on at a cherry shrimp until it darts, then creeps in again and pounces on one with a tap (nothing is saved).
 // ?show=sling shows the slingshot's glowing ring, a finger pressing it and pulling back with the aim line
 // locking onto a turtle's weak spot, and hits from the side and behind until the turtle leaves (nothing is saved).
 // ?show=done opens the end-of-level screen, to try its home tank, play again and home buttons.

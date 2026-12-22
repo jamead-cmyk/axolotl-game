@@ -11,7 +11,7 @@
 //   rest   - let go
 //   floor  - guide it down to walk on the sand
 //   eat    - swim into worms and little snails; skip hydra, bottle caps and big pointy snails
-//   creep  - keep the finger close and it creeps quietly (sneaking)
+//   creep  - keep the finger close and it creeps quietly (sneaking); tap a close shrimp to pounce
 //   dash   - a quick tap
 //   jump   - guide it up past the water
 //   land   - onto the dock, walk, and flop back when energy runs out
@@ -79,8 +79,8 @@ const STEPS = [
   },
   {
     id: 'creep', icons: [ART.axolotlSwim, ART.cherryShrimp],
-    touch: 'Keep your finger close and it creeps quietly. Turtles barely notice, and shrimp won\'t dart away.',
-    mouse: 'Keep the mouse close and it creeps quietly. Turtles barely notice, and shrimp won\'t dart away.',
+    touch: 'Keep your finger close and it creeps quietly. Turtles barely notice, and shrimp let you get close. Then tap on one to pounce!',
+    mouse: 'Keep the mouse close and it creeps quietly. Turtles barely notice, and shrimp let you get close. Then click on one to pounce!',
   },
   {
     id: 'dash', icons: [ART.dashTrail],

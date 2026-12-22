@@ -38,7 +38,7 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL, SNEAK } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
-import { initShrimp, resetShrimp, updateShrimp } from './shrimpBrain.js';
+import { initShrimp, resetShrimp, updateShrimp, inFrontOfShrimp } from './shrimpBrain.js';
 import { powerGulpArea } from './hiding.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
@@ -195,6 +195,7 @@ export default class Foods {
     item.pull.set(0, 0);
     item.captured = false;
     item.trapped = false;
+    item.pouncedUntil = 0;
     item.respawnIn = item.info.once ? Infinity : seconds;
   }
 
@@ -202,7 +203,39 @@ export default class Foods {
     return Phaser.Math.FloatBetween(EAT.goodRespawnMin, EAT.goodRespawnMax);
   }
 
+  // The pounce (design doc, section 2, "Sneak"): the prey (a good food that
+  // darts away, like a cherry shrimp) the axolotl would pounce on for a quick
+  // tap at (x, y), or null. It has to be close to the mouth, and the tap right
+  // on it or roughly toward it.
+  pounceTarget(axolotl, x, y) {
+    const mouth = axolotl.mouth();
+    const k = axolotl.baseScale / 0.5;
+    const tapDir = Math.atan2(y - axolotl.y, x - axolotl.x);
+    let best = null;
+    let bestD = SNEAK.pounceReach * k;
+    for (const item of this.items) {
+      if (!item.alive || !item.info.dart || !item.info.good || item.captured || item.trapped || item.dartLeft > 0) continue;
+      const px = item.pos.x + item.pull.x;
+      const py = item.pos.y + item.pull.y;
+      const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, px, py);
+      if (d > bestD) continue;
+      const onIt = Phaser.Math.Distance.Between(x, y, px, py) < SNEAK.pounceTapNear * k;
+      const toward = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(py - axolotl.y, px - axolotl.x) - tapDir)) <
+        (SNEAK.pounceAngle * Math.PI) / 180;
+      if (!onIt && !toward) continue;
+      best = item;
+      bestD = d;
+    }
+    return best;
+  }
+
+  // Pounce on it: it freezes (can't dart) until it's caught or a moment passes.
+  pounce(item) {
+    item.pouncedUntil = (this.now || 0) + SNEAK.pounceTime;
+  }
+
   update(dt, time, axolotl) {
+    this.now = time / 1000;
     const mouth = axolotl.mouth();
     let sucking = false;
     // Suction and eating reach a bit further as the axolotl grows.
@@ -224,7 +257,8 @@ export default class Foods {
       mouth,
       axVel: axolotl.vel,
       reach: Math.sqrt(sizeBoost),
-      sneaking: Boolean(axolotl.sneaking), // a sneaking axolotl never startles a shrimp
+      sneaking: Boolean(axolotl.sneaking), // a sneaking axolotl gets closer before a shrimp notices it
+      now: time / 1000,                    // (a pounced shrimp stays frozen until then)
       floorAt: (x) => this.scene.floorAt(x),
       waterY: LEVEL.waterY,
       minX: 40,
@@ -243,6 +277,11 @@ export default class Foods {
         if (powerArea.contains(item.pos.x + item.pull.x, item.pos.y + item.pull.y)) item.captured = true;
       }
       if (item.captured && !canEat) item.captured = false; // (charging a slingshot: let it go)
+      // The pounce (PlayScene.pounce): once the dashing mouth gets close, it's caught.
+      if (item.pouncedUntil && !item.captured && canEat && time / 1000 < item.pouncedUntil &&
+          Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x + item.pull.x, item.pos.y + item.pull.y) < suctionR * SNEAK.pounceGrab) {
+        item.captured = true;
+      }
 
       if (item.captured || item.trapped) {
         // (Its own movement waits; a shrimp's dart stops. A food in a trap
@@ -279,7 +318,7 @@ export default class Foods {
       // but not on shrimp: they're still caught by sneaking up from behind.
       // Sneaking up on a shrimp, the suction reaches it from farther and pulls
       // harder, so a catch from behind always works (design doc, section 2, "Sneak").
-      const sneakShrimp = item.info.dart && axolotl.sneaking;
+      const sneakShrimp = item.info.dart && axolotl.sneaking && !inFrontOfShrimp(item, mouth);
       const gulp = item.info.dart ? (sneakShrimp ? SNEAK.shrimpReach : 1) : axolotl.gulpReach || 1;
       const pull = item.info.dart ? (sneakShrimp ? SNEAK.shrimpPull : 1) : axolotl.gulpPull || 1;
       if (item.info.good && canEat && !darting && dist < suctionR * gulp) {

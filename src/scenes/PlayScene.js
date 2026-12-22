@@ -705,7 +705,7 @@ export default class PlayScene extends Phaser.Scene {
     if (quick && still) {
       const p = this.worldPoint(pointer);
       const from = { x: ax.x, y: ax.y };
-      if (ax.canDash()) ax.dash(p.x, p.y);
+      this.tapDash(p.x, p.y);
       this.onTap(pointer, from);
     }
   }
@@ -1094,6 +1094,21 @@ export default class PlayScene extends Phaser.Scene {
     if (this.press.charging) this.cancelCharge();
     this.press = null;
     this.axolotl.stopGuiding();
+  }
+
+  // A quick tap: dash toward that spot. Close to a shrimp (or any prey that
+  // darts away), tapping on it or toward it pounces: the dash goes straight at
+  // it, and it's caught before it can dart (design doc, section 2, "Sneak").
+  tapDash(x, y) {
+    const ax = this.axolotl;
+    if (!ax.canDash()) return;
+    const prey = this.foods.pounceTarget(ax, x, y);
+    if (prey) {
+      this.foods.pounce(prey);
+      ax.dash(prey.pos.x + prey.pull.x, prey.pos.y + prey.pull.y);
+      return;
+    }
+    ax.dash(x, y);
   }
 
   // ---------- the slingshot's ring, aim help and the creep ring (design doc, section 2) ----------
@@ -1939,8 +1954,10 @@ export default class PlayScene extends Phaser.Scene {
 
   // ?show=creep: (1) creeping up on a snapping turtle: the ring turns blue, the
   // turtle's "?" fills slowly and only from half as far; (2) swimming at it:
-  // the "?" fills fast from far off; (3) creeping head-on at a cherry shrimp: it
-  // doesn't dart away, and it's caught. Then it starts over. Nothing is saved.
+  // the "?" fills fast from far off; (3) creeping head-on at a cherry shrimp and
+  // not stopping: it lets the axolotl get closer, then darts; (4) creeping in
+  // head-on again, then a quick tap on it: the pounce catches it. Then it
+  // starts over. Nothing is saved.
   creepPreview() {
     const ax = this.axolotl;
     const turtle = this.turtles[0];
@@ -1952,6 +1969,7 @@ export default class PlayScene extends Phaser.Scene {
     let stage = -1;
     let left = 0;
     let shrimp = null;
+    let pounced = false;
     const start = (n) => {
       stage = n;
       this.setHealth(HEALTH.hearts * 4);
@@ -1966,6 +1984,8 @@ export default class PlayScene extends Phaser.Scene {
         ax.sprite.setPosition(tx - 760, ty);
         left = n === 0 ? 11 : 5;
       } else {
+        if (shrimp && shrimp.alive) this.foods.eat(shrimp, Infinity);
+        pounced = false;
         turtle.look.container.setPosition(LEVEL.width - 200, 700);
         const sx = tx;
         const sy = 520;
@@ -2000,13 +2020,30 @@ export default class PlayScene extends Phaser.Scene {
         const noticed = turtle.state !== 'patrol' && turtle.state !== 'hunt';
         if (noticed && left > 1.2) left = 1.2;
         if (left <= 0) start(stage + 1);
-      } else if (stage === 2) {
-        this.previewFinger = { x: ax.x + 45, y: 520 };
-        ax.guide(ax.x + 45, 520);
+      } else if (stage === 2 || stage === 3) {
+        const m = ax.mouth();
+        const gap = shrimp ? Phaser.Math.Distance.Between(m.x, m.y, shrimp.pos.x, shrimp.pos.y) : 0;
+        // Stage 3: close enough, a quick tap on it pounces.
+        if (stage === 3 && !pounced && shrimp && shrimp.alive && gap < 140 * this.ringScale()) {
+          pounced = true;
+          this.previewFinger = null;
+          ax.stopGuiding();
+          this.tapDash(shrimp.pos.x, shrimp.pos.y);
+        }
+        if (!pounced) {
+          this.previewFinger = { x: ax.x + 45, y: 520 };
+          ax.guide(ax.x + 45, 520);
+        }
         const darted = shrimp && shrimp.dartLeft > 0;
-        label.setText(darted ? 'The shrimp darted away!' : 'Creeping head-on: the shrimp stays put');
-        if ((shrimp && !shrimp.alive && left > 1.5) || darted) left = Math.min(left, 1.5);
-        if (left <= 0) {
+        if (stage === 2) {
+          label.setText(darted ? 'Kept creeping at its face: it darted away' : 'Creeping head-on: it lets you get closer...');
+        } else {
+          label.setText(shrimp && !shrimp.alive ? 'Pounced: caught!' : pounced ? 'Close: tap on it to pounce' : 'Creeping in head-on again...');
+        }
+        if ((shrimp && !shrimp.alive) || darted) left = Math.min(left, 1.5);
+        if (left <= 0 && stage === 2) {
+          start(3);
+        } else if (left <= 0) {
           this.events.off('update', onUpdate);
           this.previewFinger = null;
           this.scene.restart({ creepPreview: true });

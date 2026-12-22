@@ -446,9 +446,18 @@ export const SNEAK = {
   creepSpeed: 85,        // creeping speed (pixels per second; sneaking is anything under quietSpeed)
   // What sneaking does:
   turtleNotice: 0.5,     // turtles notice a sneaking axolotl from only this share as far
-  shrimpReach: 1.5,      // a sneaking axolotl's suction reaches shrimp this much farther...
+  shrimpReach: 1.5,      // a sneaking axolotl's suction reaches shrimp from behind or the side this much farther...
   shrimpPull: 1.6,       // ...and pulls them in this much harder, so a catch from behind always works
-                         // (and shrimp never dart away from a sneaking axolotl: shrimpBrain.js)
+  shrimpNotice: 0.55,    // shrimp notice a sneaking axolotl coming head-on only this close (a share of the usual
+                         // distances), so creeping gets closer, but keep creeping at one's face and it still darts
+  // The pounce (December 22, 2026): close to a shrimp (or any prey that darts
+  // away), a quick tap toward it dashes straight at it and catches it, from any
+  // side, before it can dart (design doc, section 2, "Sneak").
+  pounceReach: 170,      // the prey's this close to the mouth (at baby size; grows with the axolotl)...
+  pounceAngle: 45,       // ...and the tap is within this many degrees of it (or right on it)
+  pounceTapNear: 90,     // a tap this close to the prey counts as "right on it"
+  pounceGrab: 1.6,       // during the pounce, the prey is caught once the mouth is this many suction radii away
+  pounceTime: 0.6,       // seconds the prey stays frozen, waiting to be caught, before it can dart again
 };
 
 // The home tank (design doc, section 16, "Coming back").

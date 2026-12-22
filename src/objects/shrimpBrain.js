@@ -18,7 +18,7 @@
 //
 // No Phaser here (plain math), so it can be tested on its own.
 
-import { SHRIMP } from '../config.js';
+import { SHRIMP, SNEAK } from '../config.js';
 
 // How high its middle sits above the sand (a bigger shrimp stands a little higher).
 function standOf(item) {
@@ -59,6 +59,15 @@ export function headingOf(item) {
   return { x: item.dir * Math.cos(item.tilt), y: item.dir * Math.sin(item.tilt) };
 }
 
+// Is this point (the axolotl's mouth) in front of the shrimp's face?
+export function inFrontOfShrimp(item, mouth) {
+  const dx = mouth.x - item.pos.x;
+  const dy = mouth.y - item.pos.y;
+  const d = Math.hypot(dx, dy) || 0.001;
+  const h = headingOf(item);
+  return (dx * h.x + dy * h.y) / d >= Math.cos((SHRIMP.frontAngle * Math.PI) / 180);
+}
+
 // Is the axolotl's mouth coming at this shrimp head-on?
 //   mouth: {x, y}; axVel: the axolotl's velocity {x, y}; reach: grows with the axolotl
 export function seesHeadOn(item, mouth, axVel, reach = 1) {
@@ -74,7 +83,7 @@ export function seesHeadOn(item, mouth, axVel, reach = 1) {
 }
 
 // Move one shrimp for one frame. Returns true on the frame a dart starts.
-//   env: { mouth, axVel, reach, sneaking, floorAt(x), waterY, minX, maxX }
+//   env: { mouth, axVel, reach, sneaking, now, floorAt(x), waterY, minX, maxX }
 export function updateShrimp(item, dt, time, env) {
   const p = item.pos;
   let darted = false;
@@ -86,8 +95,11 @@ export function updateShrimp(item, dt, time, env) {
   const axolotlNear = dist < SHRIMP.noticeRadius * env.reach * 1.4;
 
   // ----- the tail flick -----
-  // (A sneaking axolotl never startles one: design doc, section 2, "Sneak".)
-  if (item.dartLeft <= 0 && item.rest <= 0 && !env.sneaking && seesHeadOn(item, env.mouth, env.axVel, env.reach)) {
+  // A sneaking axolotl gets closer before it's noticed (SNEAK.shrimpNotice),
+  // and a pounce freezes it until it's caught (design doc, section 2, "Sneak").
+  const notice = env.sneaking ? env.reach * SNEAK.shrimpNotice : env.reach;
+  const pounced = item.pouncedUntil && env.now < item.pouncedUntil;
+  if (item.dartLeft <= 0 && item.rest <= 0 && !pounced && seesHeadOn(item, env.mouth, env.axVel, notice)) {
     const h = headingOf(item);
     // Backward along its body, nudged a little away from the axolotl.
     let ux = -h.x * 0.75 - (dx / dist) * 0.25;
