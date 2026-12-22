@@ -1,6 +1,6 @@
 // Plants.js: the hiding plants (design doc, section 9, "Hiding plants").
 //
-// Light green plants that grow on the sand and the stone piles and sway a
+// Light green plants that grow on the sand and sway a
 // little in the water: two kinds of Anubias (a small, round-leaved nana and a
 // taller barteri with broad leaves) and a Java fern with long, narrow leaves.
 // The axolotl swims in front of them. A double tap on a plant's middle (the

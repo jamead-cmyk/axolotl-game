@@ -24,7 +24,7 @@
 //   bottleCap (bad, rare) red plastic cap that tumbles down from the top, lies on
 //                     the sand a few seconds, then is gone for a long while
 //   bladderSnail (good) SMALL snail with a round, LIGHT honey shell; crawls slowly
-//                     on the sand and stone piles (thin shell: safe to eat)
+//                     on the sand (thin shell: safe to eat)
 //   trumpetSnail (bad) BIG snail with a long, DARK, pointy shell and a near-black
 //                     outline; crawls even more slowly (hard shell: don't eat)
 //   cricket   (good)  a bug that hops about on land (not in level 1)
@@ -68,7 +68,7 @@ const TYPES = {
   redRiliShrimp: { key: 'Rare_CherryShrimp_RedRili', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   carbonRiliShrimp: { key: 'Rare_CherryShrimp_CarbonRili', good: true, dart: true, rare: true, rareShrimp: true, energy: RARE.energy, size: 54 },
   // Snails (design doc, section 4, "Snails"): swap-in drawings that crawl on the
-  // sand and stone piles. snail: its crawling speed and how far it wanders.
+  // sand. snail: its crawling speed and how far it wanders.
   bladderSnail: { key: 'Food_Snail_Bladder', good: true, snail: { speed: SNAIL.goodSpeed, pace: SNAIL.goodPace }, size: SNAIL.goodSize },
   trumpetSnail: { key: 'Food_Bad_Snail_Trumpet', good: false, snail: { speed: SNAIL.badSpeed, pace: SNAIL.badPace }, size: SNAIL.badSize },
   // Rare finds and the gift bubble (design doc, section 16). size: the box (in pixels)
@@ -339,7 +339,7 @@ export default class Foods {
     return view.contains(x, y);
   }
 
-  // A snail sits on the sand (or a stone pile) at level x, leaning with the slope.
+  // A snail sits on the sand at level x, leaning with the slope.
   placeSnail(item, x) {
     const floor = (fx) => this.scene.floorAt(fx);
     const slope = Math.atan2(floor(x + 12) - floor(x - 12), 24);

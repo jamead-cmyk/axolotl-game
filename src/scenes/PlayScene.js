@@ -45,6 +45,7 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE, SHORE, HELMET } from '../config.js';
 import { LEVEL1, floorAt, BANK_X } from '../levels/level1.js';
+import { addSand } from '../art/drawSand.js';
 import Chest from '../objects/Chest.js';
 import Crab from '../objects/Crab.js';
 import BubbleMeter from '../ui/BubbleMeter.js';
@@ -324,17 +325,9 @@ export default class PlayScene extends Phaser.Scene {
         g.fillStyle(0x2f8fae, 1).fillRect(i * panelW, PAINT.top, panelW, panelH);
       }
     });
-    // A faint sand line where the ground is, in case the painting is missing or changes.
-    if (!this.textures.exists(ART.level1Painting)) {
-      const g = this.add.graphics().setDepth(2);
-      g.fillStyle(0xe8dcc0, 1);
-      g.beginPath();
-      g.moveTo(0, LEVEL.height);
-      for (let x = 0; x <= W; x += 20) g.lineTo(x, floorAt(x));
-      g.lineTo(W, LEVEL.height);
-      g.closePath();
-      g.fillPath();
-    }
+    // The front of the sand, with its small rolling hills, in front of the
+    // painted rocks and pots (design doc, section 5, "The sand floor").
+    addSand(this);
 
     // The floating dock on the far left: the "land" in this tank.
     this.add.image(-10, LEVEL.bankTopY, ART.dock).setOrigin(0, 8 / 90).setDepth(12);
