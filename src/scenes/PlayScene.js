@@ -1115,6 +1115,7 @@ export default class PlayScene extends Phaser.Scene {
   onSlingRing(x, y) {
     if (!this.canSling()) return false;
     const ax = this.axolotl;
+    if (ax.idleTime < 0.25) return false; // (the ring hasn't shown yet: just let go of guiding)
     const k = this.ringScale();
     const slack = (MOVE.slingRingOuter - MOVE.slingRingInner) * MOVE.slingRingSlack;
     const d = Phaser.Math.Distance.Between(x, y, ax.x, ax.y);
@@ -1189,6 +1190,7 @@ export default class PlayScene extends Phaser.Scene {
   drawRings(time) {
     const g = this.ringGfx;
     g.clear();
+    g.setAlpha(1);
     const ax = this.axolotl;
     const k = this.ringScale();
     const charging = ax.mode === 'charge';
@@ -1217,6 +1219,11 @@ export default class PlayScene extends Phaser.Scene {
       const band = outer - inner;
       const pulse = 0.5 + Math.sin(time / 260) * 0.5;
       const strong = this.energy >= ENERGY.finaleNeeded;
+      // It fades in a moment after letting go, so it doesn't flash on and off
+      // between quick touches.
+      const fade = Phaser.Math.Clamp((ax.idleTime - 0.25) / 0.3, 0, 1);
+      if (fade <= 0) return;
+      g.setAlpha(fade);
       const color = strong ? 0xffd23f : 0xfff1b0;
       g.lineStyle(band, color, 0.1 + pulse * 0.06).strokeCircle(ax.x, ax.y, mid);
       g.lineStyle(5 * Math.sqrt(k), color, 0.55 + pulse * 0.3).strokeCircle(ax.x, ax.y, mid);

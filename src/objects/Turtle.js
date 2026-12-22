@@ -83,8 +83,8 @@ export default class Turtle {
     this.aware = 0;          // 0..1: the "?" filling up; at 1 it notices the axolotl
     this.mark = scene.add.graphics().setDepth(31);       // the "?" bubble over it
     this.markText = scene.add.text(0, 0, '?', {
-      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '30px', color: '#ffffff',
-      stroke: '#3b2a12', strokeThickness: 5,
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '40px', color: '#ffffff',
+      stroke: '#3b2a12', strokeThickness: 6,
     }).setOrigin(0.5).setDepth(32).setVisible(false);
     this.pickGoal();
   }
@@ -578,10 +578,10 @@ export default class Turtle {
     const show = !this.gone && this.state !== 'leave' && (warning || ((this.state === 'patrol' || this.state === 'hunt') && this.aware > 0.02));
     this.markText.setVisible(show);
     if (!show) return;
-    const w = 40;
-    const h = 46;
+    const w = 52;
+    const h = 60;
     const x = this.x + this.facing * 10;
-    const y = this.y - RADIUS - 44 + (warning ? Math.sin(time / 60) * 2 : 0);
+    const y = this.y - RADIUS - 52 + (warning ? Math.sin(time / 60) * 2 : 0);
     const share = warning ? 1 : this.aware;
     // The bubble: dark, with a fill that rises (gold, then orange near full).
     g.fillStyle(0x1d3442, 0.55).fillRoundedRect(x - w / 2, y - h / 2, w, h, 12);
@@ -590,7 +590,7 @@ export default class Turtle {
     if (fillH > 1) g.fillStyle(color, 0.95).fillRoundedRect(x - w / 2 + 3, y + h / 2 - 3 - fillH, w - 6, fillH, Math.min(9, fillH / 2));
     g.lineStyle(3, 0xffffff, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 12);
     // A little tail pointing down at the turtle.
-    g.fillStyle(0xffffff, 0.9).fillTriangle(x - 6, y + h / 2, x + 6, y + h / 2, x, y + h / 2 + 8);
+    g.fillStyle(0xffffff, 0.9).fillTriangle(x - 8, y + h / 2, x + 8, y + h / 2, x, y + h / 2 + 10);
     this.markText.setText(warning ? '!' : '?').setPosition(x, y + 1);
   }
 
