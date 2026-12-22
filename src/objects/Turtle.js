@@ -21,8 +21,12 @@
 //   - Food: it also goes after good and bad foods that come close enough, and
 //     snaps them up (they come back later, like any eaten food). The axolotl
 //     comes first: if it notices the axolotl, it forgets the food.
-//   - Fighting back: a slingshot (charged dash) that rams it from underneath
-//     or from behind is a hit. It gets knocked along, goes a shade darker and
+//   - The "?" (December 22, 2026): before it notices the axolotl, a "?" over it
+//     fills up, faster the closer the axolotl is; full, it notices ("!" during
+//     the warning). A sneaking axolotl is noticed from only half as far, and
+//     the "?" fills much more slowly (design doc, section 2, "Sneak").
+//   - Fighting back: a slingshot (charged dash) that rams it anywhere but its
+//     face (underneath, behind or from the side) is a hit. It gets knocked along, goes a shade darker and
 //     swims off for a moment; the third hit sends it away for good (for the
 //     rest of that level run). Head-on is no hit: that's the usual bite.
 //
@@ -36,7 +40,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, THREAT, EAT, BAD, GROWN } from '../config.js';
+import { LEVEL, THREAT, EAT, BAD, GROWN, SNEAK } from '../config.js';
 import { sfx } from '../systems/sounds.js';
 import TurtleLook from '../art/turtleLook.js';
 
@@ -71,11 +75,17 @@ export default class Turtle {
     this.prey = null;        // the food it's going after
     this.strike = null;      // the strike under way, if any
     this.strikeWait = 0;     // seconds before it can strike again
-    this.hits = 0;           // slingshot hits from below or behind (three and it leaves)
+    this.hits = 0;           // slingshot hits anywhere but head-on (three and it leaves)
     this.hitWait = 0;        // seconds before it can be hit again
     this.ouch = 0;           // the wobble after a hit (1 = just hit, fades to 0)
     this.gone = false;       // swam away for good: PlayScene takes it out of the level
     this.hold = false;       // (?show=dashhit only: stay put, facing holdFacing, unless knocked or leaving)
+    this.aware = 0;          // 0..1: the "?" filling up; at 1 it notices the axolotl
+    this.mark = scene.add.graphics().setDepth(31);       // the "?" bubble over it
+    this.markText = scene.add.text(0, 0, '?', {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '30px', color: '#ffffff',
+      stroke: '#3b2a12', strokeThickness: 5,
+    }).setOrigin(0.5).setDepth(32).setVisible(false);
     this.pickGoal();
   }
 
@@ -125,9 +135,20 @@ export default class Turtle {
     this.sees = sees;
     let scared = false;
 
-    // Noticing the axolotl beats everything but a strike under way.
+    // Noticing the axolotl beats everything but a strike under way. First the
+    // "?" fills up (faster the closer it is); full, it notices. A sneaking
+    // axolotl is noticed from only half as far, and the "?" fills slowly.
+    const range = THREAT.noticeRadius * (ax.sneaking ? SNEAK.turtleNotice : 1);
+    const looking = (this.state === 'patrol' || this.state === 'hunt') && !this.strike && !this.hold;
+    if (looking && sees && dist < range) {
+      const fill = ax.sneaking ? THREAT.awareFillSneak : THREAT.awareFill;
+      const near = 1 + 2 * (1 - dist / range); // up to 3 times faster right next to it
+      this.aware = Math.min(1, this.aware + (dt / fill) * near);
+    } else if (looking || this.state === 'backoff' || this.state === 'leave') {
+      this.aware = Math.max(0, this.aware - dt / THREAT.awareFade);
+    }
     const notice = () => {
-      if (sees && dist < THREAT.noticeRadius) {
+      if (sees && dist < range && this.aware >= 1) {
         this.setState('warn', THREAT.warnTime);
         this.ringTimer = 0;
         this.facing = Math.sign(ax.x - this.x) || 1;
@@ -374,13 +395,13 @@ export default class Turtle {
   }
 
   // Is the axolotl's slingshot (charged dash) ramming it right now, and from
-  // where? 'below' or 'behind' is a hit; 'front' isn't (head-on, the usual
-  // bite rules apply). null: not touching, not coming at it, or just hit.
+  // where? 'below', 'behind' or 'side' is a hit; 'front' isn't (head-on, the
+  // usual bite rules apply). null: not touching, not coming at it, or just hit.
   dashHitFrom(ax) {
     if (this.state === 'leave' || this.hitWait > 0) return null;
     const dx = ax.x - this.x;
     const dy = ax.y - this.y;
-    // (A little farther than "almost touching", so a hit from below or behind
+    // (A little farther than "almost touching", so a hit anywhere but head-on
     // counts before the bite check does.)
     const reach = RADIUS + ax.halfWidth * 0.6 + THREAT.scareDistance + DH.reach;
     if (Math.hypot(dx, dy) > reach) return null;
@@ -390,10 +411,11 @@ export default class Turtle {
     const ahead = dx * this.facing; // + means the axolotl is in front of it
     if (dy > RADIUS * DH.below && ax.vel.y < -0.25 * speed) return 'below';
     if (ahead < -RADIUS * DH.behind) return 'behind';
-    return 'front';
+    if (this.inFrontOf(ax.x, ax.y)) return 'front';
+    return 'side'; // from above or below its side, or square on the middle of its shell
   }
 
-  // A hit from below or behind: knocked along the dash, a shade darker, and a
+  // A hit (anywhere but head-on): knocked along the dash, a shade darker, and a
   // short swim away. Returns true on the third hit, when it leaves for good.
   takeDashHit(ax) {
     this.hits += 1;
@@ -457,6 +479,8 @@ export default class Turtle {
     if (this.gone) return;
     this.gone = true;
     this.look.setVisible(false);
+    this.mark.clear();
+    this.markText.setVisible(false);
   }
 
   // After a scare (or giving up): swim away for a few seconds.
@@ -542,5 +566,51 @@ export default class Turtle {
     }
     look.layout();
     if (this.state !== 'leave') look.setAlpha(this.state === 'backoff' ? 0.75 : 1);
+    this.drawMark(time);
+  }
+
+  // The "?" over the turtle, filling up from the bottom as it's about to
+  // notice the axolotl; a red "!" while it warns.
+  drawMark(time) {
+    const g = this.mark;
+    g.clear();
+    const warning = this.state === 'warn';
+    const show = !this.gone && this.state !== 'leave' && (warning || ((this.state === 'patrol' || this.state === 'hunt') && this.aware > 0.02));
+    this.markText.setVisible(show);
+    if (!show) return;
+    const w = 40;
+    const h = 46;
+    const x = this.x + this.facing * 10;
+    const y = this.y - RADIUS - 44 + (warning ? Math.sin(time / 60) * 2 : 0);
+    const share = warning ? 1 : this.aware;
+    // The bubble: dark, with a fill that rises (gold, then orange near full).
+    g.fillStyle(0x1d3442, 0.55).fillRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+    const fillH = (h - 6) * share;
+    const color = warning ? 0xe8463c : share > 0.7 ? 0xff9a3c : 0xffd23f;
+    if (fillH > 1) g.fillStyle(color, 0.95).fillRoundedRect(x - w / 2 + 3, y + h / 2 - 3 - fillH, w - 6, fillH, Math.min(9, fillH / 2));
+    g.lineStyle(3, 0xffffff, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+    // A little tail pointing down at the turtle.
+    g.fillStyle(0xffffff, 0.9).fillTriangle(x - 6, y + h / 2, x + 6, y + h / 2, x, y + h / 2 + 8);
+    this.markText.setText(warning ? '!' : '?').setPosition(x, y + 1);
+  }
+
+  // Take the "?" away (the turtle left the level for good).
+  destroyMark() {
+    this.mark.destroy();
+    this.markText.destroy();
+  }
+
+  // The weak spot: the back of its shell, where a slingshot hit lands best.
+  // It glows while the slingshot is aimed (PlayScene.drawAim), and the aim
+  // help nudges a slingshot aimed close to it right onto it.
+  weakSpot() {
+    return { x: this.x - this.facing * RADIUS * 0.8, y: this.y - RADIUS * 0.3 };
+  }
+
+  // Would a slingshot from (x, y) come at its face? (Head-on is never a hit.)
+  inFrontOf(x, y) {
+    const ahead = (x - this.x) * this.facing;
+    if (ahead <= 0) return false;
+    return Math.atan2(Math.abs(y - this.y), ahead) < (DH.frontAngle * Math.PI) / 180;
   }
 }

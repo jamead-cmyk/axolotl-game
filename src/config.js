@@ -140,7 +140,18 @@ export const MOVE = {
   jumpMinHeight: 40,     // jump height with no energy
   jumpMaxHeight: 230,    // jump height with a full meter
   gravity: 1300,         // pulls it down when out of the water
-  chargeZone: 120,       // size of the invisible touch zone for the slingshot
+  // The slingshot's handle (design doc, section 2, "Slingshot"): once there's
+  // enough energy, a glowing ring shows around the axolotl. Pressing anywhere on
+  // the ring (not on the axolotl itself) starts the slingshot, so a finger never
+  // has to cover the axolotl. Sizes are at baby size and grow with the axolotl.
+  slingRingInner: 58,    // the ring starts this far from the axolotl's middle (closer is "on the axolotl": guiding)...
+  slingRingOuter: 145,   // ...and reaches out to here
+  slingRingSlack: 0.15,  // presses a little inside or outside the ring still count (a share of its size)
+  slingEnergy: 15,       // the ring shows (and the slingshot works) from this much energy (ENERGY.chargedDash); always in a frenzy
+  // Aim help: a slingshot aimed close to a turtle's weak spot (the glowing spot
+  // on the back of its shell) is nudged onto it, and the aim line shows that.
+  aimAssistAngle: 22,    // degrees: aimed within this of the spot, it locks on
+  aimAssistExtra: 60,    // ...and the spot can be this much past the dash's reach
   chargeMaxPull: 170,    // pulling back further than this adds no more power
   chargeSlowMo: 0.45,    // the game runs at this speed while you aim
   launchMinSpeed: 450,   // charged dash speed with little energy
@@ -213,6 +224,12 @@ export const THREAT = {
   backOffTime: 4,        // seconds it swims away after a scare, so the player can recover
   giveUpTime: 10.5,      // seconds of chasing before it loses interest (was 7)
   lookAround: 375,       // how far past its own part of the tank it watches (was 250)
+  // The "?" (December 22, 2026): before it notices the axolotl, a "?" over the
+  // turtle fills up. It fills faster the closer the axolotl is (up to 3 times),
+  // and empties again once the axolotl is out of range. Full: it notices ("!").
+  awareFill: 0.35,       // seconds to fill at the edge of its range, for a swimming axolotl...
+  awareFillSneak: 1.8,   // ...and for a sneaking one (which it also notices from only half as far)
+  awareFade: 0.8,        // seconds for a full "?" to empty again
   escapeSpeed: 820,      // the axolotl's own escape dash
 
   // Going after food (design doc, section 9, "Snapping turtles"): good and bad
@@ -237,11 +254,13 @@ export const THREAT = {
   },
 
   // Fighting back (design doc, section 9, "Snapping turtles"): a slingshot
-  // (charged dash) that rams a snapping turtle from underneath or from behind
-  // is a hit. Each hit makes it a shade darker; the third sends it swimming
+  // (charged dash) that rams a snapping turtle anywhere but its face is a hit:
+  // from underneath, from behind or from the side (December 22, 2026: side hits
+  // count too). Each hit makes it a shade darker; the third sends it swimming
   // away for good (for the rest of that level run). Ramming it head-on is no
   // hit: if it gets almost touching, that's the usual bite.
   dashHit: {
+    frontAngle: 40,      // head-on: the axolotl is in front of its face, within this many degrees of straight ahead
     hitsToLeave: 3,
     shades: [1, 0.78, 0.6, 0.45], // brightness after 0, 1, 2 and 3 hits (1 = its own colors)
     reach: 10,           // extra pixels of contact, past "almost touching" (so a hit counts before a bite)
@@ -407,6 +426,17 @@ export const SNEAK = {
   quietSpeed: 120,       // pixels a second (top swimming speed is 330)
   sneakAfter: 0.2,       // seconds it must stay that slow before it counts, so a quick start or turn doesn't flicker the gills
   gillEase: 6,           // how quickly the gills move between the two poses (about half a second)
+  // Creeping (December 22, 2026; design doc, section 2, "Sneak"): keep the finger
+  // (or mouse) close to the axolotl and it creeps: slowly, silently, sneaking.
+  // A faint ring around it shows how close is close, and dims when it's quiet.
+  creepRadius: 140,      // the finger within this of the axolotl's middle (at baby size; grows with it)...
+  creepExit: 1.25,       // ...and it keeps creeping until the finger is this many times farther
+  creepSpeed: 85,        // creeping speed (pixels per second; sneaking is anything under quietSpeed)
+  // What sneaking does:
+  turtleNotice: 0.5,     // turtles notice a sneaking axolotl from only this share as far
+  shrimpReach: 1.5,      // a sneaking axolotl's suction reaches shrimp this much farther...
+  shrimpPull: 1.6,       // ...and pulls them in this much harder, so a catch from behind always works
+                         // (and shrimp never dart away from a sneaking axolotl: shrimpBrain.js)
 };
 
 // The home tank (design doc, section 16, "Coming back").

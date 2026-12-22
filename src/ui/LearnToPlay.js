@@ -11,13 +11,14 @@
 //   rest   - let go
 //   floor  - guide it down to walk on the sand
 //   eat    - swim into worms and little snails; skip hydra, bottle caps and big pointy snails
+//   creep  - keep the finger close and it creeps quietly (sneaking)
 //   dash   - a quick tap
 //   jump   - guide it up past the water
 //   land   - onto the dock, walk, and flop back when energy runs out
 //   hide   - into a pot while a turtle looks around
 //   plant  - double-tap a plant's middle to hide behind it, tap the head for
 //            a power gulp, double-tap outside to come out
-//   sling  - press on the axolotl, pull back, let go
+//   sling  - press the glowing ring around the axolotl, pull back, let go
 //
 // Each move is a little script (a generator function) that moves the hand
 // and presses or lets go, exactly like a finger would. While the hand is
@@ -26,7 +27,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, ENERGY, MOVE } from '../config.js';
+import { LEVEL, ENERGY, MOVE, SNEAK } from '../config.js';
 import { LEVEL1 } from '../levels/level1.js';
 import { sfx } from '../systems/sounds.js';
 import { drawingKey } from '../art/drawings.js';
@@ -77,6 +78,11 @@ const STEPS = [
     mouse: 'Eat worms and little snails. Skip hydra, bottle caps and big pointy snails.',
   },
   {
+    id: 'creep', icons: [ART.axolotlSwim, ART.cherryShrimp],
+    touch: 'Keep your finger close and it creeps quietly. Turtles barely notice, and shrimp won\'t dart away.',
+    mouse: 'Keep the mouse close and it creeps quietly. Turtles barely notice, and shrimp won\'t dart away.',
+  },
+  {
     id: 'dash', icons: [ART.dashTrail],
     touch: 'Tap quickly to dash there. It uses a little energy.',
     mouse: 'Click quickly to dash there. It uses a little energy.',
@@ -103,8 +109,8 @@ const STEPS = [
   },
   {
     id: 'sling', icons: [ART.logJam],
-    touch: 'Bar past the flag? Press on the axolotl, pull back and let go to smash the sticks.',
-    mouse: 'Bar past the flag? Click and hold on the axolotl, pull back and let go to smash the sticks.',
+    touch: 'Bar past the flag? Press the glowing ring, pull back and let go to smash the sticks. The dots show where it goes.',
+    mouse: 'Bar past the flag? Click and hold the glowing ring, pull back and let go to smash the sticks. The dots show where it goes.',
   },
 ];
 
@@ -538,28 +544,49 @@ export default class LearnToPlay {
     yield* this.wait(0.8);
   }
 
+  // Creeping: press right by the axolotl and move the finger slowly, staying
+  // close. The ring around it turns a soft blue: it's sneaking.
+  *creep() {
+    const ax = this.ax;
+    const dir = ax.x > LEVEL.width - 900 ? -1 : 1;
+    yield* this.showHand(ax.x + dir * 40, ax.y + 20);
+    this.press();
+    const from = { x: ax.x + dir * 40, y: ax.y + 20 };
+    const k = ax.baseScale / 0.5;
+    // Slowly, so the finger stays inside the ring (it creeps at SNEAK.creepSpeed).
+    const go = SNEAK.creepSpeed * 3.2;
+    yield* this.along((t) => ({ x: from.x + dir * go * t, y: from.y - 20 * k * Math.sin(t * Math.PI) }), 3.2);
+    yield* this.wait(0.5);
+    this.release();
+    yield* this.hideHand();
+  }
+
   *sling() {
     const ax = this.ax;
     const scene = this.scene;
     scene.setEnergy(FULL);
     yield* this.until(() => ax.canCharge(), 2);
-    // Press right on the axolotl...
-    if (this.hand.alpha < 1) yield* this.showHand(ax.x + 60, ax.y + 40);
-    yield* this.move(() => ({ x: ax.x, y: ax.y }), 0.6);
+    yield* this.wait(0.6); // (so the glowing ring shows first)
+    // Press on the glowing ring, on the side away from where it will go...
+    const dir = ax.x > LEVEL.width - 600 ? -1 : 1;
+    const k = ax.baseScale / 0.5;
+    const onRing = () => ({ x: ax.x - dir * (MOVE.slingRingInner + MOVE.slingRingOuter) / 2 * k, y: ax.y + 15 * k });
+    if (this.hand.alpha < 1) yield* this.showHand(onRing().x - dir * 60, onRing().y + 40);
+    yield* this.move(onRing, 0.6);
     if (!ax.canCharge()) return;
     this.press();
     this.charging = true;
+    this.slingFrom = { x: this.hand.x, y: this.hand.y };
     ax.startCharge();
     scene.setSlowMo(MOVE.chargeSlowMo);
     // ...pull back (down and away from where it will go)...
-    const anchor = { x: ax.x, y: ax.y };
-    const dir = ax.x > LEVEL.width - 600 ? -1 : 1;
-    yield* this.move({ x: anchor.x - dir * 165, y: anchor.y + 70 }, 1.3);
+    const anchor = this.slingFrom;
+    yield* this.move({ x: anchor.x - dir * 150, y: anchor.y + 60 }, 1.3);
     yield* this.wait(0.6);
     // ...and let go.
     const ready = ax.mode === 'charge' && ax.power > 0.15;
     this.release();
-    if (ready) ax.launch();
+    if (ready) scene.launchSling();
     else ax.cancelCharge();
     yield* this.hideHand();
     yield* this.wait(1.2);
@@ -638,7 +665,9 @@ export default class LearnToPlay {
     if (this.pressed) {
       const ax = this.ax;
       if (this.charging) {
-        if (ax.mode === 'charge') ax.setPull(this.hand.x - ax.x, this.hand.y - ax.y);
+        // (pulled from where the hand pressed the ring, like a finger)
+        const from = this.slingFrom || ax;
+        if (ax.mode === 'charge') ax.setPull(this.hand.x - from.x, this.hand.y - from.y);
       } else {
         ax.guide(this.hand.x, this.hand.y);
       }
