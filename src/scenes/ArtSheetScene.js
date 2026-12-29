@@ -72,6 +72,6 @@ export default class ArtSheetScene extends Phaser.Scene {
       { view: 'portrait' },
     ], 0.62);
     this.row(648, 'Tails: hers, leaf (green), wavy (blue), round, fan', CHOICES.tail.map((t) => ({ ...s, look: { ...this.look, tail: t } })), 0.72);
-    this.items.push(this.add.text(this.scale.width - 20, 20, 'Tap for a new look', { fontFamily: FONT, fontSize: '20px', color: '#0b2a3a' }).setOrigin(1, 0));
+    this.items.push(this.add.text(this.scale.width - 20, this.scale.height - 16, 'Tap for a new look', { fontFamily: FONT, fontSize: '20px', color: '#0b2a3a' }).setOrigin(1, 1));
   }
 }
