@@ -19,7 +19,7 @@ export const CARD_FRAMES = ['Card_Frame_Bubbles', 'Card_Frame_Plants', 'Card_Fra
 const FONT = '"Arial Rounded MT Bold", Arial, sans-serif';
 
 const MORPH_NAMES = {
-  leucistic: 'Leucistic', wildType: 'Wild type', goldenAlbino: 'Golden albino',
+  sunny: 'Sunny', leucistic: 'Leucistic', wildType: 'Wild type', goldenAlbino: 'Golden albino',
   whiteAlbino: 'White albino', melanoid: 'Melanoid', copper: 'Copper',
   axanthic: 'Axanthic', lavender: 'Lavender',
 };

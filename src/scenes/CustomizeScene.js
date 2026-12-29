@@ -259,7 +259,7 @@ export default class CustomizeScene extends Phaser.Scene {
           const look = withMorph(L, m.id);
           return { look, view: 'portrait', selected: L.body === m.body && L.gills === m.gills && L.eyes === m.eyes };
         };
-        this.grid([MORPHS.slice(0, 4), MORPHS.slice(4), RARE_MORPHS].map((row) => row.map(pick)));
+        this.grid([MORPHS.slice(0, 5), MORPHS.slice(5), RARE_MORPHS].map((row) => row.map(pick)));
         break;
       }
       case 'gills':
@@ -276,8 +276,8 @@ export default class CustomizeScene extends Phaser.Scene {
         break;
       case 'tail':
         this.grid([
-          CHOICES.tail.slice(0, 2).map((v) => option({ tail: v }, 'side')),
-          CHOICES.tail.slice(2).map((v) => option({ tail: v }, 'side')),
+          CHOICES.tail.slice(0, 3).map((v) => option({ tail: v }, 'side')),
+          CHOICES.tail.slice(3).map((v) => option({ tail: v }, 'side')),
         ]);
         break;
       case 'eyes':

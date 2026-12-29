@@ -210,3 +210,17 @@ cover them.
 | `Find_BlackPearl.png` | 64 x 64 | A shiny black pearl with a green and purple sheen. Also the black pearl count. |
 | `Decor_Clam.png` | 150 x 136 | Decoration: an open pearl clam holding a white pearl. Earned by finding all 3 pearls in level 1. |
 | `Decor_BlackPearlClam.png` | 150 x 136 | Decoration: an open black-pearl clam holding a black pearl. Earned by finding 3 black pearls, from any levels. |
+
+## The axolotl (from her drawings)
+
+The axolotl itself is not a PNG: it's drawn from her three drawings (front, side and the two tails), traced into smooth vector shapes in `src/art/her/`:
+
+| File | What it holds |
+|---|---|
+| `front.svg` | The front drawing: head, six gills, eyes with their shines and lashes, smile, body and both arms. Used for resting, hiding and the dress-up pictures. |
+| `side.svg` | The side drawing, turned to face right: head, body, three gills (lying back along the neck, the way she drew them, which is the sneaking pose), four legs. |
+| `tails.svg` | The tails, each with its root at 0,0 and its tip at x 100: hers from the side drawing (`classic`), her green tail (`leaf`), her blue tail (`wavy`), and `round` and `fan` drawn in the same style. |
+
+They open in any drawing program (Inkscape is free). Each shape has an `id` the game looks for and a `data-paint` role: the game fills `body`, `fin`, `gill` and `eye` shapes with the colors picked on the dress-up screen, and the shapes ending in `-dark` and `-light` are her marker shading, laid over the part named in `data-clip`. To change a part, edit its shape and keep its `id`. The game makes every animation frame (tail wiggle, walking, gills slicking back, eating, sour, startled, tail wag) by moving these parts, so no extra frames need drawing. `?show=art` shows them all.
+
+A tail drawn the same way (root at the left, tip at the right) can be added to `tails.svg` as `tail-NAME` (its outer fin) and `tail-NAMEBand` (the stripe down the middle), with NAME added to the tail list in `src/art/axolotlLook.js` and `TAIL_SIZE` in `src/art/her/herArt.js`.

@@ -150,16 +150,16 @@ export default class Axolotl {
     const s = this.baseScale;
     if (this.mode === 'hide') {
       // Hiding: the face looks out at you; the mouth is under the eyes.
-      return new Phaser.Math.Vector2(this.hideHead.x, this.hideHead.y + 26 * s);
+      return new Phaser.Math.Vector2(this.hideHead.x, this.hideHead.y + 20 * s);
     }
     if (this.front && !this.faceKey) {
       // Resting pose: the head is nearest you, in the middle of the picture.
       const dx = (RESTING.head.x - RESTING.width / 2) * this.facing;
-      const dy = RESTING.head.y + 16 - RESTING.originY * RESTING.height;
+      const dy = RESTING.head.y + 19 - RESTING.originY * RESTING.height;
       return new Phaser.Math.Vector2(this.x + dx * s, this.y + dy * s);
     }
-    const lx = 104 * s * this.facing;
-    const ly = 10 * s;
+    const lx = 107 * s * this.facing;
+    const ly = 13 * s;
     const r = this.sprite.rotation;
     return new Phaser.Math.Vector2(
       this.x + lx * Math.cos(r) - ly * Math.sin(r),
@@ -171,8 +171,8 @@ export default class Axolotl {
   headPoint() {
     const s = this.baseScale;
     if (this.mode === 'hide') return new Phaser.Math.Vector2(this.hideHead.x, this.hideHead.y);
-    const lx = 64 * s * this.facing;
-    const ly = 2 * s;
+    const lx = 80 * s * this.facing;
+    const ly = 0;
     const r = this.sprite.rotation;
     return new Phaser.Math.Vector2(
       this.x + lx * Math.cos(r) - ly * Math.sin(r),
@@ -190,7 +190,7 @@ export default class Axolotl {
       const dy = RESTING.head.y - 8 - RESTING.originY * RESTING.height;
       return new Phaser.Math.Vector2(this.x + dx * s, this.y + dy * s);
     }
-    const lx = 62 * s * this.faceShown;
+    const lx = 78 * s * this.faceShown;
     const ly = -6 * s;
     const r = this.sprite.rotation;
     return new Phaser.Math.Vector2(

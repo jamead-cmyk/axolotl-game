@@ -1,9 +1,9 @@
 // axolotlLook.js: the choices on the customizing screen (design doc, section 7).
 //
 // A "look" is a small object saved in the browser, for example:
-//   { morph: 'leucistic', body: 0xf7d3de, gills: 0xe8537f, eyes: 0x2a1c22,
+//   { morph: 'sunny', body: 0xf6c22f, gills: 0xf2709a, eyes: 0x161214,
 //     gillShape: 'feathery', gillSize: 'medium', pattern: 'none',
-//     tail: 'pointy', eyeShape: 'round', eyeSize: 'medium' }
+//     tail: 'classic', eyeShape: 'round', eyeSize: 'medium' }
 //
 // The colors start from common real axolotl morphs. Picking a morph sets the
 // body, gill and eye colors together; each part can then be changed on its own.
@@ -12,6 +12,8 @@ import { RARE_MORPHS } from '../content/collection.js';
 
 // Common axolotl morphs: [body, gills, eyes].
 export const MORPHS = [
+  // Her drawing's own colors: golden yellow, pink gills (with orange in them), dark eyes.
+  { id: 'sunny',        body: 0xf6c22f, gills: 0xf2709a, eyes: 0x161214 },
   { id: 'leucistic',    body: 0xf7d3de, gills: 0xe8537f, eyes: 0x2a1c22 }, // pink-white, dark eyes, red gills
   { id: 'wildType',     body: 0x6d6b3c, gills: 0x5a3a4c, eyes: 0x1d1b12 }, // olive brown (gold flecks look nice here)
   { id: 'goldenAlbino', body: 0xf2c14e, gills: 0xf49a78, eyes: 0xe6a3a0 }, // golden yellow, peach gills, pale eyes
@@ -31,7 +33,9 @@ export const CHOICES = {
   gillShape: ['feathery', 'round', 'spiky'],
   gillSize: ['medium', 'small', 'big'],
   pattern: ['none', 'freckles', 'spots', 'flecks'],
-  tail: ['pointy', 'round', 'fan'],
+  // classic: the tail in her side drawing; leaf and wavy: her green and blue
+  // tail drawings; round and fan: drawn in the same style.
+  tail: ['classic', 'leaf', 'wavy', 'round', 'fan'],
   eyeShape: ['round', 'sleepy', 'sparkly'],
   eyeSize: ['medium', 'small', 'big'],
 };
@@ -47,15 +51,16 @@ export const COLORS = {
   eyes: MORPHS.map((m) => m.eyes),
 };
 
+// The starting look is her drawing, colors and all.
 export const DEFAULT_LOOK = Object.freeze({
-  morph: 'leucistic',
+  morph: 'sunny',
   body: MORPHS[0].body,
   gills: MORPHS[0].gills,
   eyes: MORPHS[0].eyes,
   gillShape: 'feathery',
   gillSize: 'medium',
   pattern: 'none',
-  tail: 'pointy',
+  tail: 'classic',
   eyeShape: 'round',
   eyeSize: 'medium',
 });
@@ -64,6 +69,8 @@ export const DEFAULT_LOOK = Object.freeze({
 export function normalizeLook(saved) {
   const look = { ...DEFAULT_LOOK };
   if (!saved || typeof saved !== 'object') return look;
+  // Older saves: the stand-in's pointy tail is now her own (classic) tail.
+  if (saved.tail === 'pointy') saved = { ...saved, tail: 'classic' };
   for (const key of Object.keys(CHOICES)) {
     const allowed = key === 'pattern' ? ALL_PATTERNS : CHOICES[key];
     if (allowed.includes(saved[key])) look[key] = saved[key];

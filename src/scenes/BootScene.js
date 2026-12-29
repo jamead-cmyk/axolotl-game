@@ -34,12 +34,13 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=sling shows the slingshot's glowing ring, a finger pressing it and pulling back with the aim line
 // locking onto a turtle's weak spot, and hits from the side and behind until the turtle leaves (nothing is saved).
 // ?show=done opens the end-of-level screen, to try its home tank, play again and home buttons.
+// ?show=art lays out every axolotl picture drawn from her drawings, in the saved look; tap for a random look (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
   hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene', clams: 'PlayScene',
   helmet: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', sling: 'PlayScene',
-  done: 'CompleteScene',
+  done: 'CompleteScene', art: 'ArtSheetScene',
 };
 const SHORTCUT_DATA = {
   dress: { next: 'TitleScene' },

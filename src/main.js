@@ -14,6 +14,7 @@ import FoodBookScene from './scenes/FoodBookScene.js';
 import HomeTankScene from './scenes/HomeTankScene.js';
 import AboutScene from './scenes/AboutScene.js';
 import CardScene from './scenes/CardScene.js';
+import ArtSheetScene from './scenes/ArtSheetScene.js';
 import { setupFullscreen } from './ui/fullscreen.js';
 
 const config = {
@@ -35,7 +36,7 @@ const config = {
   },
   // The first scene in the list starts first.
   scene: [BootScene, TitleScene, CustomizeScene, LevelStartScene, PlayScene, PauseScene, CompleteScene,
-    FoodBookScene, HomeTankScene, AboutScene, CardScene],
+    FoodBookScene, HomeTankScene, AboutScene, CardScene, ArtSheetScene],
 };
 
 const game = new Phaser.Game(config);
