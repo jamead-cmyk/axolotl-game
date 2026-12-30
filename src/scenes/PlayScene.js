@@ -2039,9 +2039,11 @@ export default class PlayScene extends Phaser.Scene {
         label.setText(ax.gillFlick > 0.05 ? 'Resting: gill flick!' : 'Resting: gills as she drew them');
         return;
       }
-      // Keep to open water: turn early near the ends of the stretch.
+      // Keep to open water: turn early near the ends of the stretch. (After
+      // resting it has sunk a little: it rises back gently, so the climb
+      // doesn't make it too quick to sneak.)
       const x = Phaser.Math.Clamp(ax.x + p.dir * p.lead, cx - 700, cx + 700);
-      ax.guide(x, y);
+      ax.guide(x, ax.y + Phaser.Math.Clamp(y - ax.y, -p.lead, p.lead));
       label.setText(ax.sneaking ? 'Sneaking: gills tucked, tail slow' : 'Swimming: tail sweeping fast');
     };
     this.events.on('update', onUpdate);
