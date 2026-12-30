@@ -91,8 +91,10 @@ import { clamPreview } from './clamPreview.js';
 // How far the pause button is from the right edge (the full-screen button is in the corner).
 const PAUSE_FROM_RIGHT = 130;
 
-// The movement guide at the start of a level run fades away over this many seconds.
-const MOVE_GUIDE_SECONDS = 5;
+// The movement guide at the start of a level run: fully shown for a moment,
+// then fading away over 5 seconds.
+const MOVE_GUIDE_HOLD = 1.5;
+const MOVE_GUIDE_FADE = 5;
 
 export default class PlayScene extends Phaser.Scene {
   constructor() {
@@ -592,13 +594,14 @@ export default class PlayScene extends Phaser.Scene {
 
   // At the start of a level run, once: rings and arrows around the axolotl
   // that show roughly where each move happens (sneak close in, swim farther
-  // out, how far a small dart and a big dart go), fading away over 5 seconds.
+  // out, how far a small dart and a big dart go): fully shown for a moment and
+  // then fading away over 5 seconds.
   // It doesn't come back during the run.
   showMoveGuide() {
     if (this.moveGuide) this.moveGuide.parts.forEach((p) => p.destroy());
     const style = (color) => ({
-      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '22px', color,
-      stroke: '#0b2a3a', strokeThickness: 5, align: 'center',
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '25px', color,
+      stroke: '#0b2a3a', strokeThickness: 6, align: 'center',
     });
     const gfx = this.add.graphics().setDepth(22);
     const sneak = this.add.text(0, 0, 'Sneak:\nhold close', style('#bfe6ff')).setOrigin(0.5).setDepth(22);
@@ -612,7 +615,7 @@ export default class PlayScene extends Phaser.Scene {
     const guide = this.moveGuide;
     if (!guide || guide.done) return;
     guide.time += realDt;
-    const t = guide.time / MOVE_GUIDE_SECONDS;
+    const t = Math.max(0, guide.time - MOVE_GUIDE_HOLD) / MOVE_GUIDE_FADE;
     if (t >= 1 || this.finished) {
       guide.parts.forEach((p) => p.destroy());
       guide.done = true;
@@ -638,9 +641,10 @@ export default class PlayScene extends Phaser.Scene {
     const arrow = (y, len, color) => {
       const x0 = ax.x + dir * ax.halfWidth * 0.6;
       const x1 = x0 + dir * len;
-      g.lineStyle(7, 0x0b2a3a, 0.5).lineBetween(x0, y, x1, y);
-      g.lineStyle(4, color, 1).lineBetween(x0, y, x1, y);
-      g.fillStyle(color, 1).fillTriangle(x1 + dir * 16, y, x1, y - 11, x1, y + 11);
+      g.lineStyle(11, 0x0b2a3a, 0.7).lineBetween(x0, y, x1, y);
+      g.fillStyle(0x0b2a3a, 0.7).fillTriangle(x1 + dir * 24, y, x1 - dir * 3, y - 17, x1 - dir * 3, y + 17);
+      g.lineStyle(6, color, 1).lineBetween(x0, y, x1, y);
+      g.fillStyle(color, 1).fillTriangle(x1 + dir * 19, y, x1, y - 13, x1, y + 13);
       return x1;
     };
     const ySmall = ax.y + sneakR * 0.45;
@@ -2164,10 +2168,14 @@ export default class PlayScene extends Phaser.Scene {
       for (let t = 0; t < 1.5 && (ax.mode === 'dash' || ax.mode === 'launch'); t += dt) yield;
       const d = Math.round(Phaser.Math.Distance.Between(x0, y0, ax.x, ax.y));
       const kind = mode === 'launch' ? 'big dart' : mode === 'dash' ? 'small dart' : 'no dart';
-      label.setText(`${what}: ${kind}, about ${d} px, ${Math.round(e0 - self.energy)} energy`);
+      const line = `${what}: ${kind}, about ${d} px, ${Math.round(e0 - self.energy)} energy`;
+      results.push(line);
+      label.setText(line);
     }
+    let results = [];
     function* script() {
       for (;;) {
+        results = [];
         // Set up in open water, heading right.
         self.setEnergy(60);
         self.setHealth(HEALTH.hearts * 4);
@@ -2175,9 +2183,9 @@ export default class PlayScene extends Phaser.Scene {
         ax.setMode('water');
         ax.vel.set(0, 0);
         self.lastTap = null;
-        label.setText('The movement guide (shown once as a level starts, fading over 5 seconds)');
+        label.setText('The movement guide (shown once as a level starts, then fades)');
         self.showMoveGuide();
-        yield* wait(5.4);
+        yield* wait(6.9);
 
         // 1. Hold far ahead: it swims after the finger.
         label.setText('Hold and move: it swims after your finger');
@@ -2237,8 +2245,9 @@ export default class PlayScene extends Phaser.Scene {
         up();
         const mode = ax.mode;
         for (let t = 0; t < 1.5 && (ax.mode === 'dash' || ax.mode === 'launch'); t += dt) yield;
-        label.setText(`Double tap: ${mode === 'launch' ? 'big dart' : mode}, about ${Math.round(ax.x - xStart)} px, ${Math.round(e0 - self.energy)} energy`);
-        yield* wait(2);
+        results.push(`Double tap: ${mode === 'launch' ? 'big dart' : mode}, about ${Math.round(ax.x - xStart)} px, ${Math.round(e0 - self.energy)} energy`);
+        label.setText(results.join('\n'));
+        yield* wait(4);
         hand.setAlpha(0);
 
         // 6. A double tap with too little energy: a wiggle, and the bar's flag shakes.
