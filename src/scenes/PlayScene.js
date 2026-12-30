@@ -57,6 +57,7 @@ import Axolotl from '../objects/Axolotl.js';
 import Turtle from '../objects/Turtle.js';
 import Hatchling from '../objects/Hatchling.js';
 import Foods from '../objects/Foods.js';
+import { angleOffFace } from '../objects/shrimpBrain.js';
 import Plants from '../objects/Plants.js';
 import BubbleTrap from '../objects/BubbleTrap.js';
 import { coverAt, powerGulpArea } from '../objects/hiding.js';
@@ -2264,13 +2265,17 @@ export default class PlayScene extends Phaser.Scene {
           label.setText(step.name);
           yield* wait(1.2);
           const at = { x: shrimp.pos.x, y: shrimp.pos.y };
+          const m = ax.mouth();
+          const off = Math.round(angleOffFace(shrimp, m));
+          const gap = Math.round(Phaser.Math.Distance.Between(m.x, m.y, shrimp.pos.x, shrimp.pos.y));
           yield* tap(at.x, at.y);
           if (step.taps === 2) {
             yield* wait(0.1);
             yield* tap(at.x, at.y);
           }
           for (let t = 0; t < 1.2 && shrimp.alive; t += dt) yield;
-          label.setText(`${step.name}: ${shrimp.alive ? 'missed, it darted away' : 'caught!'}`);
+          const how = shrimp.alive ? (shrimp.dartLeft > 0 || shrimp.rest > 0 ? 'missed, it darted away' : 'missed') : 'caught!';
+          label.setText(`${step.name}: ${how}\n(${off} degrees off its face, ${gap} px away)`);
           yield* wait(2);
         }
       }
