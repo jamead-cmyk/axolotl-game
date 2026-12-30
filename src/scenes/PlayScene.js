@@ -91,6 +91,9 @@ import { clamPreview } from './clamPreview.js';
 // How far the pause button is from the right edge (the full-screen button is in the corner).
 const PAUSE_FROM_RIGHT = 130;
 
+// The movement guide at the start of a level run fades away over this many seconds.
+const MOVE_GUIDE_SECONDS = 5;
+
 export default class PlayScene extends Phaser.Scene {
   constructor() {
     super('PlayScene');
@@ -582,6 +585,71 @@ export default class PlayScene extends Phaser.Scene {
     this.introTimer.remove();
     this.cameras.main.panEffect.reset();
     this.followAxolotl();
+    this.showMoveGuide();
+  }
+
+  // ---------- the movement guide (design doc, section 2) ----------
+
+  // At the start of a level run, once: rings and arrows around the axolotl
+  // that show roughly where each move happens (sneak close in, swim farther
+  // out, how far a small dart and a big dart go), fading away over 5 seconds.
+  // It doesn't come back during the run.
+  showMoveGuide() {
+    if (this.moveGuide) this.moveGuide.parts.forEach((p) => p.destroy());
+    const style = (color) => ({
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: '22px', color,
+      stroke: '#0b2a3a', strokeThickness: 5, align: 'center',
+    });
+    const gfx = this.add.graphics().setDepth(22);
+    const sneak = this.add.text(0, 0, 'Sneak:\nhold close', style('#bfe6ff')).setOrigin(0.5).setDepth(22);
+    const swim = this.add.text(0, 0, 'Swim: hold farther out', style('#ffffff')).setOrigin(0.5).setDepth(22);
+    const small = this.add.text(0, 0, 'Tap: small dart', style('#ffd23f')).setOrigin(0, 0.5).setDepth(22);
+    const big = this.add.text(0, 0, 'Flick or double-tap: big dart', style('#ff9db8')).setOrigin(0, 0.5).setDepth(22);
+    this.moveGuide = { time: 0, gfx, sneak, swim, small, big, parts: [gfx, sneak, swim, small, big] };
+  }
+
+  updateMoveGuide(realDt) {
+    const guide = this.moveGuide;
+    if (!guide || guide.done) return;
+    guide.time += realDt;
+    const t = guide.time / MOVE_GUIDE_SECONDS;
+    if (t >= 1 || this.finished) {
+      guide.parts.forEach((p) => p.destroy());
+      guide.done = true;
+      return;
+    }
+    // Clear at first, then fading faster toward the end.
+    const alpha = 1 - t * t;
+    const ax = this.axolotl;
+    const k = this.ringScale();
+    const g = guide.gfx;
+    g.clear();
+    const sneakR = SNEAK.creepRadius * k;
+    const swimR = sneakR * 2.2;
+    // Sneak zone: a soft blue disk. Swim zone: a wider white ring around it.
+    g.fillStyle(0x8fd3ff, 0.16).fillCircle(ax.x, ax.y, sneakR);
+    g.lineStyle(4 * Math.sqrt(k), 0x8fd3ff, 0.85).strokeCircle(ax.x, ax.y, sneakR);
+    g.fillStyle(0xffffff, 0.06).fillCircle(ax.x, ax.y, swimR);
+    g.lineStyle(3 * Math.sqrt(k), 0xffffff, 0.6).strokeCircle(ax.x, ax.y, swimR);
+    guide.sneak.setPosition(ax.x, ax.y - sneakR * 0.62);
+    guide.swim.setPosition(ax.x, ax.y - (sneakR + swimR) / 2);
+    // The darts: arrows as long as each one goes, the way it faces.
+    const dir = ax.facing || 1;
+    const arrow = (y, len, color) => {
+      const x0 = ax.x + dir * ax.halfWidth * 0.6;
+      const x1 = x0 + dir * len;
+      g.lineStyle(7, 0x0b2a3a, 0.5).lineBetween(x0, y, x1, y);
+      g.lineStyle(4, color, 1).lineBetween(x0, y, x1, y);
+      g.fillStyle(color, 1).fillTriangle(x1 + dir * 16, y, x1, y - 11, x1, y + 11);
+      return x1;
+    };
+    const ySmall = ax.y + sneakR * 0.45;
+    const yBig = ax.y + sneakR * 0.95;
+    const smallEnd = arrow(ySmall, this.dashReach(), 0xffd23f);
+    const bigEnd = arrow(yBig, ax.launchReach(), 0xff9db8);
+    guide.small.setOrigin(dir > 0 ? 1 : 0, 1).setPosition(smallEnd, ySmall - 8);
+    guide.big.setOrigin(dir > 0 ? 1 : 0, 1).setPosition(bigEnd, yBig - 8);
+    guide.parts.forEach((p) => p.setAlpha(alpha));
   }
 
   followAxolotl() {
@@ -2107,7 +2175,9 @@ export default class PlayScene extends Phaser.Scene {
         ax.setMode('water');
         ax.vel.set(0, 0);
         self.lastTap = null;
-        yield* wait(0.6);
+        label.setText('The movement guide (shown once as a level starts, fading over 5 seconds)');
+        self.showMoveGuide();
+        yield* wait(5.4);
 
         // 1. Hold far ahead: it swims after the finger.
         label.setText('Hold and move: it swims after your finger');
@@ -2860,6 +2930,7 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   drawAim(time = this.time.now) {
+    this.updateMoveGuide(this.game.loop.delta / 1000);
     this.drawRings(time);
     this.drawSpots(time);
   }
