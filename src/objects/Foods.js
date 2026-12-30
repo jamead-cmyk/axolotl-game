@@ -38,7 +38,7 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL, SNEAK } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
-import { initShrimp, resetShrimp, updateShrimp, inFrontOfShrimp } from './shrimpBrain.js';
+import { initShrimp, resetShrimp, updateShrimp, inFrontOfShrimp, angleOffFace } from './shrimpBrain.js';
 import { powerGulpArea } from './hiding.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
@@ -205,20 +205,31 @@ export default class Foods {
 
   // The pounce (design doc, section 2, "Sneak"): the prey (a good food that
   // darts away, like a cherry shrimp) the axolotl would pounce on for a quick
-  // tap at (x, y), or null. It has to be close to the mouth, and the tap right
-  // on it or roughly toward it.
-  pounceTarget(axolotl, x, y) {
+  // dart toward (x, y), or null. It has to be close to the mouth, and the dart
+  // aimed right on it or roughly toward it. Which dart works depends on the side
+  // the axolotl comes from (December 30, 2026): from in front of its face (within
+  // SNEAK.pounceFront degrees) only a big dart pounces; from 90 degrees or more
+  // off its face a small dart does too; in between a small dart only from very
+  // close. big: is this a big dart (a flick or a double tap)?
+  pounceTarget(axolotl, x, y, big = false) {
     const mouth = axolotl.mouth();
     const k = axolotl.baseScale / 0.5;
     const tapDir = Math.atan2(y - axolotl.y, x - axolotl.x);
     let best = null;
     let bestD = SNEAK.pounceReach * k;
     for (const item of this.items) {
-      if (!item.alive || !item.info.dart || !item.info.good || item.captured || item.trapped || item.dartLeft > 0) continue;
+      if (!item.alive || !item.info.dart || !item.info.good || item.captured || item.trapped) continue;
+      // Already darting away: only a big dart right as it starts (a double tap's second tap).
+      if (item.dartLeft > 0 && !(big && item.dartLeft > SHRIMP.dartTime - SNEAK.pounceStartled)) continue;
       const px = item.pos.x + item.pull.x;
       const py = item.pos.y + item.pull.y;
       const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, px, py);
       if (d > bestD) continue;
+      if (!big) {
+        const off = angleOffFace(item, mouth);
+        if (off < SNEAK.pounceFront) continue;
+        if (off < SNEAK.pounceSide && d > SNEAK.pounceReach * k * SNEAK.pounceMidReach) continue;
+      }
       const onIt = Phaser.Math.Distance.Between(x, y, px, py) < SNEAK.pounceTapNear * k;
       const toward = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(py - axolotl.y, px - axolotl.x) - tapDir)) <
         (SNEAK.pounceAngle * Math.PI) / 180;
@@ -232,6 +243,12 @@ export default class Foods {
   // Pounce on it: it freezes (can't dart) until it's caught or a moment passes.
   pounce(item) {
     item.pouncedUntil = (this.now || 0) + SNEAK.pounceTime;
+    // (A big dart can catch one that just started to dart: it stops right there.)
+    if (item.dartLeft > 0) {
+      item.dartLeft = 0;
+      item.dartVel.x = 0;
+      item.dartVel.y = 0;
+    }
   }
 
   update(dt, time, axolotl) {

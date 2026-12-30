@@ -32,6 +32,8 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // the dry countdown runs out and the practice starts over, as the level would (nothing is saved).
 // ?show=creep creeps up on a snapping turtle (its "?" fills slowly, from half as far), swims at it (the "?" fills fast),
 // then creeps head-on at a cherry shrimp until it darts, then creeps in again and pounces on one with a tap (nothing is saved).
+// ?show=pounce darts at a cherry shrimp from close by: head-on with one tap (it darts away), head-on with a double tap
+// (caught), and from its side with one tap (caught) (nothing is saved).
 // ?show=controls shows each one-finger move with a pretend finger: hold far to swim, hold close to sneak,
 // tap for a small dart, flick for a big dart, double-tap for a big dart, and a double tap without enough
 // energy (just a wiggle); a label says what the game saw and how far each dart went (nothing is saved).
@@ -42,7 +44,7 @@ const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
   hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene', clams: 'PlayScene',
-  helmet: 'PlayScene', helmetwater: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', controls: 'PlayScene', sling: 'PlayScene',
+  helmet: 'PlayScene', helmetwater: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', pounce: 'PlayScene', controls: 'PlayScene', sling: 'PlayScene',
   done: 'CompleteScene', art: 'ArtSheetScene',
 };
 const SHORTCUT_DATA = {
@@ -68,6 +70,7 @@ const SHORTCUT_DATA = {
   far: { farPreview: true },
   creep: { creepPreview: true },
   controls: { controlsPreview: true },
+  pounce: { pouncePreview: true },
   sling: { controlsPreview: true }, // (the slingshot is gone: its old link shows the new controls)
   done: { seconds: 300, level: 1 },
 };

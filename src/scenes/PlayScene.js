@@ -4,7 +4,7 @@
 //   - Press and hold to guide the axolotl: it swims after the finger. Hold the
 //     finger close to it (inside a faint ring) and it sneaks. Let go and it rests.
 //   - It eats food it touches. Red bloodworms and pink-brown earthworms are good.
-//     Bad foods (hydra, bottle caps, spiny shrimp, trumpet snails) cost a quarter heart.
+//     Bad foods (bottle caps, spiny shrimp, trumpet snails; hydra in later levels) cost a quarter heart.
 //   - The energy bar in the top-left corner, four hearts just right of it.
 //     Bad food and bites cost a quarter heart each; a rare find gives a whole heart back. Out of hearts,
 //     it looks worried, swims to the nearest plant and hides there 15 seconds
@@ -169,11 +169,15 @@ export default class PlayScene extends Phaser.Scene {
     // finger and a label (nothing is saved).
     this.creepPreviewOn = Boolean(data.creepPreview);
     this.controlsPreviewOn = Boolean(data.controlsPreview);
+    // ?show=pounce: catching a cherry shrimp with a dart from close by: head-on
+    // a small dart misses (it darts away), head-on a double tap catches it, and
+    // from its side a small dart catches it (nothing is saved).
+    this.pouncePreviewOn = Boolean(data.pouncePreview);
     this.startData = data;
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
       this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
       this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn ||
-      this.helmetPreviewOn || this.farPreviewOn || this.creepPreviewOn || this.controlsPreviewOn;
+      this.helmetPreviewOn || this.farPreviewOn || this.creepPreviewOn || this.controlsPreviewOn || this.pouncePreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): take away the "hiding in a pot" muffle.
@@ -301,10 +305,11 @@ export default class PlayScene extends Phaser.Scene {
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
         || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn || this.helmetPreviewOn || this.farPreviewOn
-        || this.creepPreviewOn || this.controlsPreviewOn
+        || this.creepPreviewOn || this.controlsPreviewOn || this.pouncePreviewOn
         ? null : new LearnToPlay(this);
       if (this.creepPreviewOn) this.time.delayedCall(300, () => this.creepPreview());
       if (this.controlsPreviewOn) this.time.delayedCall(300, () => this.controlsPreview());
+      if (this.pouncePreviewOn) this.time.delayedCall(300, () => this.pouncePreview());
       if (this.wigglePreviewOn) this.time.delayedCall(300, () => this.wigglePreview());
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
@@ -883,8 +888,15 @@ export default class PlayScene extends Phaser.Scene {
     }
     const len = Math.hypot(dirX, dirY) || 1;
     ax.aim.set(dirX / len, dirY / len);
-    const help = this.assistAim();
-    if (help) ax.aim.copy(help.dir);
+    // Close to a shrimp and aimed roughly at it (or tapped on it): a big dart
+    // pounces from any side, even head-on (design doc, section 2, "Sneak").
+    const aimAt = opts.tapAt || { x: ax.x + ax.aim.x * 120, y: ax.y + ax.aim.y * 120 };
+    const prey = this.foods.pounceTarget(ax, aimAt.x, aimAt.y, true);
+    const help = prey ? null : this.assistAim();
+    if (prey) {
+      this.foods.pounce(prey);
+      ax.aim.set(prey.pos.x + prey.pull.x - ax.x, prey.pos.y + prey.pull.y - ax.y).normalize();
+    } else if (help) ax.aim.copy(help.dir);
     ax.launch();
     this.showDartMark(ax.aim, help, opts);
     this.dartCount = (this.dartCount || 0) + 1;
@@ -2177,12 +2189,12 @@ export default class PlayScene extends Phaser.Scene {
       } else if (stage === 2 || stage === 3) {
         const m = ax.mouth();
         const gap = shrimp ? Phaser.Math.Distance.Between(m.x, m.y, shrimp.pos.x, shrimp.pos.y) : 0;
-        // Stage 3: close enough, a quick tap on it pounces.
+        // Stage 3: close enough and head-on, a big dart (a double tap) on it pounces.
         if (stage === 3 && !pounced && shrimp && shrimp.alive && gap < 140 * this.ringScale()) {
           pounced = true;
           this.previewFinger = null;
           ax.stopGuiding();
-          this.tapDash(shrimp.pos.x, shrimp.pos.y);
+          this.bigDart(shrimp.pos.x - ax.x, shrimp.pos.y - ax.y, { tapAt: { x: shrimp.pos.x, y: shrimp.pos.y } });
         }
         if (!pounced) {
           this.previewFinger = { x: ax.x + 45, y: 520 };
@@ -2192,7 +2204,7 @@ export default class PlayScene extends Phaser.Scene {
         if (stage === 2) {
           label.setText(darted ? 'Kept creeping at its face: it darted away' : 'Creeping head-on: it lets you get closer...');
         } else {
-          label.setText(shrimp && !shrimp.alive ? 'Pounced: caught!' : pounced ? 'Close: tap on it to pounce' : 'Creeping in head-on again...');
+          label.setText(shrimp && !shrimp.alive ? 'Pounced: caught!' : pounced ? 'Close and head-on: a big dart pounces' : 'Creeping in head-on again...');
         }
         if ((shrimp && !shrimp.alive) || darted) left = Math.min(left, 1.5);
         if (left <= 0 && stage === 2) {
@@ -2206,6 +2218,71 @@ export default class PlayScene extends Phaser.Scene {
     };
     this.events.on('update', onUpdate);
     this.events.once('shutdown', () => { this.events.off('update', onUpdate); this.previewFinger = null; });
+  }
+
+  // ?show=pounce: a cherry shrimp hovers in open water, facing left, and the
+  // axolotl comes at it from close by, three ways, through the same tap code as
+  // a finger: (1) head-on, one tap (a small dart): it darts away; (2) head-on, a
+  // double tap (a big dart): caught; (3) from straight above (90 degrees off its
+  // face), one tap: caught. A label says what happened. Then it starts over.
+  pouncePreview() {
+    const ax = this.axolotl;
+    const cam = this.cameras.main;
+    const label = this.previewLabel();
+    const sx = 2300;
+    const sy = 600;
+    let dt = 0;
+    let shrimp = null;
+    const self = this;
+    const pointerAt = (wx, wy) => ({ id: 'pretend', x: wx - cam.worldView.x, y: wy - cam.worldView.y });
+    function* wait(sec) { for (let t = 0; t < sec; t += dt) yield; }
+    function* tap(wx, wy) {
+      self.onTap(pointerAt(wx, wy));
+      self.tapHint(wx, wy, 1);
+      yield* wait(0.08);
+    }
+    const plan = [
+      { name: 'Head-on, one tap (small dart)', from: [-140, 0], taps: 1 },
+      { name: 'Head-on, double tap (big dart)', from: [-140, 0], taps: 2 },
+      { name: 'From its side, one tap (small dart)', from: [0, -130], taps: 1 },
+    ];
+    function* script() {
+      for (;;) {
+        for (const step of plan) {
+          if (shrimp && shrimp.alive) self.foods.eat(shrimp, Infinity);
+          self.setEnergy(60);
+          self.lastTap = null;
+          shrimp = self.foods.add('cherryShrimp', sx, sy);
+          if (!shrimp) return;
+          shrimp.respawnIn = Infinity;
+          shrimp.dir = -1; // facing left
+          shrimp.tilt = 0;
+          ax.sprite.setPosition(sx + step.from[0] - 40, sy + step.from[1]);
+          ax.setMode('water');
+          ax.vel.set(0, 0);
+          ax.facing = step.from[0] < 0 ? 1 : ax.facing;
+          label.setText(step.name);
+          yield* wait(1.2);
+          const at = { x: shrimp.pos.x, y: shrimp.pos.y };
+          yield* tap(at.x, at.y);
+          if (step.taps === 2) {
+            yield* wait(0.1);
+            yield* tap(at.x, at.y);
+          }
+          for (let t = 0; t < 1.2 && shrimp.alive; t += dt) yield;
+          label.setText(`${step.name}: ${shrimp.alive ? 'missed, it darted away' : 'caught!'}`);
+          yield* wait(2);
+        }
+      }
+    }
+    const run = script();
+    const onUpdate = (time, delta) => {
+      if (!ax.sprite.active) return;
+      dt = delta / 1000;
+      run.next();
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
   }
 
   // ?show=controls: each one-finger move in turn, done by a pretend finger that

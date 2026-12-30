@@ -10,7 +10,7 @@
 //   swim   - hold and move
 //   rest   - let go
 //   floor  - guide it down to walk on the sand
-//   eat    - swim into worms and little snails; skip hydra, bottle caps and big pointy snails
+//   eat    - swim into worms and little snails; skip bottle caps and big pointy snails
 //   creep  - keep the finger close and it creeps quietly (sneaking); tap a close shrimp to pounce
 //   dash   - a quick tap just ahead: a small dart
 //   jump   - guide it up past the water
@@ -72,15 +72,15 @@ const STEPS = [
   },
   {
     // (The snails are swap-in drawings, public/assets/drawings/.)
-    id: 'eat', icons: [ART.bloodworm, ART.earthworm, 'Food_Snail_Bladder', ART.hydra, ART.bottleCap, 'Food_Bad_Snail_Trumpet'],
-    bad: [false, false, false, true, true, true],
-    touch: 'Eat worms and little snails. Skip hydra, bottle caps and big pointy snails.',
-    mouse: 'Eat worms and little snails. Skip hydra, bottle caps and big pointy snails.',
+    id: 'eat', icons: [ART.bloodworm, ART.earthworm, 'Food_Snail_Bladder', ART.bottleCap, 'Food_Bad_Snail_Trumpet'],
+    bad: [false, false, false, true, true],
+    touch: 'Eat worms and little snails. Skip bottle caps and big pointy snails.',
+    mouse: 'Eat worms and little snails. Skip bottle caps and big pointy snails.',
   },
   {
     id: 'creep', icons: [ART.axolotlSwim, ART.cherryShrimp],
-    touch: 'Keep your finger close and it creeps quietly. Turtles barely notice, and shrimp let you get close. Then tap on one to pounce!',
-    mouse: 'Keep the mouse close and it creeps quietly. Turtles barely notice, and shrimp let you get close. Then click on one to pounce!',
+    touch: 'Keep your finger close and it creeps quietly. Turtles barely notice, and shrimp let you get close. Then tap one from the side to pounce, or double-tap one head-on!',
+    mouse: 'Keep the mouse close and it creeps quietly. Turtles barely notice, and shrimp let you get close. Then click one from the side to pounce, or double-click one head-on!',
   },
   {
     id: 'dash', icons: [ART.dashTrail],

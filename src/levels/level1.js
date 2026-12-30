@@ -196,14 +196,10 @@ export const LEVEL1 = {
     { type: 'earthworm', x: 4800, y: 400 },
 
     // Bad foods (design doc, section 4, "Hydra and bottle caps").
-    // Hydra stand on the sand (the y doesn't matter: they're placed on it),
-    // outside the pots so a hiding axolotl never bumps one.
-    // (The first one is past the sand that Learn to play walks along, x 990 to 1250.)
-    { type: 'hydra', x: 1440, y: 2000 },
-    { type: 'hydra', x: 2300, y: 2000 },
-    { type: 'hydra', x: 3000, y: 2000 },
-    { type: 'hydra', x: 3560, y: 2000 },
-    { type: 'hydra', x: 3960, y: 2000 },
+    // No hydra in level 1 (December 30, 2026, play testing: hard to see, and they
+    // didn't add much); they're kept for later levels. A level adds them like
+    // this, on the sand (the y doesn't matter), outside the pots:
+    //   { type: 'hydra', x: 1440, y: 2000 },
     // Bottle caps are rare: two of them, drifting down now and then from the top.
     { type: 'bottleCap', x: 2560, y: 0 },
     { type: 'bottleCap', x: 3900, y: 0 },

@@ -59,6 +59,17 @@ export function headingOf(item) {
   return { x: item.dir * Math.cos(item.tilt), y: item.dir * Math.sin(item.tilt) };
 }
 
+// How far off the shrimp's face this point is, in degrees: 0 right in front
+// of its face, 90 at its side, 180 right behind it.
+export function angleOffFace(item, point) {
+  const dx = point.x - item.pos.x;
+  const dy = point.y - item.pos.y;
+  const d = Math.hypot(dx, dy) || 0.001;
+  const h = headingOf(item);
+  const c = Math.max(-1, Math.min(1, (dx * h.x + dy * h.y) / d));
+  return (Math.acos(c) * 180) / Math.PI;
+}
+
 // Is this point (the axolotl's mouth) in front of the shrimp's face?
 export function inFrontOfShrimp(item, mouth) {
   const dx = mouth.x - item.pos.x;

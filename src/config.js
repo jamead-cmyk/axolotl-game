@@ -494,6 +494,13 @@ export const SNEAK = {
   pounceTapNear: 90,     // a tap this close to the prey counts as "right on it"
   pounceGrab: 1.6,       // during the pounce, the prey is caught once the mouth is this many suction radii away
   pounceTime: 0.6,       // seconds the prey stays frozen, waiting to be caught, before it can dart again
+  // Which pounce works depends on where the axolotl is, seen from the shrimp's
+  // face (December 30, 2026, play testing; 0 degrees = right in front of its face):
+  pounceFront: 60,       // within this of its face (the 120-degree front): only a big dart pounces
+  pounceSide: 90,        // this far or more off its face (the sides and behind): a small dart pounces too
+  pounceMidReach: 0.5,   // in between (60 to 90 degrees): a small dart pounces only from this share of pounceReach
+  pounceStartled: 0.3,   // a big dart can still pounce on a shrimp that started darting this many seconds ago
+                         // (so a double tap works: its first tap's small dart startles a shrimp head-on)
 };
 
 // The home tank (design doc, section 16, "Coming back").
