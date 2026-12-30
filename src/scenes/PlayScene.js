@@ -1470,13 +1470,13 @@ export default class PlayScene extends Phaser.Scene {
     if (this.finished || this.ceremony || this.levelStage >= LEVEL_GROWTH.sizes.length - 1) return;
     const ax = this.axolotl;
     this.levelStage += 1;
+    const full = this.levelStage === LEVEL_GROWTH.sizes.length - 1;
     ax.setLevelSize(LEVEL_GROWTH.sizes[this.levelStage], true);
     this.effects.growBurst(ax.x, ax.y);
     // Happy about it: a happy wiggle and little hearts floating up from its head.
     ax.happyWiggle('rare');
     this.floatHearts(full ? 7 : 5);
     this.setEnergy(this.maxEnergy * LEVEL_GROWTH.resetTo);
-    const full = this.levelStage === LEVEL_GROWTH.sizes.length - 1;
     // A word near the top, for a moment.
     const W = this.scale.width;
     const text = this.add.text(W / 2, 250, full ? 'Full size!\nTurtles leave you alone' : 'Growing!', {
