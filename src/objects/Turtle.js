@@ -201,8 +201,9 @@ export default class Turtle {
         }
         if (!sees) this.setState('patrol');
         else if (this.timer <= 0) {
-          // Too big to bother with: an adult just gets a look, then the turtle swims off.
-          if (ax.size >= 2 && !GROWN.adultChased) this.backOff(ax, 2.5);
+          // Too big to bother with: at its full size for the level (December 30,
+          // 2026), the axolotl just gets a look, then the turtle swims off.
+          if (ax.atLevelMax) this.backOff(ax, 2.5, THREAT.patrolSpeed * 1.4);
           else this.setState('chase', THREAT.giveUpTime * this.chaseShare(ax, 'giveUp'));
         }
         break;

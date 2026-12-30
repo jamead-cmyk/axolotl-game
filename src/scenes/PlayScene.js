@@ -46,7 +46,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE, SHORE, HELMET } from '../config.js';
+import { LEVEL_GROWTH, LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE, SHORE, HELMET } from '../config.js';
 import { LEVEL1, floorAt, BANK_X } from '../levels/level1.js';
 import { addSand } from '../art/drawSand.js';
 import Chest from '../objects/Chest.js';
@@ -174,11 +174,14 @@ export default class PlayScene extends Phaser.Scene {
     // a small dart misses (it darts away), head-on a double tap catches it, and
     // from its side a small dart catches it (nothing is saved).
     this.pouncePreviewOn = Boolean(data.pouncePreview);
+    // ?show=levelgrow: the energy bar fills quickly so the axolotl grows from half
+    // size to full in two steps, then a turtle swims off from it (nothing is saved).
+    this.levelGrowPreviewOn = Boolean(data.levelGrowPreview);
     this.startData = data;
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
       this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
       this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn ||
-      this.helmetPreviewOn || this.farPreviewOn || this.creepPreviewOn || this.controlsPreviewOn || this.pouncePreviewOn;
+      this.helmetPreviewOn || this.farPreviewOn || this.creepPreviewOn || this.controlsPreviewOn || this.pouncePreviewOn || this.levelGrowPreviewOn;
     initSounds(this);
     music.play('level');
     // Leaving the level (restart, home, finish): take away the "hiding in a pot" muffle.
@@ -225,6 +228,13 @@ export default class PlayScene extends Phaser.Scene {
     this.lastTap = null;                     // the last quick tap, for double taps
 
     this.axolotl = new Axolotl(this, LEVEL1.start.x, LEVEL1.start.y, this.save.growthStep);
+    // Growing within the level (design doc, section 5): a level run starts at
+    // half size and grows each time the energy bar fills (not while learning to
+    // play or in the practice tanks, except ?show=levelgrow).
+    this.levelGrowthOn = !this.learnMode || this.levelGrowPreviewOn;
+    this.levelStage = 0;
+    this.axolotl.levelGrowthOn = this.levelGrowthOn;
+    if (this.levelGrowthOn) this.axolotl.setLevelSize(LEVEL_GROWTH.sizes[0], false);
     // A GFP axolotl (a rare morph, design doc section 16) has a soft green glow.
     this.gfpGlow = glows(this.save.look)
       ? this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a).setBlendMode(Phaser.BlendModes.ADD)
@@ -243,7 +253,7 @@ export default class PlayScene extends Phaser.Scene {
     this.pendingBubble = null; // a tap waiting to see if it's half of a double tap
     // The turtles and hatchlings stay away while learning to play.
     const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn || this.dashHitPreviewOn ||
-      this.creepPreviewOn;
+      this.creepPreviewOn || this.levelGrowPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
     this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
     // The pirate chest bubbler, and red claw crabs on the shore (not while learning to play).
@@ -306,11 +316,12 @@ export default class PlayScene extends Phaser.Scene {
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
         || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn || this.helmetPreviewOn || this.farPreviewOn
-        || this.creepPreviewOn || this.controlsPreviewOn || this.pouncePreviewOn
+        || this.creepPreviewOn || this.controlsPreviewOn || this.pouncePreviewOn || this.levelGrowPreviewOn
         ? null : new LearnToPlay(this);
       if (this.creepPreviewOn) this.time.delayedCall(300, () => this.creepPreview());
       if (this.controlsPreviewOn) this.time.delayedCall(300, () => this.controlsPreview());
       if (this.pouncePreviewOn) this.time.delayedCall(300, () => this.pouncePreview());
+      if (this.levelGrowPreviewOn) this.time.delayedCall(300, () => this.levelGrowPreview());
       if (this.wigglePreviewOn) this.time.delayedCall(300, () => this.wigglePreview());
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
@@ -1443,6 +1454,68 @@ export default class PlayScene extends Phaser.Scene {
   setEnergy(value) {
     this.energy = Phaser.Math.Clamp(value, 0, this.maxEnergy);
     this.meter.set(this.energy, this.maxEnergy);
+    // A full bar grows it a step within the level (checked next frame, in update).
+    if (this.levelGrowthOn && this.levelStage < LEVEL_GROWTH.sizes.length - 1 && this.energy >= this.maxEnergy) {
+      this.levelGrowDue = true;
+    }
+  }
+
+  // ---------- growing within the level (design doc, section 5) ----------
+
+  // The energy bar filled up: grow a step (half size, then three quarters, then
+  // full size for the level), and the bar drops back to 20%. At full size the
+  // snapping turtles leave it alone.
+  levelGrow() {
+    this.levelGrowDue = false;
+    if (this.finished || this.ceremony || this.levelStage >= LEVEL_GROWTH.sizes.length - 1) return;
+    const ax = this.axolotl;
+    this.levelStage += 1;
+    ax.setLevelSize(LEVEL_GROWTH.sizes[this.levelStage], true);
+    this.effects.growBurst(ax.x, ax.y);
+    this.setEnergy(this.maxEnergy * LEVEL_GROWTH.resetTo);
+    const full = this.levelStage === LEVEL_GROWTH.sizes.length - 1;
+    // A word near the top, for a moment.
+    const W = this.scale.width;
+    const text = this.add.text(W / 2, 250, full ? 'Full size!\nTurtles leave you alone' : 'Growing!', {
+      fontFamily: 'Arial Rounded MT Bold, Arial, sans-serif', fontSize: full ? '46px' : '56px', color: '#8dff6a',
+      stroke: '#14421f', strokeThickness: 8, align: 'center',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(890).setScale(0.3).setAlpha(0);
+    this.tweens.add({
+      targets: text, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut',
+      onComplete: () => this.tweens.add({
+        targets: text, y: 220, alpha: 0, delay: full ? 1400 : 700, duration: 400, ease: 'Sine.easeIn',
+        onComplete: () => text.destroy(),
+      }),
+    });
+  }
+
+  // ?show=levelgrow: the bar fills every few seconds so the axolotl grows from
+  // half size to three quarters to full; then a turtle comes by and swims off
+  // from it. Then it starts over. Nothing is saved.
+  levelGrowPreview() {
+    const ax = this.axolotl;
+    const label = this.previewLabel();
+    const turtle = this.turtles[0];
+    for (const other of this.turtles) if (other !== turtle) other.look.container.setPosition(LEVEL.width - 200, 700);
+    const cx = 2300;
+    ax.sprite.setPosition(cx, 560);
+    ax.setMode('water');
+    if (turtle) turtle.look.container.setPosition(cx + 1400, 600);
+    const show = () => label.setText(`Size: ${Math.round(LEVEL_GROWTH.sizes[this.levelStage] * 100)}% of full` +
+      (ax.atLevelMax ? ' (turtles leave it alone)' : ''));
+    show();
+    let n = 0;
+    this.time.addEvent({
+      delay: 2500,
+      loop: true,
+      callback: () => {
+        n += 1;
+        if (n <= 2) this.setEnergy(this.maxEnergy);
+        if (n === 3 && turtle) turtle.look.container.setPosition(ax.x + 420, ax.y);
+        this.time.delayedCall(100, show);
+        if (n === 7) this.scene.restart({ levelGrowPreview: true });
+      },
+    });
   }
 
   // ---------- eating (Foods calls these) ----------
@@ -2243,9 +2316,10 @@ export default class PlayScene extends Phaser.Scene {
       yield* wait(0.08);
     }
     const plan = [
-      { name: 'Head-on, one tap (small dart)', from: [-140, 0], taps: 1 },
-      { name: 'Head-on, double tap (big dart)', from: [-140, 0], taps: 2 },
-      { name: 'From its side, one tap (small dart)', from: [0, -130], taps: 1 },
+      // (from: where the axolotl's middle starts, next to the shrimp; it faces right)
+      { name: 'Head-on, one tap (small dart)', from: [-150, 0], taps: 1 },
+      { name: 'Head-on, double tap (big dart)', from: [-150, 0], taps: 2 },
+      { name: 'From its side, one tap (small dart)', from: [-60, -110], taps: 1 },
     ];
     function* script() {
       for (;;) {
@@ -2258,12 +2332,21 @@ export default class PlayScene extends Phaser.Scene {
           shrimp.respawnIn = Infinity;
           shrimp.dir = -1; // facing left
           shrimp.tilt = 0;
-          ax.sprite.setPosition(sx + step.from[0] - 40, sy + step.from[1]);
+          ax.sprite.setPosition(sx + step.from[0], sy + step.from[1]);
           ax.setMode('water');
           ax.vel.set(0, 0);
-          ax.facing = step.from[0] < 0 ? 1 : ax.facing;
+          ax.facing = 1;
           label.setText(step.name);
-          yield* wait(1.2);
+          // Hold still beside it, side on (a finger just in front, so it doesn't
+          // turn to face you and rest), then let go and tap.
+          for (let t = 0; t < 1.2; t += dt) {
+            ax.sprite.setPosition(sx + step.from[0], sy + step.from[1]);
+            ax.vel.set(0, 0);
+            ax.facing = 1;
+            ax.guide(ax.x + 8, ax.y);
+            yield;
+          }
+          ax.stopGuiding();
           const at = { x: shrimp.pos.x, y: shrimp.pos.y };
           const m = ax.mouth();
           const off = Math.round(angleOffFace(shrimp, m));
@@ -2855,7 +2938,7 @@ export default class PlayScene extends Phaser.Scene {
     showGrowUp(this, {
       stage,
       fromScale: ax.baseScale,
-      toScale: scaleFor(this.save.growthStep),
+      toScale: scaleFor(this.save.growthStep) * (ax.levelSize ?? 1),
       onDone: () => {
         this.ceremony = false;
         ax.setGrowth(this.save.growthStep, true);
@@ -3061,6 +3144,7 @@ export default class PlayScene extends Phaser.Scene {
 
     // The finger close to the axolotl: it creeps (design doc, section 2, "Sneak").
     this.updateCreep();
+    if (this.levelGrowDue) this.levelGrow();
     ax.update(dt, time);
     if (this.gfpGlow) {
       this.gfpGlow.setPosition(ax.x, ax.y).setScale(ax.baseScale * 1.4).setAlpha(0.45 + Math.sin(time / 400) * 0.1);

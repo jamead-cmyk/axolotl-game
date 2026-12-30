@@ -395,10 +395,19 @@ export const RARE = {
 // Growing changes the tank (design doc, section 16, "Visible growth"): the
 // bigger the axolotl, the less the snapping turtles bother it, and the
 // hatchlings paddle out of its way.
+// Growing within a level (December 30, 2026; design doc, section 5, "Growing
+// in the level"): each level run starts at half its full size for that level.
+// Each time the energy bar fills right up, it grows a step and the bar drops
+// back to 20%; the second step is its full size for the level. Only at full size
+// do snapping turtles leave it alone.
+export const LEVEL_GROWTH = {
+  sizes: [0.5, 0.75, 1],  // share of its full size: at the start, after the first full bar, after the second
+  resetTo: 0.2,           // the energy bar drops back to this share of full each time it grows
+};
+
 export const GROWN = {
   juvenileChaseSpeed: 0.8,  // a juvenile: turtles chase at this share of their speed...
   juvenileGiveUp: 0.5,      // ...and give up after this share of the time
-  adultChased: true,        // an adult gets chased too (December 30, 2026, play testing: turtles swimming off read as running away)
   adultChaseSpeed: 0.8,     // an adult: turtles chase at this share of their speed...
   adultGiveUp: 0.5,         // ...and give up after this share of the time
   hatchlingShy: [0, 160, 260], // baby, juvenile, adult: hatchlings paddle away from it this close (0: they don't)

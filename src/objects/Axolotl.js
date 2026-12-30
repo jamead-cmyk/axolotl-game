@@ -104,7 +104,9 @@ export default class Axolotl {
   // ---------- size ----------
 
   setGrowth(step, animate) {
-    this.baseScale = scaleFor(step);
+    this.step = step;
+    // (levelSize: how far it has grown in this level run, LEVEL_GROWTH.sizes)
+    this.baseScale = scaleFor(step) * (this.levelSize ?? 1);
     this.size = stageIndex(step); // 0 baby, 1 juvenile, 2 adult (turtles and hatchlings react to it)
     // Moves each size unlocks (systems/growth.js): a juvenile's super dash goes
     // farther; an adult's big gulp reaches farther (Foods.js uses gulpReach and gulpPull).
@@ -116,6 +118,18 @@ export default class Axolotl {
     if (animate) {
       this.popScale = 1.35; // a happy little puff when it grows
     }
+  }
+
+  // Growing within the level (PlayScene.levelGrow): a share of its full size.
+  setLevelSize(share, animate) {
+    this.levelSize = share;
+    this.setGrowth(this.step, animate);
+  }
+
+  // At its full size for this level? (Only then do snapping turtles leave it
+  // alone; levelGrowthOn is false in Learn to play and the practice tanks.)
+  get atLevelMax() {
+    return Boolean(this.levelGrowthOn) && (this.levelSize ?? 1) >= 1;
   }
 
   get halfWidth() { return 100 * this.baseScale; }
