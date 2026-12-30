@@ -22,7 +22,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=gills swims back and forth, sneaking slowly with the gills slicked back, then fast with them up and out (nothing is saved).
 // ?show=frenzy eats worms quickly to start a feeding frenzy, then lets it run out (nothing is saved).
 // ?show=bubbletrap hides in a plant and blows trap bubbles at shrimp and worms, darting out to eat some (nothing is saved).
-// ?show=dashhit slingshots into a snapping turtle from behind and below (it darkens), once head-on (a bite), then a third hit sends it away (nothing is saved).
+// ?show=dashhit big-darts into a snapping turtle from behind and below (it darkens), once head-on (a bite), then a third hit sends it away (nothing is saved).
 // ?show=wiggle catches rare and super rare foods one after another to show the happy wiggles, growing a size every 6 (nothing is saved).
 // ?show=clams sneaks up on a pearl clam from behind for its pearl, then shows it snapping shut at the front and when rushed, then a black pearl (nothing is saved).
 // ?show=helmet shows the pirate chest bubbler at the foot of the shore: the axolotl catches the big
@@ -31,15 +31,17 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // the dry countdown runs out and the practice starts over, as the level would (nothing is saved).
 // ?show=creep creeps up on a snapping turtle (its "?" fills slowly, from half as far), swims at it (the "?" fills fast),
 // then creeps head-on at a cherry shrimp until it darts, then creeps in again and pounces on one with a tap (nothing is saved).
-// ?show=sling shows the slingshot's glowing ring, a finger pressing it and pulling back with the aim line
-// locking onto a turtle's weak spot, and hits from the side and behind until the turtle leaves (nothing is saved).
+// ?show=controls shows each one-finger move with a pretend finger: hold far to swim, hold close to sneak,
+// tap for a small dart, flick for a big dart, double-tap for a big dart, and a double tap without enough
+// energy (just a wiggle); a label says what the game saw and how far each dart went (nothing is saved).
+// (?show=sling, from before the slingshot was taken out, opens the same.)
 // ?show=done opens the end-of-level screen, to try its home tank, play again and home buttons.
 // ?show=art lays out every axolotl picture drawn from her drawings, in the saved look; tap for a random look (nothing is saved).
 const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
   hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene', clams: 'PlayScene',
-  helmet: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', sling: 'PlayScene',
+  helmet: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', controls: 'PlayScene', sling: 'PlayScene',
   done: 'CompleteScene', art: 'ArtSheetScene',
 };
 const SHORTCUT_DATA = {
@@ -63,7 +65,8 @@ const SHORTCUT_DATA = {
   helmet: { helmetPreview: true },
   far: { farPreview: true },
   creep: { creepPreview: true },
-  sling: { slingPreview: true },
+  controls: { controlsPreview: true },
+  sling: { controlsPreview: true }, // (the slingshot is gone: its old link shows the new controls)
   done: { seconds: 300, level: 1 },
 };
 

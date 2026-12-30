@@ -25,7 +25,7 @@
 //     fills up, faster the closer the axolotl is; full, it notices ("!" during
 //     the warning). A sneaking axolotl is noticed from only half as far, and
 //     the "?" fills much more slowly (design doc, section 2, "Sneak").
-//   - Fighting back: a slingshot (charged dash) that rams it anywhere but its
+//   - Fighting back: a big dart (a flick or a double tap) that rams it anywhere but its
 //     face (underneath, behind or from the side) is a hit. It gets knocked along, goes a shade darker and
 //     swims off for a moment; the third hit sends it away for good (for the
 //     rest of that level run). Head-on is no hit: that's the usual bite.
@@ -75,7 +75,7 @@ export default class Turtle {
     this.prey = null;        // the food it's going after
     this.strike = null;      // the strike under way, if any
     this.strikeWait = 0;     // seconds before it can strike again
-    this.hits = 0;           // slingshot hits anywhere but head-on (three and it leaves)
+    this.hits = 0;           // big dart hits anywhere but head-on (three and it leaves)
     this.hitWait = 0;        // seconds before it can be hit again
     this.ouch = 0;           // the wobble after a hit (1 = just hit, fades to 0)
     this.gone = false;       // swam away for good: PlayScene takes it out of the level
@@ -158,7 +158,7 @@ export default class Turtle {
       return false;
     };
 
-    // (?show=dashhit: it waits in place so the slingshot can be aimed at it.)
+    // (?show=dashhit: it waits in place so big darts can be aimed at it.)
     const held = this.hold && this.state !== 'backoff';
     if (held) {
       this.vel.scale(Math.exp(-6 * dt));
@@ -394,7 +394,7 @@ export default class Turtle {
     return d < ax.halfWidth * 0.7 + 18;
   }
 
-  // Is the axolotl's slingshot (charged dash) ramming it right now, and from
+  // Is the axolotl's big dart ramming it right now, and from
   // where? 'below', 'behind' or 'side' is a hit; 'front' isn't (head-on, the
   // usual bite rules apply). null: not touching, not coming at it, or just hit.
   dashHitFrom(ax) {
@@ -600,14 +600,14 @@ export default class Turtle {
     this.markText.destroy();
   }
 
-  // The weak spot: the back of its shell, where a slingshot hit lands best.
-  // It glows while the slingshot is aimed (PlayScene.drawAim), and the aim
-  // help nudges a slingshot aimed close to it right onto it.
+  // The weak spot: the back of its shell, where a big dart hit lands best.
+  // It glows faintly while a big dart is ready (PlayScene.drawSpots), and the
+  // aim help nudges a big dart aimed close to it right onto it.
   weakSpot() {
     return { x: this.x - this.facing * RADIUS * 0.8, y: this.y - RADIUS * 0.3 };
   }
 
-  // Would a slingshot from (x, y) come at its face? (Head-on is never a hit.)
+  // Would a big dart from (x, y) come at its face? (Head-on is never a hit.)
   inFrontOf(x, y) {
     const ahead = (x - this.x) * this.facing;
     if (ahead <= 0) return false;

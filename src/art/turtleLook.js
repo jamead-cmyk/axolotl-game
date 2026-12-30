@@ -120,7 +120,7 @@ export default class TurtleLook {
 
   // Darker: 1 is its own colors, 0.6 is 60% as bright. Every part swaps to a
   // darker copy of its drawing (drawings.js, shadeKey), so it shows on every
-  // device. Used when the axolotl's slingshot hits it (design doc, section 9).
+  // device. Used when the axolotl's big dart hits it (design doc, section 9).
   setShade(k) {
     this.shade = k;
     const scene = this.scene;

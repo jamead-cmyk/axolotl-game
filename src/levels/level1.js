@@ -105,7 +105,7 @@ export const LEVEL1 = {
   start: { x: 700, y: 560 },
 
   // The finish glows inside the big pot at the far right, plugged by a pile of
-  // sticks that only a strong charged dash can break.
+  // sticks that only a strong big dart (energy past the flag) can break.
   finish: { x: BIG_POT.x, y: BIG_POT.y, radius: BIG_POT.r * 0.75 },
   obstacle: { x: BIG_POT.x, y: BIG_POT.y, radius: BIG_POT.r },
 

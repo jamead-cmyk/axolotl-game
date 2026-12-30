@@ -245,7 +245,7 @@ export default class Foods {
     // bad food is no easier to swallow by accident.
     const suctionR = EAT.suctionRadius * sizeBoost * (this.scene.gulpBoost ? this.scene.gulpBoost() : 1);
     const mouthR = EAT.mouthRadius * sizeBoost;
-    const canEat = axolotl.mode !== 'charge' && axolotl.mode !== 'flop';
+    const canEat = axolotl.mode !== 'flop';
     // A power gulp (hiding in a plant, design doc section 9): it reaches 75% as
     // far as the axolotl's gulp does now (halved from 150%, December 21, 2026) (an adult's big gulp included)
     // and sucks in everything in range, good and bad, shrimp too: in a circle
@@ -276,7 +276,7 @@ export default class Foods {
       if (powerR > 0 && !item.captured && canEat) {
         if (powerArea.contains(item.pos.x + item.pull.x, item.pos.y + item.pull.y)) item.captured = true;
       }
-      if (item.captured && !canEat) item.captured = false; // (charging a slingshot: let it go)
+      if (item.captured && !canEat) item.captured = false; // (flopping back to the water: let it go)
       // The pounce (PlayScene.pounce): once the dashing mouth gets close, it's caught.
       if (item.pouncedUntil && !item.captured && canEat && time / 1000 < item.pouncedUntil &&
           Phaser.Math.Distance.Between(mouth.x, mouth.y, item.pos.x + item.pull.x, item.pos.y + item.pull.y) < suctionR * SNEAK.pounceGrab) {

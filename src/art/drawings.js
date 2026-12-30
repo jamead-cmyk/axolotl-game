@@ -131,7 +131,7 @@ export function addDrawingButton(scene, x, y, name, scale, onTap) {
 // Drawn into a canvas, so it looks the same with WebGL or without it.
 // A darker copy of a drawing: k is how bright (1 = as drawn, 0.6 = 60%).
 // Made with a canvas, not a tint, so it shows on every device (some draw
-// without tints). Used for a snapping turtle after slingshot hits.
+// without tints). Used for a snapping turtle after big dart hits.
 export function shadeKey(scene, key, k) {
   if (k >= 0.999) return key;
   const name = `${key}__shade${Math.round(k * 100)}`;

@@ -3,7 +3,7 @@
 // The axolotl grows in small steps as it eats good foods (the numbers are in
 // config.js, GROWTH). The steps make three sizes:
 //   baby      steps 0-2   where everyone starts
-//   juvenile  steps 3-5   unlocks the super dash: tap dashes and slingshot dashes go farther
+//   juvenile  steps 3-5   unlocks the super dash: small and big darts go farther
 //   adult     step 6      fully grown; unlocks the big gulp: suction reaches farther
 // Reaching a new size plays a little celebration (ui/growUp.js), and the
 // dress-up screen's growth chart shows all three.

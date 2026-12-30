@@ -73,10 +73,10 @@ export const ENERGY = {
   cherryShrimp: 6,       // gained from a red cherry shrimp (a little more: it's harder to catch)
   landBug: 10,           // gained from an earthworm (or bug) found on land
   shinyFind: 8,          // gained from a shiny find on land
-  tapDash: 4,            // cost of a quick tap dash
+  tapDash: 4,            // cost of a small dart (a quick tap)
   jump: 3,               // cost of jumping out of the water
   landWalkPerSec: 3,     // cost per second while walking on land
-  chargedDash: 15,       // cost of a charged (slingshot) dash
+  chargedDash: 15,       // cost of a big dart (a flick or a double tap); with less, it just wiggles
   powerGulp: GOOD_FOOD * 0.75, // cost of a power gulp while hiding: 75% of a good food's energy (3); with less, it can't do one (design doc, section 9)
   bubbleTrap: GOOD_FOOD * 0.25, // cost of blowing a trap bubble while hiding: 25% of a good food's energy (1)
 };
@@ -145,30 +145,31 @@ export const MOVE = {
   floorBuffer: 60,       // guide this far above the floor before it lifts off and swims
   landWalkSpeed: 75,     // slow walking on land
   touchLead: 70,         // on touch, it follows a point this far ahead of the finger
-  dashSpeed: 700,        // tap dash speed
-  dashTime: 0.28,        // tap dash length in seconds
+  // One-finger controls (December 30, 2026; design doc, section 2): touch and
+  // hold to swim after the finger (close to the axolotl, it sneaks), a quick tap
+  // for a small dart, and a quick flick or a double tap for a big dart.
+  dashSpeed: 700,        // small dart speed
+  dashTime: 0.33,        // small dart length in seconds (about 190 pixels, 1.5 body lengths at baby size)
   tapMaxTime: 220,       // a press shorter than this (milliseconds) is a tap
   tapMaxMove: 24,        // ...and it must move less than this many pixels
+  // A flick: a quick swipe, let go while the finger is still moving fast.
+  flickMaxTime: 320,     // the whole press is shorter than this (milliseconds)...
+  flickMinMove: 50,      // ...the finger moved at least this far (pixels on screen)...
+  flickMinSpeed: 0.55,   // ...and was moving at least this fast (pixels per millisecond) over...
+  flickWindow: 90,       // ...its last this many milliseconds before letting go
+  // (A double tap uses PLANT.doubleTapTime and PLANT.doubleTapMove: two taps
+  // closer together than 350 ms and 60 pixels. On a plant's middle within reach
+  // it hides there; anywhere else it's a big dart toward the second tap.)
   jumpMinHeight: 40,     // jump height with no energy
   jumpMaxHeight: 230,    // jump height with a full meter
   gravity: 1300,         // pulls it down when out of the water
-  // The slingshot's handle (design doc, section 2, "Slingshot"): once there's
-  // enough energy, a glowing ring shows around the axolotl. Pressing anywhere on
-  // the ring (not on the axolotl itself) starts the slingshot, so a finger never
-  // has to cover the axolotl. Sizes are at baby size and grow with the axolotl.
-  slingRingInner: 58,    // the ring starts this far from the axolotl's middle (closer is "on the axolotl": guiding)...
-  slingRingOuter: 145,   // ...and reaches out to here
-  slingRingSlack: 0.15,  // presses a little inside or outside the ring still count (a share of its size)
-  slingEnergy: 15,       // the ring shows (and the slingshot works) from this much energy (ENERGY.chargedDash); always in a frenzy
-  // Aim help: a slingshot aimed close to a turtle's weak spot (the glowing spot
-  // on the back of its shell) is nudged onto it, and the aim line shows that.
+  // Aim help: a big dart aimed close to a turtle's weak spot (the glowing spot
+  // on the back of its shell) is nudged onto it.
   aimAssistAngle: 22,    // degrees: aimed within this of the spot, it locks on
-  aimAssistExtra: 60,    // ...and the spot can be this much past the dash's reach
-  chargeMaxPull: 170,    // pulling back further than this adds no more power
-  chargeSlowMo: 0.45,    // the game runs at this speed while you aim
-  launchMinSpeed: 450,   // charged dash speed with little energy
-  launchMaxSpeed: 1300,  // charged dash speed with a full meter
-  launchTime: 0.5,       // charged dash length in seconds
+  aimAssistExtra: 60,    // ...and the spot can be this much past the dart's reach
+  launchMinSpeed: 900,   // big dart speed with little energy (about 370 pixels)
+  launchMaxSpeed: 1300,  // big dart speed with a full meter (about 540 pixels)
+  launchTime: 0.5,       // big dart length in seconds
 };
 
 // Eating.
@@ -265,8 +266,8 @@ export const THREAT = {
     cooldown: 0.9,       // seconds before it can strike again
   },
 
-  // Fighting back (design doc, section 9, "Snapping turtles"): a slingshot
-  // (charged dash) that rams a snapping turtle anywhere but its face is a hit:
+  // Fighting back (design doc, section 9, "Snapping turtles"): a big dart
+  // (a flick or a double tap) that rams a snapping turtle anywhere but its face is a hit:
   // from underneath, from behind or from the side (December 22, 2026: side hits
   // count too). Each hit makes it a shade darker; the third sends it swimming
   // away for good (for the rest of that level run). Ramming it head-on is no
@@ -278,7 +279,7 @@ export const THREAT = {
     reach: 10,           // extra pixels of contact, past "almost touching" (so a hit counts before a bite)
     below: 0.35,         // "underneath": the axolotl's middle is this share of the shell's size below the turtle's
     behind: 0.2,         // "behind": the axolotl's middle is this share of the shell's size behind the turtle's middle
-    cooldown: 0.6,       // seconds before the same turtle can be hit again (one hit per slingshot)
+    cooldown: 0.6,       // seconds before the same turtle can be hit again (one hit per big dart)
     shove: 300,          // the turtle is knocked this fast along the dash
     stunTime: 3,         // ...and then swims off for this long (the usual short reset)
     bounce: 0.3,         // the axolotl bounces back at this share of its dash speed
@@ -478,7 +479,7 @@ export const GROWTH = {
   scales: [0.5, 0.54, 0.58, 0.63, 0.68, 0.73, 0.8], // drawn size at each step
   juvenileFrom: 3,       // the step where it becomes a juvenile (24 good foods in)
   adultFrom: 6,          // the step where it becomes an adult, fully grown (60 good foods in)
-  superDash: { dashTime: 1.25, launchTime: 1.35 }, // juvenile: tap dashes and slingshot dashes last this much longer, so they go farther
+  superDash: { dashTime: 1.25, launchTime: 1.35 }, // juvenile: small and big darts last this much longer, so they go farther
   bigGulp: { reach: 1.3, pull: 1.5 },    // adult: suction reaches this much farther and pulls this much harder (not on shrimp: sneak up on them as before)
 };
 

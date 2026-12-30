@@ -264,59 +264,6 @@ function play(name, gap, fn) {
   fn(now + 0.005);
 }
 
-// ---------- the slingshot's stretchy hum (it lasts while you pull back) ----------
-
-const hum = { osc: null, lfo: null, depth: null, env: null, strong: false };
-
-function startHum() {
-  if (!canPlay() || !settings.sfx || hum.osc) return;
-  const now = ctx.currentTime;
-  hum.osc = ctx.createOscillator();
-  hum.osc.type = 'triangle';
-  hum.osc.frequency.value = 130;
-  hum.lfo = ctx.createOscillator();
-  hum.lfo.frequency.value = 5;
-  hum.depth = gain(6);
-  hum.lfo.connect(hum.depth).connect(hum.osc.frequency);
-  const soft = ctx.createBiquadFilter();
-  soft.type = 'lowpass';
-  soft.frequency.value = 900;
-  hum.env = gain(0);
-  hum.env.gain.setValueAtTime(0, now);
-  hum.env.gain.linearRampToValueAtTime(0.02, now + 0.08);
-  hum.osc.connect(soft).connect(hum.env);
-  out(hum.env, 0.6);
-  hum.osc.start(now);
-  hum.lfo.start(now);
-  hum.strong = false;
-}
-
-// power: 0..1, how far back it's pulled. strong: enough to break the sticks.
-function updateHum(power, strong) {
-  if (!hum.osc) return;
-  const now = ctx.currentTime;
-  hum.osc.frequency.setTargetAtTime(130 + 230 * power, now, 0.05);
-  hum.lfo.frequency.setTargetAtTime(5 + 7 * power, now, 0.05);
-  hum.env.gain.setTargetAtTime(0.02 + 0.03 * power, now, 0.05);
-  if (strong && !hum.strong) {
-    // A tiny chime the moment the aim turns gold.
-    pluck(81, now + 0.005, 0.05, 0.5);
-    pluck(88, now + 0.06, 0.04, 0.6);
-  }
-  hum.strong = strong;
-}
-
-function stopHum() {
-  if (!hum.osc) return;
-  const now = ctx.currentTime;
-  hum.env.gain.cancelScheduledValues(now);
-  hum.env.gain.setValueAtTime(hum.env.gain.value, now);
-  hum.env.gain.linearRampToValueAtTime(0, now + 0.06);
-  hum.osc.stop(now + 0.1);
-  hum.lfo.stop(now + 0.1);
-  hum.osc = null;
-}
-
 // ---------- good-food chimes climb the scale when eaten close together ----------
 
 let streak = 0;
@@ -486,11 +433,7 @@ export const sfx = {
     hiss(t, 0.22, 0.12, { kind: 'bandpass', q: 1.5, from: 600, to: 1800, attack: 0.03 });
   }),
 
-  // The slingshot: a hum while pulling back (with a tiny chime when it turns
-  // gold), then a "fwoomp" on release.
-  chargeStart: () => startHum(),
-  chargeUpdate: (power, strong) => updateHum(power, strong),
-  chargeStop: () => stopHum(),
+  // The big dart (a flick or a double tap): a "fwoomp".
   launch: () => play('launch', 0.1, (t) => {
     tone(90, 200, t, 0.12, 0.12, { attack: 0.01 });
     tone(200, 70, t + 0.12, 0.25, 0.08);
@@ -573,7 +516,7 @@ export const sfx = {
     hiss(t, 0.04, 0.04, { kind: 'highpass', from: 2500, to: 1800, attack: 0.002 });
   }),
 
-  // The slingshot hits a turtle anywhere but head-on: a soft, rubbery "bonk"
+  // A big dart hits a turtle anywhere but head-on: a soft, rubbery "bonk"
   // on its shell with a little bubble burst; each hit lands a step lower
   // (G, then E, then C in the music's key), so you can hear it's one closer.
   dashHit: (hits) => play('dashHit', 0.2, (t) => {

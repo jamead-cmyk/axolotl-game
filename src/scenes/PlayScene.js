@@ -1,14 +1,18 @@
 // PlayScene.js: the first level, the aquarium.
 //
 // How to play (taught by Learn to play on level 1's start screen; see LearnToPlay.js):
-//   - Press and hold to guide the axolotl. Let go and it rests.
+//   - Press and hold to guide the axolotl: it swims after the finger. Hold the
+//     finger close to it (inside a faint ring) and it sneaks. Let go and it rests.
 //   - It eats food it touches. Red bloodworms and pink-brown earthworms are good.
 //     Bad foods (hydra, bottle caps, spiny shrimp, trumpet snails) cost a quarter heart.
 //   - The energy bar in the top-left corner, four hearts just right of it.
 //     Bad food and bites cost a quarter heart each; a rare find gives a whole heart back. Out of hearts,
 //     it looks worried, swims to the nearest plant and hides there 15 seconds
 //     while its hearts fill back up; then the player has control again.
-//   - A quick tap makes it dash toward that spot.
+//   - A quick tap makes a small dart toward that spot (pouncing on a close shrimp).
+//   - A quick flick, or a double tap, makes a big dart: farther and faster, it
+//     costs more energy and drives snapping turtles off when it hits them
+//     anywhere but the face.
 //   - Guide it above the water to jump. Climb onto the floating dock (far left)
 //     for earthworms and a shiny find.
 //   - Baby snapping turtles paddle about. When one notices you it makes ripples
@@ -29,9 +33,8 @@
 //     helmet's bubble meter instead of hearts, and the helmet pops when it's
 //     empty. Without one, the axolotl has 10 seconds to get back to the water,
 //     then loses a quarter heart every 5 seconds (design doc, section 9).
-//   - Fill the energy bar past the flag, then press on the axolotl, pull back
-//     and let go (a slingshot) to smash the sticks plugging the big pot at the
-//     far right, and swim into the glow.
+//   - Fill the energy bar past the flag, then big-dart (flick or double tap)
+//     into the sticks plugging the big pot at the far right, and swim into the glow.
 //
 // The level is wider than the screen; the camera follows the axolotl
 // like a 2D Mario game. The screen can be any shape (see main.js).
@@ -125,7 +128,7 @@ export default class PlayScene extends Phaser.Scene {
     // ?show=bubbletrap: a practice tank where the axolotl hides in a plant and
     // blows trap bubbles at shrimp and worms, then darts out to eat one (nothing is saved).
     this.trapPreviewOn = Boolean(data.trapPreview);
-    // ?show=dashhit: a practice tank where the slingshot hits a snapping turtle
+    // ?show=dashhit: a practice tank where big darts hit a snapping turtle
     // from behind and from below (it darkens), once head-on (the usual bite),
     // then a third hit sends it away for good (nothing is saved).
     this.dashHitPreviewOn = Boolean(data.dashHitPreview);
@@ -141,21 +144,20 @@ export default class PlayScene extends Phaser.Scene {
     this.farPreviewOn = Boolean(data.farPreview);
     // ?show=creep: creeping up on a turtle (its "?" fills slowly), then swimming
     // at it (the "?" fills fast), then creeping head-on at a shrimp (it doesn't
-    // dart away). ?show=sling: the slingshot's glowing ring, the aim line locking
-    // onto a turtle's weak spot, and hits from the side (nothing is saved).
+    // dart away). ?show=controls: each one-finger move in turn (swim, sneak,
+    // small dart, big dart by flick, big dart by double tap), with a pretend
+    // finger and a label (nothing is saved).
     this.creepPreviewOn = Boolean(data.creepPreview);
-    this.slingPreviewOn = Boolean(data.slingPreview);
+    this.controlsPreviewOn = Boolean(data.controlsPreview);
     this.startData = data;
     this.learnMode = Boolean(data.learn) || this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn ||
       this.heartsPreviewOn || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn ||
       this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn ||
-      this.helmetPreviewOn || this.farPreviewOn || this.creepPreviewOn || this.slingPreviewOn;
+      this.helmetPreviewOn || this.farPreviewOn || this.creepPreviewOn || this.controlsPreviewOn;
     initSounds(this);
     music.play('level');
-    // Leaving the level (restart, home, finish): stop the slingshot hum and
-    // take away the "hiding in a pot" muffle.
+    // Leaving the level (restart, home, finish): take away the "hiding in a pot" muffle.
     this.events.once('shutdown', () => {
-      sfx.chargeStop();
       music.muffle('hide', false);
     });
     this.save = loadSave();
@@ -213,7 +215,7 @@ export default class PlayScene extends Phaser.Scene {
     this.pendingBubble = null; // a tap waiting to see if it's half of a double tap
     // The turtles and hatchlings stay away while learning to play.
     const withTurtles = !this.learnMode || this.turtlePreviewOn || this.heartsPreviewOn || this.dashHitPreviewOn ||
-      this.creepPreviewOn || this.slingPreviewOn;
+      this.creepPreviewOn;
     this.turtles = withTurtles ? LEVEL1.turtles.map((cfg) => new Turtle(this, cfg)) : [];
     this.hatchlings = withTurtles ? LEVEL1.hatchlings.map((cfg) => new Hatchling(this, cfg)) : [];
     // The pirate chest bubbler, and red claw crabs on the shore (not while learning to play).
@@ -271,10 +273,10 @@ export default class PlayScene extends Phaser.Scene {
       this.followAxolotl();
       this.coach = this.hidePreviewOn || this.turtlePreviewOn || this.shrimpPreviewOn || this.heartsPreviewOn
         || this.sneakPreviewOn || this.frenzyPreviewOn || this.gillsPreviewOn || this.trapPreviewOn || this.dashHitPreviewOn || this.wigglePreviewOn || this.clamPreviewOn || this.helmetPreviewOn || this.farPreviewOn
-        || this.creepPreviewOn || this.slingPreviewOn
+        || this.creepPreviewOn || this.controlsPreviewOn
         ? null : new LearnToPlay(this);
       if (this.creepPreviewOn) this.time.delayedCall(300, () => this.creepPreview());
-      if (this.slingPreviewOn) this.time.delayedCall(300, () => this.slingPreview());
+      if (this.controlsPreviewOn) this.time.delayedCall(300, () => this.controlsPreview());
       if (this.wigglePreviewOn) this.time.delayedCall(300, () => this.wigglePreview());
       if (this.gillsPreviewOn) this.time.delayedCall(300, () => this.gillsPreview());
       if (this.trapPreviewOn) this.time.delayedCall(300, () => this.trapPreview());
@@ -422,7 +424,6 @@ export default class PlayScene extends Phaser.Scene {
       }
       this.press = null;
       this.axolotl.stopGuiding();
-      sfx.chargeStop();
       sfx.tap();
       music.muffle('pause', true);
       this.scene.launch('PauseScene');
@@ -437,13 +438,9 @@ export default class PlayScene extends Phaser.Scene {
     // The screen changed size (a phone was turned, a window resized): move the corner pieces.
     onResize(this, (w) => this.pauseButton.setX(w - PAUSE_FROM_RIGHT));
 
-    // Slingshot aim: a glow behind the axolotl and a dotted line to where it will go.
-    this.chargeGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setVisible(false);
-    // The rings around the axolotl (design doc, section 2): the creep ring while
-    // guiding and the slingshot's glowing handle; the aim line's end and the
-    // turtles' weak spots while aiming.
+    // The creep ring around the axolotl while guiding, and the turtles' weak
+    // spots while a big dart is ready (design doc, section 2).
     this.ringGfx = this.add.graphics().setDepth(19);
-    this.aimGfx = this.add.graphics().setDepth(21);
     this.spotGfx = this.add.graphics().setDepth(19.5);
 
     this.suctionFx = this.add.image(0, 0, ART.suction).setDepth(21).setVisible(false).setScale(0.6);
@@ -624,43 +621,20 @@ export default class PlayScene extends Phaser.Scene {
       startTime: this.time.now,
       startX: pointer.x,
       startY: pointer.y,
-      charging: false,
-      hiding: Boolean(this.hideCover), // hiding behind a cover: only taps count (no guiding or slingshot)
+      // Where the finger was lately (screen pixels, with times), to tell a flick.
+      trail: [{ t: this.time.now, x: pointer.x, y: pointer.y }],
+      hiding: Boolean(this.hideCover), // hiding behind a cover: taps and flicks only (no guiding)
     };
     if (this.press.hiding) return;
-
-    // Pressed on the slingshot's glowing ring (not on the axolotl itself):
-    // start the slingshot. The pull is measured from where the finger went down.
-    if (this.onSlingRing(p.x, p.y)) {
-      this.press.charging = true;
-      ax.startCharge();
-      this.setSlowMo(MOVE.chargeSlowMo);
-      return;
-    }
-
-    // Otherwise start guiding. The lead point starts out past the finger, away from the axolotl.
+    // Start guiding. The lead point starts out past the finger, away from the axolotl.
     this.leadDir.set(p.x - ax.x, p.y - ax.y).normalize();
   }
 
   onMove(pointer) {
     const press = this.press;
     if (!press || press.pointer.id !== pointer.id) return;
-    const ax = this.axolotl;
+    this.rememberFinger(press, pointer);
     if (press.hiding) return;
-
-    if (press.charging) {
-      // How far the finger has been pulled from where it went down on the ring.
-      const zoom = this.cameras.main.zoom || 1;
-      const pullX = (pointer.x - press.startX) / zoom;
-      const pullY = (pointer.y - press.startY) / zoom;
-      // Dragged far away: they meant to guide, not to slingshot.
-      if (Math.hypot(pullX, pullY) > MOVE.chargeMaxPull * 2.2) {
-        this.cancelCharge();
-        return;
-      }
-      ax.setPull(pullX, pullY);
-      return;
-    }
 
     // Remember which way the finger is moving, so the axolotl aims just ahead of it.
     const dx = pointer.x - pointer.prevPosition.x;
@@ -673,41 +647,71 @@ export default class PlayScene extends Phaser.Scene {
     }
   }
 
+  // Keep the finger's last fraction of a second, for telling a flick.
+  rememberFinger(press, pointer) {
+    const now = this.time.now;
+    press.trail.push({ t: now, x: pointer.x, y: pointer.y });
+    while (press.trail.length > 2 && now - press.trail[1].t > MOVE.flickWindow * 2) press.trail.shift();
+  }
+
+  // Was this press a flick (design doc, section 2, "Big dart")? A short press
+  // that moved a fair way and was still moving fast when it let go. Returns
+  // the flick's direction on screen, or null.
+  flickOf(press, pointer) {
+    const now = this.time.now;
+    if (now - press.startTime > MOVE.flickMaxTime) return null;
+    const moved = Phaser.Math.Distance.Between(pointer.x, pointer.y, press.startX, press.startY);
+    if (moved < MOVE.flickMinMove) return null;
+    // Speed over the last moment before letting go (or the whole press, if shorter).
+    let from = press.trail[0];
+    for (const p of press.trail) if (now - p.t <= MOVE.flickWindow) { from = p; break; }
+    const ms = Math.max(16, now - from.t);
+    const dx = pointer.x - from.x;
+    const dy = pointer.y - from.y;
+    const speed = Math.hypot(dx, dy) / ms;
+    if (speed < MOVE.flickMinSpeed) return null;
+    // The direction of the whole swipe, which is steadier than its last few pixels.
+    const wx = pointer.x - press.startX;
+    const wy = pointer.y - press.startY;
+    const len = Math.hypot(wx, wy);
+    return { x: wx / len, y: wy / len };
+  }
+
   onRelease(pointer) {
     const press = this.press;
     if (!press || press.pointer.id !== pointer.id) return;
     this.press = null;
+    this.rememberFinger(press, pointer);
     const ax = this.axolotl;
     const quick = this.time.now - press.startTime < MOVE.tapMaxTime;
     const still = Phaser.Math.Distance.Between(pointer.x, pointer.y, press.startX, press.startY) < MOVE.tapMaxMove;
+    const flick = this.flickOf(press, pointer);
 
     if (press.hiding) {
-      if (this.hideCover) this.hiddenTap(pointer, quick && still);
-      return;
-    }
-
-    if (press.charging) {
-      this.setSlowMo(1);
-      if (ax.mode === 'charge' && ax.power > 0.15) {
-        this.launchSling();
-      } else {
-        ax.cancelCharge();
-        // A quick tap near the axolotl (inside the slingshot's touch zone) can
-        // still be half of a double tap on a plant.
-        if (quick && still) this.onTap(pointer);
+      if (!this.hideCover) return;
+      // A flick while hiding: burst out from the plant with a big dart that way.
+      if (flick) {
+        this.lastTap = null;
+        this.leaveCover(ax.x + flick.x * 200, ax.y + flick.y * 200);
+        this.bigDart(flick.x, flick.y);
+        return;
       }
+      this.hiddenTap(pointer, quick && still);
       return;
     }
 
     ax.stopGuiding();
 
-    // A quick tap: dash toward that spot.
-    if (quick && still) {
-      const p = this.worldPoint(pointer);
-      const from = { x: ax.x, y: ax.y };
-      this.tapDash(p.x, p.y);
-      this.onTap(pointer, from);
+    // A flick: a big dart the way the finger flicked.
+    if (flick) {
+      this.lastTap = null;
+      this.bigDart(flick.x, flick.y, { swipeFrom: this.worldPoint({ x: press.startX, y: press.startY }) });
+      return;
     }
+
+    // A quick tap: a small dart toward that spot; the second tap of a double
+    // tap turns it into a big dart (or hides behind a plant).
+    if (quick && still) this.onTap(pointer);
   }
 
   // ---------- hiding behind a cover: the plants for now (design doc, section 9;
@@ -728,16 +732,88 @@ export default class PlayScene extends Phaser.Scene {
     return null;
   }
 
-  // A quick tap while swimming: a double tap on a cover's middle hides behind it,
-  // if a dash would reach it (from where the axolotl was at the first tap).
-  onTap(pointer, from) {
+  // A quick tap while swimming (design doc, section 2). The first tap is a small
+  // dart toward it at once, so a tap never waits. A second tap close by, quickly
+  // (a double tap), doesn't make a second small dart: on a plant's middle that a
+  // dash would reach, it hides there; anywhere else the small dart turns into a
+  // big dart toward the tap, and the small dart's energy is given back.
+  onTap(pointer) {
+    if (this.finished || this.ceremony || this.knockedOut) return;
+    const ax = this.axolotl;
+    const from = { x: ax.x, y: ax.y };
     const first = this.isDoubleTap(pointer, from);
-    if (!first || this.finished || this.ceremony || this.knockedOut) return;
     const p = this.worldPoint(pointer);
+    if (!first) {
+      const went = this.tapDash(p.x, p.y);
+      if (this.lastTap) this.lastTap.paid = went && ax.lastDashPaid && !this.frenzyOn();
+      return;
+    }
     const cover = coverAt(this.covers, p.x, p.y);
-    if (!cover) return;
-    if (this.canReachCover(cover, first.axX, first.axY)) this.hideBehind(cover);
-    else cover.rustle(); // too far: the leaves just shake
+    if (cover) {
+      if (this.canReachCover(cover, first.axX, first.axY)) {
+        this.hideBehind(cover);
+        return;
+      }
+      cover.rustle(); // too far to hide: the leaves shake (and it still darts)
+    }
+    const dir = new Phaser.Math.Vector2(p.x - ax.x, p.y - ax.y);
+    if (dir.length() < 5) dir.set(ax.facing, 0);
+    dir.normalize();
+    this.bigDart(dir.x, dir.y, { refund: first.paid ? ENERGY.tapDash : 0, tapAt: p });
+  }
+
+  // ---------- the big dart (design doc, section 2) ----------
+
+  // Is there energy for a big dart (any energy during a feeding frenzy, when moves are free)?
+  bigDartReady() {
+    return this.energy >= ENERGY.chargedDash || this.frenzyOn();
+  }
+
+  // A big dart (a flick or a double tap) the way (dirX, dirY) points. Aimed close
+  // to a turtle's weak spot, it's nudged onto it. Without enough energy it just
+  // wiggles, and the energy bar gives a little shake. Returns true if it went.
+  bigDart(dirX, dirY, opts = {}) {
+    const ax = this.axolotl;
+    if (!ax.canBigDart() || this.hideCover || this.knockedOut || this.finished || this.ceremony) return false;
+    // A double tap: the first tap's small dart is given back before paying for the big one.
+    if (opts.refund) this.setEnergy(Math.min(this.maxEnergy, this.energy + opts.refund));
+    if (!this.bigDartReady()) {
+      ax.wiggleTime = 0.45;
+      sfx.wiggle();
+      this.meter.flashMarker();
+      return false;
+    }
+    const len = Math.hypot(dirX, dirY) || 1;
+    ax.aim.set(dirX / len, dirY / len);
+    const help = this.assistAim();
+    if (help) ax.aim.copy(help.dir);
+    ax.launch();
+    this.showDartMark(ax.aim, help, opts);
+    this.dartCount = (this.dartCount || 0) + 1;
+    return true;
+  }
+
+  // A quick mark so the player sees which way the big dart went: a short swoosh
+  // where a flick swiped, or the double tap's rings; green rings on a weak spot
+  // the aim locked onto.
+  showDartMark(dir, help, opts) {
+    if (opts.tapAt) this.tapHint(opts.tapAt.x, opts.tapAt.y, 2);
+    if (opts.swipeFrom) {
+      const g = this.add.graphics().setDepth(94);
+      const ax = this.axolotl;
+      const len = 90 * this.ringScale();
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        g.fillStyle(0xffffff, 0.15 + 0.6 * t).fillCircle(ax.x - dir.x * len * (1 - t), ax.y - dir.y * len * (1 - t), 4 + 4 * t);
+      }
+      this.tweens.add({ targets: g, alpha: 0, duration: 380, onComplete: () => g.destroy() });
+    }
+    if (help) {
+      const g = this.add.graphics().setDepth(94);
+      g.lineStyle(4, 0x8dff6a, 0.9).strokeCircle(help.spot.x, help.spot.y, 24);
+      g.lineStyle(2, 0xffffff, 0.7).strokeCircle(help.spot.x, help.spot.y, 34);
+      this.tweens.add({ targets: g, alpha: 0, duration: 600, onComplete: () => g.destroy() });
+    }
   }
 
   // How far a tap dash goes (the juvenile's super dash goes farther), about.
@@ -1091,54 +1167,34 @@ export default class PlayScene extends Phaser.Scene {
   onLeave() {
     if (!this.press) return;
     if (this.press.hiding) { this.press = null; return; }
-    if (this.press.charging) this.cancelCharge();
     this.press = null;
     this.axolotl.stopGuiding();
   }
 
-  // A quick tap: dash toward that spot. Close to a shrimp (or any prey that
-  // darts away), tapping on it or toward it pounces: the dash goes straight at
-  // it, and it's caught before it can dart (design doc, section 2, "Sneak").
+  // A quick tap: a small dart toward that spot. Close to a shrimp (or any prey
+  // that darts away), tapping on it or toward it pounces: the dart goes straight
+  // at it, and it's caught before it can dart (design doc, section 2, "Sneak").
+  // Returns true if it went.
   tapDash(x, y) {
     const ax = this.axolotl;
-    if (!ax.canDash()) return;
+    if (!ax.canDash()) return false;
     const prey = this.foods.pounceTarget(ax, x, y);
     if (prey) {
       this.foods.pounce(prey);
-      ax.dash(prey.pos.x + prey.pull.x, prey.pos.y + prey.pull.y);
-      return;
+      return ax.dash(prey.pos.x + prey.pull.x, prey.pos.y + prey.pull.y);
     }
-    ax.dash(x, y);
+    return ax.dash(x, y);
   }
 
-  // ---------- the slingshot's ring, aim help and the creep ring (design doc, section 2) ----------
+  // ---------- aim help and the creep ring (design doc, section 2) ----------
 
   // How big things around the axolotl are drawn: they grow with it.
   ringScale() {
     return this.axolotl.baseScale / 0.5;
   }
 
-  // Can the slingshot be used right now? In the water or on the sand, with
-  // enough energy (any energy during a feeding frenzy, when moves are free).
-  canSling() {
-    const ax = this.axolotl;
-    if (!ax.canCharge() || this.hideCover || this.knockedOut || this.finished || this.intro || this.ceremony) return false;
-    return this.energy >= MOVE.slingEnergy || this.frenzyOn();
-  }
-
-  // Is (x, y), in the level, on the slingshot's ring?
-  onSlingRing(x, y) {
-    if (!this.canSling()) return false;
-    const ax = this.axolotl;
-    if (ax.idleTime < 0.25) return false; // (the ring hasn't shown yet: just let go of guiding)
-    const k = this.ringScale();
-    const slack = (MOVE.slingRingOuter - MOVE.slingRingInner) * MOVE.slingRingSlack;
-    const d = Phaser.Math.Distance.Between(x, y, ax.x, ax.y);
-    return d >= (MOVE.slingRingInner - slack) * k && d <= (MOVE.slingRingOuter + slack) * k;
-  }
-
-  // Aim help: the turtle weak spot (the back of its shell) the slingshot is aimed
-  // close to, within reach, if any: { dir, spot, turtle }. Never head-on.
+  // Aim help: the turtle weak spot (the back of its shell) a big dart is aimed
+  // close to (ax.aim), within reach, if any: { dir, spot, turtle }. Never head-on.
   assistAim() {
     const ax = this.axolotl;
     const reach = ax.launchReach() + MOVE.aimAssistExtra;
@@ -1162,23 +1218,12 @@ export default class PlayScene extends Phaser.Scene {
     return best;
   }
 
-  // Let go of the slingshot: aimed close to a turtle's weak spot, it's nudged onto it.
-  launchSling() {
-    const ax = this.axolotl;
-    const help = this.assistAim();
-    if (help) {
-      ax.aim.copy(help.dir);
-      if (Math.abs(help.dir.x) > 0.1) ax.facing = Math.sign(help.dir.x);
-    }
-    ax.launch();
-  }
-
   // Where the finger (or the Learn to play hand, or a preview's pretend finger)
   // is guiding from, in the level; null when nobody is guiding.
   guideFinger() {
     const press = this.press;
-    if (press && !press.charging && !press.hiding) return this.worldPoint(press.pointer);
-    if (this.coach && this.coach.pressed && !this.coach.charging) return { x: this.coach.hand.x, y: this.coach.hand.y };
+    if (press && !press.hiding) return this.worldPoint(press.pointer);
+    if (this.coach && this.coach.pressed) return { x: this.coach.hand.x, y: this.coach.hand.y };
     if (this.previewFinger) return this.previewFinger;
     return null;
   }
@@ -1199,17 +1244,15 @@ export default class PlayScene extends Phaser.Scene {
     else ax.creeping = d < r && ax.vel.length() < SNEAK.quietSpeed * 1.5;
   }
 
-  // The rings around the axolotl: while guiding, the creep ring (faint; it
-  // dims to a soft blue hush while sneaking); otherwise, with enough energy,
-  // the slingshot's glowing ring to press on.
+  // The creep ring around the axolotl while guiding (faint; it dims to a soft
+  // blue hush while sneaking).
   drawRings(time) {
     const g = this.ringGfx;
     g.clear();
     g.setAlpha(1);
     const ax = this.axolotl;
     const k = this.ringScale();
-    const charging = ax.mode === 'charge';
-    const busy = charging || this.hideCover || this.knockedOut || this.finished || this.intro || this.ceremony;
+    const busy = this.hideCover || this.knockedOut || this.finished || this.intro || this.ceremony;
     if (busy) return;
     const inWater = ax.mode === 'water' || ax.mode === 'floor';
     if (ax.guiding && inWater) {
@@ -1222,67 +1265,33 @@ export default class PlayScene extends Phaser.Scene {
       } else {
         g.lineStyle(2.5 * Math.sqrt(k), 0xffffff, ax.creeping ? 0.4 : 0.22).strokeCircle(ax.x, ax.y, r);
       }
-      return;
-    }
-    const someoneHolding = this.press || (this.coach && this.coach.pressed);
-    if (!someoneHolding && !ax.guiding && this.canSling()) {
-      // The slingshot's handle: a glowing gold band between the inner and outer
-      // edges, gently pulsing, with little notches so it reads as something to grab.
-      const inner = MOVE.slingRingInner * k;
-      const outer = MOVE.slingRingOuter * k;
-      const mid = (inner + outer) / 2;
-      const band = outer - inner;
-      const pulse = 0.5 + Math.sin(time / 260) * 0.5;
-      const strong = this.energy >= ENERGY.finaleNeeded;
-      // It fades in a moment after letting go, so it doesn't flash on and off
-      // between quick touches.
-      const fade = Phaser.Math.Clamp((ax.idleTime - 0.25) / 0.3, 0, 1);
-      if (fade <= 0) return;
-      g.setAlpha(fade);
-      const color = strong ? 0xffd23f : 0xfff1b0;
-      g.lineStyle(band, color, 0.1 + pulse * 0.06).strokeCircle(ax.x, ax.y, mid);
-      g.lineStyle(5 * Math.sqrt(k), color, 0.55 + pulse * 0.3).strokeCircle(ax.x, ax.y, mid);
-      g.lineStyle(2, 0xffffff, 0.35).strokeCircle(ax.x, ax.y, outer).strokeCircle(ax.x, ax.y, inner);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + time / 4000;
-        g.fillStyle(0xffffff, 0.5 + pulse * 0.3).fillCircle(ax.x + Math.cos(a) * mid, ax.y + Math.sin(a) * mid, 4 * Math.sqrt(k));
-      }
     }
   }
 
-  // The turtles' weak spots: a glowing spot on the back of each nearby shell,
-  // faint while the slingshot's ring shows, bright while aiming (brightest on
-  // the one the aim has locked onto).
-  drawSpots(time, locked) {
+  // The turtles' weak spots: a faint glowing spot on the back of each nearby
+  // shell whenever there's energy for a big dart and nobody is guiding.
+  drawSpots(time) {
     const g = this.spotGfx;
     g.clear();
     const ax = this.axolotl;
-    const charging = ax.mode === 'charge';
-    const ringUp = !charging && !ax.guiding && !this.press && this.canSling();
-    if (!charging && !ringUp) return;
+    const show = !ax.guiding && !this.press && !this.hideCover && !this.knockedOut && !this.finished &&
+      !this.intro && !this.ceremony && this.bigDartReady();
+    if (!show) return;
     const view = this.cameras.main.worldView;
     const pulse = 0.5 + Math.sin(time / 180) * 0.5;
     for (const turtle of this.turtles) {
       if (turtle.state === 'leave' || turtle.gone) continue;
       const spot = turtle.weakSpot();
       if (!Phaser.Geom.Rectangle.Contains(view, spot.x, spot.y)) continue;
-      const on = locked && locked.turtle === turtle;
-      const strength = !charging ? 0.55 : on ? 1 : 0.75;
-      const r = on ? 20 : 15;
+      const strength = 0.55;
+      const r = 15;
       g.fillStyle(0xffe066, 0.22 * strength).fillCircle(spot.x, spot.y, r * (1.6 + pulse * 0.4));
       g.fillStyle(0xffe066, 0.5 * strength).fillCircle(spot.x, spot.y, r);
       g.fillStyle(0xffffff, 0.85 * strength).fillCircle(spot.x, spot.y, r * 0.45);
-      if (on) g.lineStyle(3, 0xffffff, 0.6 + pulse * 0.4).strokeCircle(spot.x, spot.y, r * (1.3 + pulse * 0.5));
     }
   }
 
-  cancelCharge() {
-    this.axolotl.cancelCharge();
-    this.setSlowMo(1);
-    if (this.press) this.press.charging = false;
-  }
-
-  // The game runs slower while aiming the slingshot.
+  // The game's speed (1 = normal; the tweens follow it).
   setSlowMo(factor) {
     this.slowMo = factor;
     this.tweens.timeScale = factor;
@@ -1372,7 +1381,6 @@ export default class PlayScene extends Phaser.Scene {
       this.time.delayedCall(500, () => this.setHealth(HEALTH.hearts * 4));
       return;
     }
-    if (ax.mode === 'charge' || (this.press && this.press.charging)) this.cancelCharge();
     if (this.onShore()) {
       this.knockOutOnShore();
       return;
@@ -1381,7 +1389,6 @@ export default class PlayScene extends Phaser.Scene {
     this.press = null;
     this.lastTap = null;
     ax.stopGuiding();
-    sfx.chargeStop();
     sfx.worried();
     // Turtles nearby give it room.
     for (const turtle of this.turtles) {
@@ -1667,7 +1674,6 @@ export default class PlayScene extends Phaser.Scene {
     this.press = null;
     this.lastTap = null;
     ax.stopGuiding();
-    sfx.chargeStop();
     sfx.worried();
     this.dry = null;
     this.bubbleMeter.setDry(null);
@@ -1724,7 +1730,7 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   // ?show=dashhit: the first snapping turtle waits in open water while the
-  // axolotl slingshots into it: from behind (hit 1, a shade darker), from
+  // axolotl big-darts into it: from behind (hit 1, a shade darker), from
   // underneath (hit 2, darker again), head-on (no hit: the usual bite), then
   // from behind once more (hit 3), and the turtle swims away for good. The
   // camera follows the turtle, then stays put while it leaves; then it all
@@ -1767,9 +1773,8 @@ export default class PlayScene extends Phaser.Scene {
         ax.vel.set(0, 0);
         ax.aim.set(step.aim[0], step.aim[1]);
         if (step.aim[0]) ax.facing = Math.sign(step.aim[0]);
-        ax.power = 1;
         // (a short pause where it starts, so a screenshot can see the setup)
-        this.time.delayedCall(500, () => ax.launch());
+        this.time.delayedCall(500, () => this.bigDart(step.aim[0], step.aim[1]));
       });
     });
     // Once it's leaving, the camera stays put and watches it swim off; then
@@ -2054,92 +2059,142 @@ export default class PlayScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.events.off('update', onUpdate); this.previewFinger = null; });
   }
 
-  // ?show=sling: the slingshot's glowing ring shows around the axolotl; a finger
-  // presses the ring, pulls back aimed a little off a turtle's weak spot, and the
-  // aim line locks onto it; the hit lands from the side (above), then from the
-  // side and front-ish, then from behind, and the third sends the turtle away.
-  // Then it starts over. Nothing is saved.
-  slingPreview() {
-    const turtle = this.turtles[0];
-    if (!turtle) return;
+  // ?show=controls: each one-finger move in turn, done by a pretend finger that
+  // goes through the same press, move and let-go code as a real finger:
+  // (1) hold far ahead: it swims after the finger; (2) hold close, inside the
+  // ring: it sneaks; (3) a quick tap: a small dart; (4) a flick: a big dart;
+  // (5) a double tap: a big dart too (not two small darts). A label says what
+  // the game saw and how far each dart went. Then it starts over. Nothing is saved.
+  controlsPreview() {
     const ax = this.axolotl;
-    const cx = 2300;
-    const cy = 650;
     const cam = this.cameras.main;
-    cam.stopFollow();
-    cam.centerOn(cx, cy - 200);
-    turtle.hold = true;
-    turtle.holdFacing = 1;
-    for (const other of this.turtles) if (other !== turtle) other.look.container.setPosition(LEVEL.width - 200, 700);
     const label = this.previewLabel();
-    const hand = this.add.image(0, 0, ART.hintGuide).setOrigin(0.5, 0.08).setDepth(96).setVisible(false);
-    const ready = () => {
-      turtle.look.container.setPosition(cx, cy);
-      turtle.vel.set(0, 0);
-      turtle.facing = 1;
-      turtle.setState('patrol');
+    const hand = this.add.image(0, 0, ART.hintGuide).setOrigin(0.5, 0.08).setDepth(96).setAlpha(0);
+    const finger = { id: 'pretend', x: 0, y: 0, prevPosition: { x: 0, y: 0 }, wasTouch: true };
+    const screen = (wx, wy) => ({ x: wx - cam.worldView.x, y: wy - cam.worldView.y });
+    let dt = 0;
+    // The pretend finger, in level coordinates.
+    const put = (wx, wy) => {
+      const p = screen(wx, wy);
+      finger.prevPosition = { x: finger.x, y: finger.y };
+      finger.x = p.x;
+      finger.y = p.y;
+      hand.setPosition(wx, wy).setAlpha(1);
     };
-    ready();
-    // from: where the axolotl starts (from the turtle); off: how far the pull
-    // aims off the weak spot (degrees), so the aim help has something to do.
-    const plan = [
-      { from: [-60, -250], off: 14, says: 'From above: a side hit' },
-      { from: [170, -230], off: -12, says: 'From above its front: still a side hit' },
-      { from: [-340, -40], off: 10, says: 'From behind: the third hit' },
-    ];
-    const gap = 5200;
-    plan.forEach((step, i) => {
-      const t0 = 600 + i * gap;
-      this.time.delayedCall(t0, () => {
-        if (turtle.state !== 'leave') ready();
-        this.setEnergy(this.maxEnergy);
-        this.setHealth(HEALTH.hearts * 4);
-        ax.sprite.setPosition(cx + step.from[0], cy + step.from[1]);
+    const down = (wx, wy) => { put(wx, wy); finger.prevPosition = { x: finger.x, y: finger.y }; hand.setScale(0.85); this.onPress(finger); };
+    const move = (wx, wy) => { put(wx, wy); this.onMove(finger); };
+    const up = () => { hand.setScale(1); this.onRelease(finger); };
+    function* wait(sec) { for (let t = 0; t < sec; t += dt) yield; }
+    const self = this;
+    // How far a dart carries it: from where it starts until it's back to swimming.
+    function* measure(what) {
+      const x0 = ax.x;
+      const y0 = ax.y;
+      const e0 = self.energy;
+      yield;
+      const mode = ax.mode;
+      for (let t = 0; t < 1.5 && (ax.mode === 'dash' || ax.mode === 'launch'); t += dt) yield;
+      const d = Math.round(Phaser.Math.Distance.Between(x0, y0, ax.x, ax.y));
+      const kind = mode === 'launch' ? 'big dart' : mode === 'dash' ? 'small dart' : 'no dart';
+      label.setText(`${what}: ${kind}, about ${d} px, ${Math.round(e0 - self.energy)} energy`);
+    }
+    function* script() {
+      for (;;) {
+        // Set up in open water, heading right.
+        self.setEnergy(60);
+        self.setHealth(HEALTH.hearts * 4);
+        ax.sprite.setPosition(1300, 560);
         ax.setMode('water');
         ax.vel.set(0, 0);
-        ax.stopGuiding();
-        label.setText('The glowing ring: press anywhere on it');
-      });
-      // Press the ring on the side away from the turtle and pull back.
-      this.time.delayedCall(t0 + 1500, () => {
-        const spot = turtle.weakSpot();
-        const want = Math.atan2(spot.y - ax.y, spot.x - ax.x) + (step.off * Math.PI) / 180;
-        const k = this.ringScale();
-        const mid = ((MOVE.slingRingInner + MOVE.slingRingOuter) / 2) * k;
-        const from = { x: ax.x - Math.cos(want) * mid, y: ax.y - Math.sin(want) * mid };
-        hand.setPosition(from.x, from.y).setVisible(true);
-        ax.startCharge();
-        this.setSlowMo(MOVE.chargeSlowMo);
-        label.setText('Pull back: the dots show where it goes\nClose to the glowing spot, it locks on (green)');
-        const pull = { t: 0 };
-        this.tweens.add({
-          targets: pull, t: 1, duration: 1400, ease: 'Sine.easeOut',
-          onUpdate: () => {
-            const len = MOVE.chargeMaxPull * 0.85 * pull.t;
-            const hx = from.x - Math.cos(want) * len;
-            const hy = from.y - Math.sin(want) * len;
-            hand.setPosition(hx, hy);
-            if (ax.mode === 'charge') ax.setPull(hx - from.x, hy - from.y);
-          },
-        });
-      });
-      this.time.delayedCall(t0 + 3600, () => {
-        hand.setVisible(false);
-        this.setSlowMo(1);
-        if (ax.mode === 'charge') this.launchSling();
-        label.setText(step.says);
-      });
-    });
-    const watch = this.time.addEvent({
-      delay: 100,
-      loop: true,
-      callback: () => {
-        if (turtle.gone) {
-          watch.remove();
-          this.time.delayedCall(1500, () => this.scene.restart({ slingPreview: true }));
+        self.lastTap = null;
+        yield* wait(0.6);
+
+        // 1. Hold far ahead: it swims after the finger.
+        label.setText('Hold and move: it swims after your finger');
+        down(ax.x + 260, ax.y);
+        for (let t = 0; t < 2.6; t += dt) {
+          move(ax.x + 260, 560 + Math.sin(t * 2) * 60);
+          yield;
         }
-      },
-    });
+        // 2. Hold close, inside the ring: it sneaks.
+        for (let t = 0; t < 3.2; t += dt) {
+          move(ax.x + 55 * self.ringScale(), ax.y);
+          label.setText(ax.sneaking ? 'Finger close (inside the ring): sneaking' : 'Finger close (inside the ring): slowing to sneak...');
+          yield;
+        }
+        up();
+        yield* wait(0.9);
+
+        // 3. A quick tap just ahead: a small dart.
+        label.setText('Quick tap just ahead: small dart');
+        let at = { x: ax.x + 170, y: ax.y };
+        down(at.x, at.y);
+        yield* wait(0.08);
+        up();
+        yield* measure('Tap');
+        yield* wait(1.4);
+        hand.setAlpha(0);
+
+        // 4. A flick: a big dart the way the finger flicked (up and to the right).
+        label.setText('Quick flick: big dart');
+        const f0 = { x: ax.x + 30, y: ax.y + 90 };
+        down(f0.x, f0.y);
+        for (let t = 0; t < 0.12; t += dt) {
+          const k = Math.min(1, t / 0.12);
+          move(f0.x + 150 * k, f0.y - 80 * k);
+          yield;
+        }
+        move(f0.x + 150, f0.y - 80);
+        up();
+        yield* measure('Flick');
+        yield* wait(1.4);
+        hand.setAlpha(0);
+
+        // 5. A double tap: a big dart too, and only one dart.
+        label.setText('Double tap: big dart');
+        ax.vel.set(0, 0);
+        yield* wait(0.5);
+        at = { x: ax.x + 180, y: Math.max(LEVEL.waterY + 150, ax.y + 40) };
+        const xStart = ax.x;
+        const e0 = self.energy;
+        down(at.x, at.y);
+        yield* wait(0.07);
+        up();
+        yield* wait(0.12);
+        put(at.x, at.y);
+        down(at.x, at.y);
+        yield* wait(0.07);
+        up();
+        const mode = ax.mode;
+        for (let t = 0; t < 1.5 && (ax.mode === 'dash' || ax.mode === 'launch'); t += dt) yield;
+        label.setText(`Double tap: ${mode === 'launch' ? 'big dart' : mode}, about ${Math.round(ax.x - xStart)} px, ${Math.round(e0 - self.energy)} energy`);
+        yield* wait(2);
+        hand.setAlpha(0);
+
+        // 6. A double tap with too little energy: a wiggle, and the bar's flag shakes.
+        self.setEnergy(6);
+        label.setText('Double tap without enough energy: just a wiggle');
+        yield* wait(0.6);
+        at = { x: ax.x + 160, y: ax.y };
+        down(at.x, at.y);
+        yield* wait(0.07);
+        up();
+        yield* wait(0.12);
+        down(at.x, at.y);
+        yield* wait(0.07);
+        up();
+        yield* wait(2);
+        hand.setAlpha(0);
+      }
+    }
+    const run = script();
+    const onUpdate = (time, delta) => {
+      if (!ax.sprite.active) return;
+      dt = delta / 1000;
+      run.next();
+    };
+    this.events.on('update', onUpdate);
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
   }
 
   // ?show=sneak: every 1.1 seconds the axolotl eats a cherry shrimp. At 12 in a
@@ -2504,9 +2559,7 @@ export default class PlayScene extends Phaser.Scene {
     this.ceremony = true;
     this.press = null;
     ax.stopGuiding();
-    if (ax.mode === 'charge') this.cancelCharge();
     this.setSlowMo(1);
-    sfx.chargeStop();
     showGrowUp(this, {
       stage,
       fromScale: ax.baseScale,
@@ -2521,7 +2574,7 @@ export default class PlayScene extends Phaser.Scene {
 
   // ---------- the finale ----------
 
-  // The pot plug is round: it blocks the axolotl until a strong charged dash breaks it.
+  // The pot plug is round: it blocks the axolotl until a strong big dart breaks it.
   checkObstacle() {
     if (this.obstacleBroken) return;
     const ax = this.axolotl;
@@ -2577,7 +2630,6 @@ export default class PlayScene extends Phaser.Scene {
   // A turtle got almost touching: startle, then dash toward safe, open water.
   onScare(turtle) {
     const ax = this.axolotl;
-    if (this.press && this.press.charging) this.cancelCharge();
     const dir = this.safeEscape(turtle);
     ax.scare(dir.x, dir.y);
     turtle.backOff(ax, 4);
@@ -2588,7 +2640,7 @@ export default class PlayScene extends Phaser.Scene {
     this.hurt(HEALTH.bite);
   }
 
-  // The slingshot rammed a turtle anywhere but head-on (design doc,
+  // A big dart rammed a turtle anywhere but head-on (design doc,
   // section 9, "Snapping turtles"): it's knocked along and goes a shade darker;
   // the axolotl bounces back a little. The third hit sends it away for good.
   onDashHit(turtle) {
@@ -2695,7 +2747,7 @@ export default class PlayScene extends Phaser.Scene {
     // Guiding: aim at the finger (just ahead of it on touch), every frame,
     // so holding still at the screen edge keeps it swimming as the camera moves.
     const press = this.press;
-    if (press && !press.charging && !press.hiding && !this.finished) {
+    if (press && !press.hiding && !this.finished) {
       const p = this.worldPoint(press.pointer);
       if (press.pointer.wasTouch) {
         p.x += this.leadDir.x * MOVE.touchLead;
@@ -2705,11 +2757,6 @@ export default class PlayScene extends Phaser.Scene {
       this.guideTime += realDt;
     }
 
-    // Pressed on the axolotl but didn't pull back: they want to guide, not slingshot.
-    if (press && press.charging && ax.power < 0.12 && this.time.now - press.startTime > 600) {
-      this.cancelCharge();
-    }
-    if (press && press.charging && ax.mode !== 'charge') this.cancelCharge();
 
     // ?show=helmet: the preview moves the axolotl.
     if (this.preview) this.updatePreview(realDt);
@@ -2748,7 +2795,7 @@ export default class PlayScene extends Phaser.Scene {
     }
     ax.sprite.setAlpha(this.inPot() && !this.hideCover ? 0.75 : 1); // a little dimmer inside a pot
     for (const hatchling of this.hatchlings) hatchling.update(dt, time, this.hidden ? null : ax);
-    // The slingshot rams a turtle anywhere but its face: a hit (head-on is no hit).
+    // A big dart rams a turtle anywhere but its face: a hit (head-on is no hit).
     if (ax.mode === 'launch' && !this.hidden && !this.knockedOut) {
       for (const turtle of this.turtles) {
         const from = turtle.dashHitFrom(ax);
@@ -2813,42 +2860,7 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   drawAim(time = this.time.now) {
-    const ax = this.axolotl;
-    const charging = ax.mode === 'charge';
-    this.chargeGlow.setVisible(charging);
-    this.aimGfx.clear();
-    const locked = charging ? this.assistAim() : null;
     this.drawRings(time);
-    this.drawSpots(time, locked);
-    if (!charging) return;
-
-    const strong = this.energy >= ENERGY.finaleNeeded && ax.power >= 0.6;
-    this.chargeGlow.setPosition(ax.x, ax.y)
-      .setScale(0.4 + ax.power * 0.8)
-      .setTint(strong ? 0xffd23f : 0xffffff);
-    // The dotted line shows where it will go: as far as the launch would carry
-    // it, out ahead of the axolotl (away from the finger, so the finger never
-    // hides it). Locked onto a turtle's weak spot, it bends onto the spot and
-    // turns green.
-    const dir = locked ? locked.dir : ax.aim;
-    const reach = locked
-      ? Phaser.Math.Distance.Between(ax.x, ax.y, locked.spot.x, locked.spot.y)
-      : Math.max(40, ax.launchReach());
-    const color = locked ? 0x8dff6a : strong ? 0xffd23f : 0xffffff;
-    // (Drawn as shapes, not tinted pictures, so the color shows on devices
-    // that draw without tints.)
-    const dots = 12;
-    for (let i = 0; i < dots; i++) {
-      const t = (i + 1) / dots;
-      const x = ax.x + dir.x * reach * t;
-      const y = ax.y + dir.y * reach * t;
-      this.aimGfx.fillStyle(0x1d3442, 0.35 * (1 - t * 0.45)).fillCircle(x, y, 8);
-      this.aimGfx.fillStyle(color, 1 - t * 0.45).fillCircle(x, y, 5.5);
-    }
-    // Where it ends: a small ring (a target circle when locked on).
-    const ex = ax.x + dir.x * reach;
-    const ey = ax.y + dir.y * reach;
-    this.aimGfx.lineStyle(4, color, 0.85).strokeCircle(ex, ey, locked ? 24 : 14);
-    if (locked) this.aimGfx.lineStyle(2, 0xffffff, 0.7).strokeCircle(ex, ey, 34);
+    this.drawSpots(time);
   }
 }

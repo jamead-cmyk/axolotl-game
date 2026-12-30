@@ -7,13 +7,12 @@
 //   land   - walking slowly on land: the floating dock, or the shore past the
 //            right end of the tank (design doc, section 9, "The shore and the bubble helmet")
 //   flop   - out of energy on land, flopping back into the water
-//   dash   - a quick tap dash (or the escape dash after a scare)
-//   charge - being pulled back like a slingshot
-//   launch - the charged dash after letting go
+//   dash   - a small dart from a quick tap (or the escape dash after a scare)
+//   launch - a big dart from a flick or a double tap
 //   hide   - tucked in behind a cover (a hiding plant), facing you, tail out the side
 //            (design doc, section 9, "Hiding plants"); PlayScene puts it there
 //
-// PlayScene tells it where to go (guide), and when to dash or charge.
+// PlayScene tells it where to go (guide), and when to dart.
 // It asks PlayScene for energy with scene.spendEnergy(amount).
 
 import Phaser from 'phaser';
@@ -71,9 +70,8 @@ export default class Axolotl {
     this.modeTime = 0;            // seconds in the current mode
     this.jumpCooldown = 0;
     this.trailTimer = 0;
-    this.aim = new Phaser.Math.Vector2(1, 0); // slingshot direction
-    this.power = 0;               // slingshot power, 0..1
-    this.strong = false;          // is this launch strong enough to break the pot plug?
+    this.aim = new Phaser.Math.Vector2(1, 0); // big dart direction
+    this.strong = false;          // is this big dart strong enough to break the pot plug?
     this.wiggleTime = 0;          // a little wiggle (a power gulp with too little energy)
     this.gulpTime = 0;            // counts down during a big gulp
     this.soundTimer = 0;          // counts down to the next swim blip, step or bubble
@@ -229,11 +227,11 @@ export default class Axolotl {
     return this.mode === 'water' || this.mode === 'floor';
   }
 
-  // A quick dash toward a spot.
+  // A small dart (a quick tap) toward a spot. Returns true if it went.
   dash(x, y) {
-    if (!this.canDash()) return;
+    if (!this.canDash()) return false;
     const dir = new Phaser.Math.Vector2(x - this.x, y - this.y);
-    if (dir.length() < 5) return;
+    if (dir.length() < 5) return false;
     dir.normalize();
     // With no energy it still does a small, free dash, so it's never stuck.
     const paid = this.scene.spendEnergy(ENERGY.tapDash);
@@ -241,59 +239,40 @@ export default class Axolotl {
     this.vel.set(dir.x * speed, dir.y * speed);
     if (Math.abs(dir.x) > 0.1) this.facing = Math.sign(dir.x);
     this.setMode('dash');
+    this.lastDashPaid = paid;
     sfx.dash();
+    return true;
   }
 
-  canCharge() {
-    return this.mode === 'water' || this.mode === 'floor';
+  // Can it start a big dart now? In the water or on the sand, or in the middle
+  // of a small dart (the second tap of a double tap turns it into a big one).
+  canBigDart() {
+    return this.mode === 'water' || this.mode === 'floor' || this.mode === 'dash';
   }
 
-  startCharge() {
-    this.setMode('charge');
-    this.power = 0;
-    sfx.chargeStart();
-  }
-
-  // While charging: pull is the vector from the axolotl to the finger.
-  // It launches the opposite way, like a slingshot.
-  setPull(pullX, pullY) {
-    const length = Math.hypot(pullX, pullY);
-    this.power = Math.min(1, length / MOVE.chargeMaxPull);
-    if (length > 1) {
-      this.aim.set(-pullX / length, -pullY / length);
-      if (Math.abs(this.aim.x) > 0.1) this.facing = Math.sign(this.aim.x);
-    }
-    // The same "strong" test that turns the aim gold.
-    sfx.chargeUpdate(this.power, this.scene.energy >= ENERGY.finaleNeeded && this.power >= 0.6);
-  }
-
-  // Let go of the slingshot.
-  // How fast the slingshot would launch right now (energy and pull).
+  // How fast a big dart goes right now: faster with more energy.
   launchSpeed() {
     const energyShare = Math.min(1, this.scene.energy / ENERGY.baseMax);
-    return (MOVE.launchMinSpeed +
-      (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare * this.power) * this.speedBoost();
+    return (MOVE.launchMinSpeed + (MOVE.launchMaxSpeed - MOVE.launchMinSpeed) * energyShare) * this.speedBoost();
   }
 
-  // About how far the slingshot would carry it (full speed for most of the
-  // launch, easing off at the end: about 83% of speed x time). The aim line
-  // is this long.
+  // About how far a big dart would carry it (full speed for most of the dart,
+  // easing off at the end: about 83% of speed x time).
   launchReach() {
     return this.launchSpeed() * this.launchTime * 0.83;
   }
 
+  // A big dart (a flick or a double tap) the way this.aim points. PlayScene
+  // checks the energy first; with the bar past the flag it breaks the pot plug.
   launch() {
     const energyBefore = this.scene.energy;
     const speed = this.launchSpeed();
-    this.strong = energyBefore >= ENERGY.finaleNeeded && this.power >= 0.6;
+    this.strong = energyBefore >= ENERGY.finaleNeeded || this.scene.frenzyOn();
     this.scene.spendEnergy(Math.min(ENERGY.chargedDash, energyBefore));
     this.vel.set(this.aim.x * speed, this.aim.y * speed);
+    if (Math.abs(this.aim.x) > 0.1) this.facing = Math.sign(this.aim.x);
     this.setMode('launch');
     sfx.launch();
-  }
-
-  cancelCharge() {
-    if (this.mode === 'charge') this.setMode('water');
   }
 
   // Bump into the pot plug without enough power: bounce off it.
@@ -455,7 +434,6 @@ export default class Axolotl {
       case 'flop': break; // a tween moves it; see startFlop()
       case 'dash': this.updateDash(dt, this.dashTime); break;
       case 'launch': this.updateDash(dt, this.launchTime); break;
-      case 'charge': this.vel.scale(Math.exp(-8 * dt)); this.move(dt); break;
       case 'hide': this.updateHide(dt); break;
     }
 
@@ -485,7 +463,6 @@ export default class Axolotl {
   }
 
   setMode(mode) {
-    if (this.mode === 'charge' && mode !== 'charge') sfx.chargeStop();
     this.mode = mode;
     this.modeTime = 0;
     this.soundTimer = 0;
@@ -870,7 +847,7 @@ export default class Axolotl {
       this.walkPhase = (this.walkPhase + Math.min(3.5, Math.abs(this.vel.x) / (90 * this.baseScale)) * dt) % 1;
     }
     this.walkAmount += ((walking ? 1 : 0) - this.walkAmount) * ease(10, dt);
-    const swimming = !onGround && this.mode !== 'charge' && this.mode !== 'flop';
+    const swimming = !onGround && this.mode !== 'flop';
     if (swimming) this.tailPhase = (this.tailPhase + (1.5 + Math.min(speed, 340) / 120) * dt) % 1;
 
     if (this.faceKey) {
@@ -904,11 +881,6 @@ export default class Axolotl {
       // Startled wiggle: a quick shiver in place.
       angle = Math.sin(time / 25) * 0.12;
       sx = 1 + Math.sin(time / 30) * 0.05;
-    } else if (this.mode === 'charge') {
-      // Squished and tense, shaking a little more as power grows.
-      sx = 1 - 0.2 * this.power;
-      sy = 1 + 0.15 * this.power;
-      angle = Math.sin(time / 30) * 0.04 * this.power;
     } else if (this.mode === 'dash' || this.mode === 'launch') {
       sx = 1.25;
       sy = 0.85;

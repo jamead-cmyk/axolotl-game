@@ -12,13 +12,13 @@
 //   floor  - guide it down to walk on the sand
 //   eat    - swim into worms and little snails; skip hydra, bottle caps and big pointy snails
 //   creep  - keep the finger close and it creeps quietly (sneaking); tap a close shrimp to pounce
-//   dash   - a quick tap
+//   dash   - a quick tap just ahead: a small dart
 //   jump   - guide it up past the water
 //   land   - onto the dock, walk, and flop back when energy runs out
 //   hide   - into a pot while a turtle looks around
 //   plant  - double-tap a plant's middle to hide behind it, tap the head for
 //            a power gulp, double-tap outside to come out
-//   sling  - press the glowing ring around the axolotl, pull back, let go
+//   bigdart - a quick flick, then a double tap: a big dart each time
 //
 // Each move is a little script (a generator function) that moves the hand
 // and presses or lets go, exactly like a finger would. While the hand is
@@ -27,7 +27,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, ENERGY, MOVE, SNEAK } from '../config.js';
+import { LEVEL, ENERGY, SNEAK } from '../config.js';
 import { LEVEL1 } from '../levels/level1.js';
 import { sfx } from '../systems/sounds.js';
 import { drawingKey } from '../art/drawings.js';
@@ -84,8 +84,8 @@ const STEPS = [
   },
   {
     id: 'dash', icons: [ART.dashTrail],
-    touch: 'Tap quickly to dash there. It uses a little energy.',
-    mouse: 'Click quickly to dash there. It uses a little energy.',
+    touch: 'Tap just ahead for a small dart. Good for snapping up food close by.',
+    mouse: 'Click just ahead for a small dart. Good for snapping up food close by.',
   },
   {
     id: 'jump', icons: [ART.splash],
@@ -108,9 +108,9 @@ const STEPS = [
     mouse: 'Double-click the middle of a plant to hide behind it. Click its head for a power gulp, or near it to aim. Double-click away to come out.',
   },
   {
-    id: 'sling', icons: [ART.logJam],
-    touch: 'Bar past the flag? Press the glowing ring, pull back and let go to smash the sticks. The dots show where it goes.',
-    mouse: 'Bar past the flag? Click and hold the glowing ring, pull back and let go to smash the sticks. The dots show where it goes.',
+    id: 'bigdart', icons: [ART.dashTrail, ART.turtle, ART.logJam],
+    touch: 'Flick your finger, or double-tap, for a big dart. It bumps turtles away. Bar past the flag? Big-dart the sticks!',
+    mouse: 'Flick the mouse (press, swipe fast, let go), or double-click, for a big dart. Bar past the flag? Big-dart the sticks!',
   },
 ];
 
@@ -122,7 +122,6 @@ export default class LearnToPlay {
     this.demo = true;          // true while the hand is showing moves (real input waits)
     this.dt = 0;
     this.pressed = false;
-    this.charging = false;
 
     // The hand (or mouse pointer), in the level, above everything in the water.
     this.hand = scene.add.image(0, 0, this.touch ? ART.hintGuide : ART.hintMouse)
@@ -296,10 +295,6 @@ export default class LearnToPlay {
   release() {
     this.pressed = false;
     this.hand.setScale(1);
-    if (this.charging) {
-      this.charging = false;
-      this.scene.setSlowMo(1);
-    }
     this.ax.stopGuiding();
   }
 
@@ -387,7 +382,7 @@ export default class LearnToPlay {
       this.press();
       yield* this.wait(0.1);
       this.release();
-      if (ax.canDash()) ax.dash(this.hand.x, this.hand.y);
+      this.scene.tapDash(this.hand.x, this.hand.y);
       yield* this.wait(0.35);
       yield* this.hideHand();
       yield* this.wait(0.5);
@@ -561,35 +556,44 @@ export default class LearnToPlay {
     yield* this.hideHand();
   }
 
-  *sling() {
+  // The big dart: first a quick flick (the hand swipes fast and lets go), then
+  // a double tap a little way ahead (the first tap's small dart turns into a
+  // big dart, as in the game).
+  *bigdart() {
     const ax = this.ax;
     const scene = this.scene;
     scene.setEnergy(FULL);
-    yield* this.until(() => ax.canCharge(), 2);
-    yield* this.wait(0.6); // (so the glowing ring shows first)
-    // Press on the glowing ring, on the side away from where it will go...
-    const dir = ax.x > LEVEL.width - 600 ? -1 : 1;
+    yield* this.until(() => ax.canBigDart(), 2);
+    const dir = ax.x > LEVEL.width - 1400 ? -1 : 1;
     const k = ax.baseScale / 0.5;
-    const onRing = () => ({ x: ax.x - dir * (MOVE.slingRingInner + MOVE.slingRingOuter) / 2 * k, y: ax.y + 15 * k });
-    if (this.hand.alpha < 1) yield* this.showHand(onRing().x - dir * 60, onRing().y + 40);
-    yield* this.move(onRing, 0.6);
-    if (!ax.canCharge()) return;
+    // A flick, up and away.
+    const from = { x: ax.x + dir * 40 * k, y: ax.y + 90 * k };
+    yield* this.showHand(from.x, from.y);
+    yield* this.wait(0.3);
     this.press();
-    this.charging = true;
-    this.slingFrom = { x: this.hand.x, y: this.hand.y };
-    ax.startCharge();
-    scene.setSlowMo(MOVE.chargeSlowMo);
-    // ...pull back (down and away from where it will go)...
-    const anchor = this.slingFrom;
-    yield* this.move({ x: anchor.x - dir * 150, y: anchor.y + 60 }, 1.3);
-    yield* this.wait(0.6);
-    // ...and let go.
-    const ready = ax.mode === 'charge' && ax.power > 0.15;
+    yield* this.move({ x: from.x + dir * 160, y: from.y - 70 }, 0.14);
     this.release();
-    if (ready) scene.launchSling();
-    else ax.cancelCharge();
+    scene.bigDart(dir * 160, -70, { swipeFrom: from });
+    yield* this.until(() => ax.mode !== 'launch', 1.5);
     yield* this.hideHand();
-    yield* this.wait(1.2);
+    yield* this.wait(0.7);
+    // A double tap ahead.
+    scene.setEnergy(FULL);
+    const spot = this.clampPoint(ax.x + dir * 200, Math.max(LEVEL.waterY + 140, ax.y));
+    yield* this.showHand(spot.x, spot.y);
+    yield* this.wait(0.25);
+    this.press();
+    yield* this.wait(0.07);
+    this.release();
+    const paid = scene.tapDash(spot.x, spot.y) && !scene.frenzyOn();
+    yield* this.wait(0.12);
+    this.press();
+    yield* this.wait(0.07);
+    this.release();
+    scene.bigDart(spot.x - ax.x, spot.y - ax.y, { refund: paid ? ENERGY.tapDash : 0, tapAt: spot });
+    yield* this.until(() => ax.mode !== 'launch', 1.5);
+    yield* this.hideHand();
+    yield* this.wait(0.8);
   }
 
   // ---------- the whole lesson ----------
@@ -612,7 +616,6 @@ export default class LearnToPlay {
       // Tidy up between moves.
       if (this.pressed) this.release();
       if (this.scene.hideCover) this.scene.leaveCover(this.ax.x + this.ax.facing * 120, this.ax.y - 60);
-      if (this.ax.mode === 'charge') this.ax.cancelCharge();
       this.scene.setSlowMo(1);
       if (this.hand.alpha > 0) yield* this.hideHand();
       yield* this.wait(GAP);
@@ -660,18 +663,8 @@ export default class LearnToPlay {
     this.stepTime = (this.stepTime || 0) + realDt;
     this.script.next();
 
-    // While pressed, the hand guides the axolotl like a finger does,
-    // or pulls the slingshot back.
-    if (this.pressed) {
-      const ax = this.ax;
-      if (this.charging) {
-        // (pulled from where the hand pressed the ring, like a finger)
-        const from = this.slingFrom || ax;
-        if (ax.mode === 'charge') ax.setPull(this.hand.x - from.x, this.hand.y - from.y);
-      } else {
-        ax.guide(this.hand.x, this.hand.y);
-      }
-    }
+    // While pressed, the hand guides the axolotl like a finger does.
+    if (this.pressed) this.ax.guide(this.hand.x, this.hand.y);
     this.ring.clear();
     if (this.pressed && this.hand.alpha > 0) {
       this.ring.fillStyle(0xffffff, 0.35).fillCircle(this.hand.x, this.hand.y, 20);
