@@ -76,7 +76,6 @@ export function attachContext(c, isOffline) {
   ctx = c;
   offline = Boolean(isOffline);
   for (const name of Object.keys(lastPlayed)) delete lastPlayed[name];
-  hum.osc = null;
 
   // Gentle limiter, so many sounds at once never get harsh or loud.
   bus.limiter = ctx.createDynamicsCompressor();
