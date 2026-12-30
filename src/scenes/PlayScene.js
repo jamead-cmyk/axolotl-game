@@ -2352,7 +2352,7 @@ export default class PlayScene extends Phaser.Scene {
     ];
     function* script() {
       for (;;) {
-        for (const step of plan) {
+        for (const [i, step] of plan.entries()) {
           if (shrimp && shrimp.alive) self.foods.eat(shrimp, Infinity);
           self.setEnergy(60);
           self.lastTap = null;
@@ -2365,7 +2365,7 @@ export default class PlayScene extends Phaser.Scene {
           ax.setMode('water');
           ax.vel.set(0, 0);
           ax.facing = 1;
-          label.setText(step.name);
+          label.setText(`${i + 1}/3 ${step.name}`);
           // Hold still beside it, side on (a finger just in front, so it doesn't
           // turn to face you and rest), then let go and tap.
           for (let t = 0; t < 1.2; t += dt) {
@@ -2387,8 +2387,8 @@ export default class PlayScene extends Phaser.Scene {
           }
           for (let t = 0; t < 1.2 && shrimp.alive; t += dt) yield;
           const how = shrimp.alive ? (shrimp.dartLeft > 0 || shrimp.rest > 0 ? 'missed, it darted away' : 'missed') : 'caught!';
-          label.setText(`${step.name}: ${how}\n(${off} degrees off its face, ${gap} px away)`);
-          yield* wait(2);
+          label.setText(`${i + 1}/3 ${step.name}: ${how}\n(${off} degrees off its face, ${gap} px away)`);
+          yield* wait(3.5);
         }
       }
     }
