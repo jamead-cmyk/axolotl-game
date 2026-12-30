@@ -1472,6 +1472,9 @@ export default class PlayScene extends Phaser.Scene {
     this.levelStage += 1;
     ax.setLevelSize(LEVEL_GROWTH.sizes[this.levelStage], true);
     this.effects.growBurst(ax.x, ax.y);
+    // Happy about it: a happy wiggle and little hearts floating up from its head.
+    ax.happyWiggle('rare');
+    this.floatHearts(full ? 7 : 5);
     this.setEnergy(this.maxEnergy * LEVEL_GROWTH.resetTo);
     const full = this.levelStage === LEVEL_GROWTH.sizes.length - 1;
     // A word near the top, for a moment.
@@ -1487,6 +1490,32 @@ export default class PlayScene extends Phaser.Scene {
         onComplete: () => text.destroy(),
       }),
     });
+  }
+
+  // Little pink hearts float up from the axolotl's head, swaying, and fade
+  // (drawn as shapes, so they show on every device).
+  floatHearts(count) {
+    const ax = this.axolotl;
+    for (let i = 0; i < count; i++) {
+      this.time.delayedCall(i * 110, () => {
+        if (!ax.sprite.active) return;
+        const head = ax.headPoint();
+        const r = Phaser.Math.Between(9, 14);
+        const g = this.add.graphics().setDepth(31);
+        g.fillStyle(0x7a2140, 0.55);
+        g.fillCircle(-r * 0.5, 0, r * 0.62).fillCircle(r * 0.5, 0, r * 0.62).fillTriangle(-r * 1.08, r * 0.2, r * 1.08, r * 0.2, 0, r * 1.35);
+        g.fillStyle(0xff8fc1, 1);
+        g.fillCircle(-r * 0.5, 0, r * 0.5).fillCircle(r * 0.5, 0, r * 0.5).fillTriangle(-r * 0.95, r * 0.15, r * 0.95, r * 0.15, 0, r * 1.15);
+        g.fillStyle(0xffffff, 0.85).fillCircle(-r * 0.6, -r * 0.15, r * 0.16);
+        const x0 = head.x + Phaser.Math.Between(-30, 30);
+        g.setPosition(x0, head.y - 20).setScale(0.3);
+        const sway = Phaser.Math.Between(18, 34) * (Math.random() < 0.5 ? -1 : 1);
+        this.tweens.add({ targets: g, scale: 1, duration: 220, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: g, y: head.y - 130 - Phaser.Math.Between(0, 50), duration: 1300, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: g, x: x0 + sway, duration: 650, yoyo: true, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: g, alpha: 0, delay: 850, duration: 450, onComplete: () => g.destroy() });
+      });
+    }
   }
 
   // ?show=levelgrow: the bar fills every few seconds so the axolotl grows from

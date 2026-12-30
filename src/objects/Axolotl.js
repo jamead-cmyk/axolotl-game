@@ -121,9 +121,30 @@ export default class Axolotl {
   }
 
   // Growing within the level (PlayScene.levelGrow): a share of its full size.
+  // animate: it grows up to the new size in three little bouncy steps.
   setLevelSize(share, animate) {
+    const before = this.baseScale;
     this.levelSize = share;
-    this.setGrowth(this.step, animate);
+    this.setGrowth(this.step, false);
+    if (animate && before) this.growAnim = { from: before / this.baseScale, t: 0, time: 1.0 };
+  }
+
+  // The growing animation's size, as a share of the new size (1 when done).
+  growShare(dt) {
+    const g = this.growAnim;
+    if (!g) return 1;
+    g.t += dt;
+    if (g.t >= g.time) {
+      this.growAnim = null;
+      return 1;
+    }
+    // Three steps up, each with a little overshoot, like a puff of growing.
+    const p = (g.t / g.time) * 3;
+    const i = Math.min(2, Math.floor(p));
+    const k = Phaser.Math.Easing.Back.Out(p - i);
+    const a = g.from + (1 - g.from) * (i / 3);
+    const b = g.from + (1 - g.from) * ((i + 1) / 3);
+    return a + (b - a) * k;
   }
 
   // At its full size for this level? (Only then do snapping turtles leave it
@@ -999,7 +1020,7 @@ export default class Axolotl {
       sy *= happy.sy;
     }
 
-    const scale = this.baseScale * this.popScale;
+    const scale = this.baseScale * this.popScale * this.growShare(dt);
     s.setScale(scale * sx * turnSquash * facingScale * (happy ? happy.twirl : 1), scale * sy);
     // Lean and wobble ease toward their new angle rather than jumping to it.
     const wantAngle = showFront ? 0 : angle;
