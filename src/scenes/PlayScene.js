@@ -863,7 +863,10 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     if (!ax.canBigDart() || this.hideCover || this.knockedOut || this.finished || this.ceremony) return false;
     // A double tap: the first tap's small dart is given back before paying for the big one.
-    if (opts.refund) this.setEnergy(Math.min(this.maxEnergy, this.energy + opts.refund));
+    if (opts.refund) {
+      this.setEnergy(Math.min(this.maxEnergy, this.energy + opts.refund));
+      this.energySpent = (this.energySpent || 0) - opts.refund;
+    }
     if (!this.bigDartReady()) {
       ax.wiggleTime = 0.45;
       sfx.wiggle();
@@ -1392,6 +1395,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.frenzyOn()) return true;
     if (this.energy < amount) return false;
     this.setEnergy(this.energy - amount);
+    this.energySpent = (this.energySpent || 0) + amount; // (?show=controls reports what each move cost)
     return true;
   }
 
@@ -2182,16 +2186,14 @@ export default class PlayScene extends Phaser.Scene {
     function* wait(sec) { for (let t = 0; t < sec; t += dt) yield; }
     const self = this;
     // How far a dart carries it: from where it starts until it's back to swimming.
-    function* measure(what) {
-      const x0 = ax.x;
-      const y0 = ax.y;
-      const e0 = self.energy;
+    // spent0: what had been spent before the gesture (scene.energySpent).
+    function* measure(what, x0, y0, spent0) {
       yield;
       const mode = ax.mode;
       for (let t = 0; t < 1.5 && (ax.mode === 'dash' || ax.mode === 'launch'); t += dt) yield;
       const d = Math.round(Phaser.Math.Distance.Between(x0, y0, ax.x, ax.y));
       const kind = mode === 'launch' ? 'big dart' : mode === 'dash' ? 'small dart' : 'no dart';
-      const line = `${what}: ${kind}, about ${d} px, ${Math.round(e0 - self.energy)} energy`;
+      const line = `${what}: ${kind}, about ${d} px, cost ${Math.round((self.energySpent || 0) - spent0)} energy`;
       results.push(line);
       label.setText(line);
     }
@@ -2229,16 +2231,18 @@ export default class PlayScene extends Phaser.Scene {
         // 3. A quick tap just ahead: a small dart.
         label.setText('Quick tap just ahead: small dart');
         let at = { x: ax.x + 170, y: ax.y };
+        let start = [ax.x, ax.y, self.energySpent || 0];
         down(at.x, at.y);
         yield* wait(0.08);
         up();
-        yield* measure('Tap');
+        yield* measure('Tap', ...start);
         yield* wait(1.4);
         hand.setAlpha(0);
 
         // 4. A flick: a big dart the way the finger flicked (up and to the right).
         label.setText('Quick flick: big dart');
         const f0 = { x: ax.x + 30, y: ax.y + 90 };
+        start = [ax.x, ax.y, self.energySpent || 0];
         down(f0.x, f0.y);
         for (let t = 0; t < 0.12; t += dt) {
           const k = Math.min(1, t / 0.12);
@@ -2247,7 +2251,7 @@ export default class PlayScene extends Phaser.Scene {
         }
         move(f0.x + 150, f0.y - 80);
         up();
-        yield* measure('Flick');
+        yield* measure('Flick', ...start);
         yield* wait(1.4);
         hand.setAlpha(0);
 
@@ -2257,7 +2261,8 @@ export default class PlayScene extends Phaser.Scene {
         yield* wait(0.5);
         at = { x: ax.x + 180, y: Math.max(LEVEL.waterY + 150, ax.y + 40) };
         const xStart = ax.x;
-        const e0 = self.energy;
+        const yStart = ax.y;
+        const spent0 = self.energySpent || 0;
         down(at.x, at.y);
         yield* wait(0.07);
         up();
@@ -2268,7 +2273,8 @@ export default class PlayScene extends Phaser.Scene {
         up();
         const mode = ax.mode;
         for (let t = 0; t < 1.5 && (ax.mode === 'dash' || ax.mode === 'launch'); t += dt) yield;
-        results.push(`Double tap: ${mode === 'launch' ? 'big dart' : mode}, about ${Math.round(ax.x - xStart)} px, ${Math.round(e0 - self.energy)} energy`);
+        const dd = Math.round(Phaser.Math.Distance.Between(xStart, yStart, ax.x, ax.y));
+        results.push(`Double tap: ${mode === 'launch' ? 'big dart' : mode} (no second small dart), about ${dd} px, cost ${Math.round((self.energySpent || 0) - spent0)} energy`);
         label.setText(results.join('\n'));
         yield* wait(4);
         hand.setAlpha(0);
