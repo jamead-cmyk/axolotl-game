@@ -17,7 +17,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK, WIGGLE, SHORE, HELMET } from '../config.js';
+import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK, WIGGLE, SHORE, HELMET, GILLS, TAIL_SWIM } from '../config.js';
 import { BANK_X } from '../levels/level1.js';
 import { scaleFor, moveBoosts, stageIndex } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
@@ -78,7 +78,12 @@ export default class Axolotl {
     this.sneaking = false;        // guided slower than SNEAK.quietSpeed for a moment (see updateSneak)
     this.creeping = false;        // the finger is close to it (PlayScene sets this): it creeps (SNEAK.creepSpeed)
     this.slowFor = 0;             // seconds it has been that slow
-    this.gillAmount = 0;          // gills as drawn: 0 up and out, 1 slicked back (eases toward sneaking)
+    this.gillAmount = 0;          // gills as drawn: 0 natural (her drawing), 1 tucked back (eases toward sneaking)
+    this.gillFlick = 0;           // the forward gill flick as drawn: 0 none, 1 all the way (see updateGillFlick)
+    this.flickTime = -1;          // seconds into the current flick (-1: no flick going)
+    this.flickPulses = 0;         // pulses left in this flick (sometimes two in a row)
+    this.nextFlick = Phaser.Math.FloatBetween(GILLS.flickFirst, GILLS.flickMax); // seconds of resting until the next one
+    this.tailAmp = 0;             // how wide the swimming tail sweeps, eased toward its speed's width
     this.happy = null;            // a happy wiggle after a rare catch: { kind, t, time } (see happyWiggle)
 
     // The lump that slides down its throat after a gulp.
@@ -804,18 +809,63 @@ export default class Axolotl {
 
   // Sneaking (design doc, section 16, "Sneaking up on shrimp"): guided slower
   // than SNEAK.quietSpeed, swimming or walking on the sand, for a moment. The
-  // gills ease toward slicked back while it sneaks and up and out otherwise.
+  // gills ease toward tucked back while it sneaks (or creeps, the finger close)
+  // and back to their natural pose, as she drew them, otherwise.
   updateSneak(dt, speed) {
     const slow = this.guiding && (this.mode === 'water' || this.mode === 'floor') && speed < SNEAK.quietSpeed;
     this.slowFor = slow ? this.slowFor + dt : 0;
     this.sneaking = this.slowFor >= SNEAK.sneakAfter;
-    this.gillAmount += ((this.sneaking ? 1 : 0) - this.gillAmount) * ease(SNEAK.gillEase, dt);
+    const tuck = this.sneaking || this.creeping;
+    this.gillAmount += ((tuck ? 1 : 0) - this.gillAmount) * ease(SNEAK.gillEase, dt);
+  }
+
+  // The forward gill flick (December 30, 2026; design doc, section 3): resting
+  // with nothing to do (let go, still, in the water or on the ground), now and
+  // then the gills give a quick pulse forward and settle, like a real
+  // axolotl's, every GILLS.flickMin to flickMax seconds, sometimes twice in a
+  // row. Anything else going on stops it at once and starts the wait over.
+  updateGillFlick(dt, speed) {
+    const idle = !this.guiding && this.idleTime > GILLS.idleAfter && speed < 60 && !this.faceKey &&
+      this.gulpTime <= 0 && this.wiggleTime <= 0 && !this.happy && this.gillAmount < 0.1 &&
+      (this.mode === 'water' || this.mode === 'floor' || this.mode === 'land');
+    if (!idle) {
+      this.flickTime = -1;
+      this.flickPulses = 0;
+      if (this.nextFlick < GILLS.flickFirst) this.nextFlick = Phaser.Math.FloatBetween(GILLS.flickFirst, GILLS.flickMax);
+      this.gillFlick += (0 - this.gillFlick) * ease(20, dt);
+      return;
+    }
+    if (this.flickTime < 0) {
+      // Waiting: for the next flick, or (between two pulses) for the second.
+      this.nextFlick -= dt;
+      if (this.nextFlick <= 0) {
+        this.flickTime = 0;
+        if (this.flickPulses <= 0) this.flickPulses = Math.random() < GILLS.doubleChance ? 2 : 1;
+      }
+      this.gillFlick = 0;
+      return;
+    }
+    // One pulse: snap forward over GILLS.flickOut, ease back over GILLS.flickBack.
+    this.flickTime += dt;
+    const t = this.flickTime;
+    if (t < GILLS.flickOut) {
+      this.gillFlick = Math.sin((t / GILLS.flickOut) * Math.PI / 2);
+    } else if (t < GILLS.flickOut + GILLS.flickBack) {
+      const b = (t - GILLS.flickOut) / GILLS.flickBack;
+      this.gillFlick = 1 - b * b * (3 - 2 * b);
+    } else {
+      this.gillFlick = 0;
+      this.flickTime = -1;
+      this.flickPulses -= 1;
+      this.nextFlick = this.flickPulses > 0 ? GILLS.doubleGap : Phaser.Math.FloatBetween(GILLS.flickMin, GILLS.flickMax);
+    }
   }
 
   animate(dt, time) {
     const s = this.sprite;
     const speed = this.vel.length();
     this.updateSneak(dt, speed);
+    this.updateGillFlick(dt, speed);
     let sx = 1;
     let sy = 1;
     let angle = 0;
@@ -839,7 +889,7 @@ export default class Axolotl {
     const turnSquash = 1 - 0.65 * Math.sin(Math.min(1, half) * Math.PI / 2);
 
     // Walking on the sand or the dock: the legs step, the body bobs and sways.
-    // Swimming: the tail wiggles up and down, faster when it swims faster.
+    // Swimming: the tail sweeps side to side (see below).
     const onGround = this.mode === 'floor' || this.mode === 'land';
     const walking = onGround && !showFront && Math.abs(this.vel.x) > 12;
     if (walking) {
@@ -848,18 +898,25 @@ export default class Axolotl {
     }
     this.walkAmount += ((walking ? 1 : 0) - this.walkAmount) * ease(10, dt);
     const swimming = !onGround && this.mode !== 'flop';
-    if (swimming) this.tailPhase = (this.tailPhase + (1.5 + Math.min(speed, 340) / 120) * dt) % 1;
+    // The tail sweeps side to side faster and wider the faster it swims
+    // (December 30, 2026): barely moving while sneaking, quickest in a dart.
+    if (swimming) {
+      const hz = Math.min(TAIL_SWIM.maxBeats, TAIL_SWIM.minBeats + speed / TAIL_SWIM.speedPerBeat);
+      this.tailPhase = (this.tailPhase + hz * dt) % 1;
+    }
+    const wantAmp = this.sneaking || this.creeping || speed < SNEAK.quietSpeed ? 0 : 1;
+    this.tailAmp += (wantAmp - this.tailAmp) * ease(8, dt);
 
     if (this.faceKey) {
       s.setTexture(this.faceKey);
     } else if (showFront) {
-      s.setTexture(restingKey(time, this.scene));
+      s.setTexture(restingKey(time, this.scene, this.gillFlick));
     } else if (walking) {
       s.setTexture(walkingKey(this.walkPhase, this.scene, this.gillAmount));
-    } else if (swimming) {
-      s.setTexture(swimKey(this.tailPhase, this.scene, this.gillAmount));
+    } else if (swimming && !(this.gillFlick > 0.05 && speed < 60)) {
+      s.setTexture(swimKey(this.tailPhase, this.scene, this.gillAmount, this.tailAmp));
     } else {
-      s.setTexture(sideKey(this.scene, this.gillAmount));
+      s.setTexture(sideKey(this.scene, this.gillAmount, this.gillFlick));
     }
     // The resting picture is taller; line its feet up with the side view's.
     const resting = showFront && !this.faceKey;

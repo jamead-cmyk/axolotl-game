@@ -94,6 +94,18 @@ const PAUSE_FROM_RIGHT = 130;
 // The movement guide at the start of a level run fades away over this many seconds.
 const MOVE_GUIDE_SECONDS = 5;
 
+// A bright color at a point around the rainbow (turns: 0 to 1 is once round),
+// as a 0xRRGGBB number for a tint; sat 0 to 1.
+function hueColor(turns, sat = 1) {
+  const h = ((turns % 1) + 1) % 1 * 6;
+  const f = (n) => {
+    const k = (n + h) % 6;
+    const c = Math.max(0, Math.min(k, 4 - k, 1));
+    return Math.round(255 * (1 - sat * c));
+  };
+  return (f(5) << 16) | (f(3) << 8) | f(1);
+}
+
 export default class PlayScene extends Phaser.Scene {
   constructor() {
     super('PlayScene');
@@ -207,10 +219,13 @@ export default class PlayScene extends Phaser.Scene {
     this.gfpGlow = glows(this.save.look)
       ? this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0x8dff6a).setBlendMode(Phaser.BlendModes.ADD)
       : null;
-    // The feeding frenzy (design doc, section 16): a gold glow while it lasts.
+    // The feeding frenzy (design doc, section 16): a rippling rainbow over the
+    // axolotl (frenzyWash, redrawn each frame from its picture) and a glow
+    // behind it that cycles through the rainbow, while it lasts.
     this.frenzy = newFrenzy();
     this.frenzyGlow = this.add.image(0, 0, ART.chargeGlow).setDepth(19).setTint(0xffe066)
       .setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.frenzyWash = this.add.image(0, 0, ART.axolotlSwim).setDepth(20.5).setVisible(false);
     this.frenzySparkleAt = 0;
     this.foods = new Foods(this, LEVEL1.foods);
     // The bubble trap (design doc, section 9): blown from a hiding plant.
@@ -1979,10 +1994,12 @@ export default class PlayScene extends Phaser.Scene {
   }
 
   // ?show=gills: the axolotl swims back and forth in open water: 4 seconds
-  // sneaking (guided slowly, under SNEAK.quietSpeed) with its gills slicked
-  // back, then 2.5 seconds swimming fast with them up and out, then it turns
-  // and does the same the other way. A label at the top says which it is.
-  // Touching the screen still guides it as usual. Nothing is saved.
+  // sneaking (guided slowly, under SNEAK.quietSpeed) with its gills tucked
+  // back and its tail sweeping gently, then 2.5 seconds swimming fast with the
+  // gills as she drew them and the tail sweeping quickly, then 6 seconds let go
+  // and resting, when its gills give their forward flick, then the same the
+  // other way. A label at the top says which it is. Touching the screen still
+  // guides it as usual. Nothing is saved.
   gillsPreview() {
     const ax = this.axolotl;
     const cx = 2200;
@@ -1994,8 +2011,8 @@ export default class PlayScene extends Phaser.Scene {
       fontFamily: 'sans-serif', fontSize: '34px', color: '#ffffff', stroke: '#22404f', strokeThickness: 6,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
     const plan = [
-      { lead: 24, dir: 1, secs: 4 }, { lead: 260, dir: 1, secs: 2.5 },
-      { lead: 24, dir: -1, secs: 4 }, { lead: 260, dir: -1, secs: 2.5 },
+      { lead: 24, dir: 1, secs: 4 }, { lead: 260, dir: 1, secs: 2.5 }, { rest: true, secs: 6 },
+      { lead: 24, dir: -1, secs: 4 }, { lead: 260, dir: -1, secs: 2.5 }, { rest: true, secs: 6 },
     ];
     let i = 0;
     let left = plan[0].secs;
@@ -2006,12 +2023,18 @@ export default class PlayScene extends Phaser.Scene {
         i = (i + 1) % plan.length;
         left = plan[i].secs;
         this.setHealth(HEALTH.hearts * 4); // (bumping into a bad food doesn't wear the preview down)
+        if (plan[i].rest) ax.nextFlick = 1.4; // (the first flick comes soon, so the preview shows one)
       }
       const p = plan[i];
+      if (p.rest) {
+        if (!this.input.activePointer.isDown) ax.stopGuiding();
+        label.setText(ax.gillFlick > 0.05 ? 'Resting: gill flick!' : 'Resting: gills as she drew them');
+        return;
+      }
       // Keep to open water: turn early near the ends of the stretch.
       const x = Phaser.Math.Clamp(ax.x + p.dir * p.lead, cx - 700, cx + 700);
       ax.guide(x, y);
-      label.setText(ax.sneaking ? 'Sneaking: gills slicked back' : 'Swimming: gills up and out');
+      label.setText(ax.sneaking ? 'Sneaking: gills tucked, tail slow' : 'Swimming: tail sweeping fast');
     };
     this.events.on('update', onUpdate);
     this.events.once('shutdown', () => this.events.off('update', onUpdate));
@@ -2449,6 +2472,7 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     if (!frenzyActive(this.frenzy, now)) {
       glow.setVisible(false);
+      this.frenzyWash.setVisible(false);
       sfx.frenzyEnd();
       return;
     }
@@ -2456,11 +2480,62 @@ export default class PlayScene extends Phaser.Scene {
     const fading = left < FRENZY.fadeFor;
     const flicker = fading ? (Math.sin(time / 60) > 0 ? 1 : 0.35) : 1;
     glow.setPosition(ax.x, ax.y).setScale(ax.baseScale * FRENZY.glowSize + Math.sin(time / 120) * FRENZY.glowPulse)
-      .setAlpha((0.95 + Math.sin(time / 150) * 0.05) * flicker);
+      .setAlpha((0.95 + Math.sin(time / 150) * 0.05) * flicker)
+      .setTint(hueColor((time / 1000) * FRENZY.glowHueSpeed, 0.55));
+    this.drawFrenzyWash(time, flicker);
     if (time > this.frenzySparkleAt) {
       this.frenzySparkleAt = time + 350;
       this.effects.sparkle(ax.x + (Math.random() - 0.5) * 60, ax.y + (Math.random() - 0.5) * 40);
     }
+  }
+
+  // The rainbow over the axolotl during a frenzy (December 30, 2026; design
+  // doc, section 16, "Feeding frenzy"): its own picture this frame, filled
+  // with bright rainbow bands that slide diagonally across it in a rippling
+  // wave, with quick bright shimmers running through, laid over the axolotl
+  // see-through so its face and outline still show. Works with any look, tail
+  // and size, since it's made from whatever picture the axolotl shows.
+  drawFrenzyWash(time, strength) {
+    const s = this.axolotl.sprite;
+    const wash = this.frenzyWash;
+    const img = s.texture && s.texture.getSourceImage ? s.texture.getSourceImage() : null;
+    if (!img || !img.width || !s.visible) { wash.setVisible(false); return; }
+    const w = img.width; const h = img.height;
+    const key = `FrenzyWash_${w}x${h}`;
+    if (!this.textures.exists(key)) this.textures.createCanvas(key, w, h);
+    const tex = this.textures.get(key);
+    const ctx = tex.getContext();
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    const t = time / 1000;
+    const D = Math.hypot(w, h) / 2 + 8;
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-0.5);
+    const step = 5;
+    for (let x = -D; x < D; x += step) {
+      // a ripple bends the bands as they slide
+      const ripple = Math.sin(x / 22 - t * 7) * 28;
+      const hue = ((x * FRENZY.washBands + t * FRENZY.washSpeed + ripple) % 360 + 360) % 360;
+      ctx.fillStyle = `hsl(${hue.toFixed(0)}, 100%, 58%)`;
+      ctx.fillRect(x, -D, step + 0.8, 2 * D);
+      // bright shimmers running through, faster than the bands
+      const shine = Math.max(0, Math.sin(x / 15 - t * 11));
+      if (shine > 0.6) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${((shine - 0.6) * 1.6).toFixed(2)})`;
+        ctx.fillRect(x, -D, step + 0.8, 2 * D);
+      }
+    }
+    ctx.restore();
+    tex.refresh();
+    const pulse = 1 + Math.sin(t * 9) * 0.12;
+    wash.setTexture(key).setVisible(true)
+      .setPosition(s.x, s.y).setOrigin(s.originX, s.originY)
+      .setScale(s.scaleX, s.scaleY).setRotation(s.rotation).setFlipX(s.flipX)
+      .setAlpha(Math.min(1, FRENZY.washAlpha * pulse) * strength);
   }
 
   // ---------- the happy wiggle (design doc, section 16, "Happy wiggle") ----------
@@ -2766,6 +2841,7 @@ export default class PlayScene extends Phaser.Scene {
     this.finished = true;
     frenzyStop(this.frenzy);
     this.frenzyGlow.setVisible(false);
+    this.frenzyWash.setVisible(false);
     this.press = null;
     ax.stopGuiding();
     ax.setMode('flop'); // let the tween below move it

@@ -60,14 +60,17 @@ export default class ArtSheetScene extends Phaser.Scene {
   draw() {
     this.clear();
     const s = { view: 'side' };
-    this.row(92, 'Moods: happy, eating, sour, startled; gills up, halfway, slicked back (sneaking)', [
-      { ...s, mood: 'happy' }, { ...s, mood: 'eat' }, { ...s, mood: 'sour' }, { ...s, mood: 'startle' },
-      { ...s, pose: { gills: 0.5 } }, { ...s, pose: { gills: 1 } },
-    ], 0.72);
-    this.row(218, 'Swimming: the tail wiggle', [-1, -0.5, 0, 0.5, 1].map((t) => ({ ...s, pose: { tail: t } })), 0.72);
+    this.row(92, 'Moods: happy, eating, sour, startled; gills halfway and tucked back (sneaking), forward flick', [
+      { ...s, mood: 'happy' }, { ...s, mood: 'eat' }, { ...s, mood: 'sour' },
+      { ...s, mood: 'startle' }, { ...s, pose: { gills: 0.5 } }, { ...s, pose: { gills: 1 } }, { ...s, pose: { flick: 1 } },
+    ], 0.62);
+    this.row(218, 'Swimming: one side-to-side sweep of the tail (the first two: the gentle sneaking sweep)', [
+      { ...s, pose: { swing: 0.25, amp: 0.28 } }, { ...s, pose: { swing: 0.75, amp: 0.28 } },
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ ...s, pose: { swing: i / 6, amp: 1 } })),
+    ], 0.54);
     this.row(344, 'Walking: six steps', [0, 1, 2, 3, 4, 5].map((i) => ({ ...s, pose: { walk: i / 6 } })), 0.72);
-    this.row(488, 'Resting (tail wag), hiding faces and the dress-up picture', [
-      { view: 'resting', mood: -1 }, { view: 'resting', mood: 0 }, { view: 'resting', mood: 1 },
+    this.row(488, 'Resting (tail wag, gill flick), hiding faces and the dress-up picture', [
+      { view: 'resting', mood: -1 }, { view: 'resting', mood: 0 }, { view: 'resting', mood: 0, pose: { flick: 1 } },
       { view: 'hideFace', mood: 'smile' }, { view: 'hideFace', mood: 'open' }, { view: 'hideFace', mood: 'big' },
       { view: 'portrait' },
     ], 0.62);
