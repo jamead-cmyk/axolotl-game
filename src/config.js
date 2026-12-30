@@ -417,6 +417,36 @@ export const FRENZY = {
   fadeFor: 1.5,       // the glow flickers for the last this-many seconds, so the end isn't a surprise
   glowSize: 1.26,     // the gold glow's size, times the axolotl's size (was 2.1; 40% smaller)
   glowPulse: 0.07,    // how much the glow's size pulses (was 0.12; 40% smaller)
+  // The rippling rainbow over the axolotl (December 30, 2026):
+  glowHueSpeed: 1.2,  // the glow behind goes round the rainbow this many times a second
+  washBands: 2.2,     // how tightly packed the rainbow bands are (hue degrees per pixel across)
+  washSpeed: 420,     // how fast they slide across (hue degrees a second)
+  washAlpha: 0.48,    // how strongly the rainbow covers the axolotl (it pulses a little around this)
+};
+
+// Gills (December 30, 2026; design doc, section 3): at rest they sit as she
+// drew them; sneaking tucks them back (SNEAK.gillEase); and resting with
+// nothing to do, now and then they give a quick forward flick and settle,
+// like a real axolotl's.
+export const GILLS = {
+  idleAfter: 1.0,        // seconds let go and still before it can flick
+  flickFirst: 1.5,       // the first flick after settling comes at least this long after...
+  flickMin: 3,           // ...and after that, every 3 to 7 seconds (a random wait each time)
+  flickMax: 7,
+  flickOut: 0.08,        // seconds to snap forward...
+  flickBack: 0.24,       // ...and to settle back
+  doubleChance: 0.3,     // sometimes two quick pulses in a row
+  doubleGap: 0.12,       // seconds between the two
+};
+
+// The swimming tail (December 30, 2026; design doc, section 3): it sweeps side
+// to side like a shark's, more beats a second the faster it goes. Gentle and
+// slow while sneaking (a narrow sweep), full and quick swimming, quickest in
+// a dart.
+export const TAIL_SWIM = {
+  minBeats: 0.4,         // sweeps a second when barely moving (sneaking at a stop)...
+  speedPerBeat: 95,      // ...plus one more for each 95 pixels a second of speed...
+  maxBeats: 7,           // ...up to this (about 1.3 creeping, 3.9 at top swimming speed, 7 in a dart)
 };
 
 // The sneak streak (design doc, section 16, "Sneaking up on shrimp"): cherry
@@ -438,7 +468,7 @@ export const SNEAK = {
   // use this same number (or Axolotl's sneaking flag).
   quietSpeed: 120,       // pixels a second (top swimming speed is 330)
   sneakAfter: 0.2,       // seconds it must stay that slow before it counts, so a quick start or turn doesn't flicker the gills
-  gillEase: 6,           // how quickly the gills move between the two poses (about half a second)
+  gillEase: 7,           // how quickly the gills move between natural and tucked back (under half a second)
   // Creeping (December 22, 2026; design doc, section 2, "Sneak"): keep the finger
   // (or mouse) close to the axolotl and it creeps: slowly, silently, sneaking.
   // A faint ring around it shows how close is close, and dims when it's quiet.

@@ -19,7 +19,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=shrimp lines up every cherry shrimp color with a spiny shrimp, to look at (nothing is saved).
 // ?show=hearts eats bad foods and gets bitten until the hearts run out, then wakes up (nothing is saved).
 // ?show=sneak eats cherry shrimp one after another to show the sneak streak, its bonuses and milestones (nothing is saved).
-// ?show=gills swims back and forth, sneaking slowly with the gills slicked back, then fast with them up and out (nothing is saved).
+// ?show=gills swims back and forth, sneaking slowly with the gills tucked back and the tail sweeping gently, then fast, then rests so the gills flick (nothing is saved).
 // ?show=frenzy eats worms quickly to start a feeding frenzy, then lets it run out (nothing is saved).
 // ?show=bubbletrap hides in a plant and blows trap bubbles at shrimp and worms, darting out to eat some (nothing is saved).
 // ?show=dashhit big-darts into a snapping turtle from behind and below (it darkens), once head-on (a bite), then a third hit sends it away (nothing is saved).

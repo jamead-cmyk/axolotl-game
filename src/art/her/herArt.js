@@ -238,12 +238,14 @@ export function buildArt({ front, side, tails }) {
 
   const headS = bounds(S.shapes.head);
   S.head = headS;
-  // Her side gills lie back along the neck (the sneaking pose). Swimming, they
-  // stand up and out: each turns around its root by this much (radians).
+  // Her side gills fan back from the neck. Each turns around its root (radians):
+  // up is how far it turns to stand right up (the forward flick goes past
+  // that); tuck is how far it turns to lie in a slim bunch along the neck and
+  // back (sneaking). See sideGill below.
   S.gills = [
-    { id: 'gill3', up: 0.85 },
-    { id: 'gill2', up: 0.58 },
-    { id: 'gill1', up: 0.32 },
+    { id: 'gill3', up: 0.85, tuck: -0.2 },
+    { id: 'gill2', up: 0.58, tuck: -0.06 },
+    { id: 'gill1', up: 0.32, tuck: 0.08 },
   ].map((g) => ({ ...g, ...gillAxis(S.shapes[g.id], headS.cx, headS.cy) }));
   S.eye = bounds(S.shapes.eye);
   S.legs = {
@@ -264,11 +266,11 @@ export function buildArt({ front, side, tails }) {
 
 // A gill, shaped and sized for the look, turned by rot (radians) around its root.
 // T moves the whole drawing (for example to the resting frame).
-function gillTransform(g, look, rot, T = ident) {
+function gillTransform(g, look, rot, T = ident, lenK = 1, wideK = 1) {
   const shape = GILL_SHAPE[look.gillShape] || GILL_SHAPE.feathery;
   const size = GILL_SIZE[look.gillSize] || 1;
-  const L = shape.len * size;
-  const W = shape.wide * Math.sqrt(size);
+  const L = shape.len * size * lenK;
+  const W = shape.wide * Math.sqrt(size) * wideK;
   const base = Math.atan2(g.uy, g.ux) + rot;
   const c = Math.cos(base); const s = Math.sin(base);
   return (x, y) => {
@@ -287,7 +289,7 @@ function gillTransform(g, look, rot, T = ident) {
 }
 
 function drawGill(ctx, art, g, look, P, rot, T = ident, opts = {}) {
-  const GT = gillTransform(g, look, rot, T);
+  const GT = gillTransform(g, look, rot, T, opts.lenK || 1, opts.wideK || 1);
   paint(ctx, art, g.id, P, GT, opts);
   const shape = GILL_SHAPE[look.gillShape] || GILL_SHAPE.feathery;
   if (!shape.hair || opts.noHair) return;
@@ -436,16 +438,65 @@ function drawTail(ctx, art, look, P, T) {
 
 // ---------- side view, facing right, 256 x 128 ----------
 
-// pose: { tail: -1..1, walk: null or 0..1, gills: 0..1, noHead }. tail bends
-// the tail up or down (the swimming wiggle); walk is where it is in a step
-// (the legs swing in pairs, lifting as they step forward); gills is how far
-// they're slicked back for sneaking (1 is the way she drew them).
+// The side gills' pose (December 30, 2026; design doc, section 3):
+//   natural (tuck 0, flick 0): about as she drew them, lifted a touch;
+//   tucked (tuck 1, sneaking): pressed back in a slim, shorter bunch along
+//     the neck and back, like slicked-back hair;
+//   flick (flick 1): snapped up and forward, a little longer, for the quick
+//     pulse a resting axolotl gives now and then.
+// Returns [turn, length, width] for drawGill.
+const SIDE_GILL = { natural: 0.3, flickPast: 0.15, tuckLen: 0.72, tuckWide: 0.72, flickLen: 1.12 };
+function sideGill(g, tuck, flick) {
+  const nat = g.up * SIDE_GILL.natural;
+  const fl = g.up + SIDE_GILL.flickPast;
+  const rot = nat + tuck * (g.tuck - nat) + flick * (fl - nat);
+  const len = 1 + tuck * (SIDE_GILL.tuckLen - 1) + flick * (SIDE_GILL.flickLen - 1);
+  const wide = 1 + tuck * (SIDE_GILL.tuckWide - 1);
+  return [rot, len, wide];
+}
+
+// The swimming tail (December 30, 2026; design doc, section 3): real axolotls
+// swim like sharks, sweeping the tail from side to side, not up and down. Seen
+// from the side, a wave runs down the tail toward the tip: where the tail
+// swings toward you it looks shorter (it points partly at you), a little
+// bigger and lower; where it swings away, shorter, a little smaller and higher.
+// swing is where it is in one sweep (0 to 1, repeating), amp how wide (0 to 1).
+const TAIL_WAVE = { maxTurn: 1.35, lag: 2.4, near: 0.006, drop: 0.3, steps: 40 };
+function tailWave(swing, amp) {
+  // Each bit of the tail turns toward (+) or away from (-) you by turn(u),
+  // more toward the tip; the tip lags behind the root (a wave running back).
+  const turn = (u) => amp * TAIL_WAVE.maxTurn * Math.pow(u / 100, 0.9) *
+    Math.sin(swing * Math.PI * 2 - TAIL_WAVE.lag * (u / 100));
+  const n = TAIL_WAVE.steps;
+  const along = [0]; const toward = [0];
+  for (let i = 1; i <= n; i++) {
+    const t = turn(((i - 0.5) / n) * 100);
+    along.push(along[i - 1] + Math.cos(t) * (100 / n));
+    toward.push(toward[i - 1] + Math.sin(t) * (100 / n));
+  }
+  return (u) => {
+    const f = Math.max(0, Math.min(n, (u / 100) * n));
+    const i = Math.min(n - 1, Math.floor(f)); const r = f - i;
+    // past the tip (the fin's far edge), carry on straight
+    const extra = u > 100 ? u - 100 : 0;
+    return [along[i] + (along[i + 1] - along[i]) * r + extra, toward[i] + (toward[i + 1] - toward[i]) * r];
+  };
+}
+
+// pose: { swing: null or 0..1, amp: 0..1, walk: null or 0..1, gills: 0..1,
+// flick: 0..1, noHead }. swing is where the tail is in one side-to-side sweep
+// and amp how wide it sweeps (the swimming wave, see tailWave); walk is where
+// it is in a step (the legs swing in pairs, lifting as they step forward; the
+// tail sways gently in time); gills is how far they're tucked back for
+// sneaking, flick how far through a forward gill flick (see sideGill).
 export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   const S = art.S;
   const P = palette(look);
   const walk = typeof pose.walk === 'number' ? pose.walk : null;
   const a = walk === null ? 0 : walk * Math.PI * 2;
-  const bend = walk === null ? (pose.tail || 0) : Math.sin(a) * 0.35;
+  let swing = null; let amp = 0;
+  if (walk !== null) { swing = walk; amp = 0.3; }
+  else if (typeof pose.swing === 'number') { swing = pose.swing; amp = typeof pose.amp === 'number' ? pose.amp : 1; }
 
   // Legs: near front with far back, then near back with far front.
   const step = (pair) => {
@@ -464,11 +515,13 @@ export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   leg(S.legs.farBack, 0, true);
 
   const k = Math.max(0, Math.min(1, pose.gills || 0));
+  const fk = Math.max(0, Math.min(1, pose.flick || 0)) * (1 - k);
   if (!pose.noHead) {
     // The far side's gills peek out behind the near ones, a little darker.
     const far = move(-5, -5);
     for (const g of S.gills) {
-      drawGill(ctx, S, g, look, P, g.up * (1 - k) + 0.12, far, { color: P['gill-dark'], shades: false, noHair: true });
+      const [rot, lenK, wideK] = sideGill(g, k, fk);
+      drawGill(ctx, S, g, look, P, rot + 0.12 * (1 - k), far, { color: P['gill-dark'], shades: false, noHair: true, lenK, wideK });
     }
   }
 
@@ -477,10 +530,17 @@ export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   const tsize = TAIL_SIZE[look.tail] || TAIL_SIZE.classic;
   const tk = (S.tailLength / 100) * tsize.len;
   const R = S.tailRoot;
-  drawTail(ctx, art, look, P, (u, v) => {
-    const w = Math.max(0, u / 100);
-    return [R.x - u * tk, R.y + v * tk * tsize.tall + bend * 22 * w * w];
-  });
+  if (swing === null || amp <= 0) {
+    drawTail(ctx, art, look, P, (u, v) => [R.x - u * tk, R.y + v * tk * tsize.tall]);
+  } else {
+    const wave = tailWave(swing, amp);
+    drawTail(ctx, art, look, P, (u, v) => {
+      const [x, z] = wave(Math.max(0, u));
+      const near = 1 + z * tk * TAIL_WAVE.near; // closer to you: a little bigger
+      const ux = u < 0 ? u : x;                 // (the band's root end, inside the body)
+      return [R.x - ux * tk, R.y + v * tk * tsize.tall * near + z * tk * TAIL_WAVE.drop];
+    });
+  }
 
   leg(S.legs.nearBack, 1, false);
   leg(S.legs.nearFront, 0, false);
@@ -493,7 +553,10 @@ export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   });
   if (pose.noHead) return;
 
-  for (const g of S.gills) drawGill(ctx, S, g, look, P, g.up * (1 - k));
+  for (const g of S.gills) {
+    const [rot, lenK, wideK] = sideGill(g, k, fk);
+    drawGill(ctx, S, g, look, P, rot, ident, { lenK, wideK });
+  }
 
   // Head: puffed out for the big gulp
   const H = S.head;
@@ -567,9 +630,18 @@ function drawSideMouth(ctx, look, P, mood, HT, H) {
 // ---------- front: her front drawing ----------
 // Head center at 0,0, about 118 wide. T moves it into a picture.
 
-function drawFrontHead(ctx, art, look, P, T, mouth = 'smile') {
+// The forward gill flick, straight on (December 30, 2026): the gills flare,
+// fanning wider apart and reaching a little longer, then settle back.
+const FRONT_FLICK = { fan: 0.42, len: 0.14 };
+
+function drawFrontHead(ctx, art, look, P, T, mouth = 'smile', flick = 0) {
   const F = art.F;
-  for (const g of F.gills) drawGill(ctx, F, g, look, P, 0, T);
+  const f = Math.max(0, Math.min(1, flick));
+  for (const g of F.gills) {
+    // Turn away from level: up-pointing gills turn up, down-pointing ones down.
+    const fan = f * FRONT_FLICK.fan * 2 * g.ux * g.uy;
+    drawGill(ctx, F, g, look, P, fan, T, { lenK: 1 + f * FRONT_FLICK.len });
+  }
   const H = F.head;
   paint(ctx, F, 'head', P, T, {
     inside: (c) => {
@@ -652,11 +724,12 @@ function drawFrontBody(ctx, art, look, P, T, bend = 0, withTail = true) {
 
 // Resting (straight on, facing you): her front drawing. Frame and head spot
 // are in drawAxolotl.js (RESTING).
-export function drawResting(ctx, art, look, R, bend = 0) {
+// pose.flick (0 to 1) is how far through a forward gill flick.
+export function drawResting(ctx, art, look, R, bend = 0, pose = {}) {
   const P = palette(look);
   const T = move(R.head.x, R.head.y);
   drawFrontBody(ctx, art, look, P, T, bend, true);
-  drawFrontHead(ctx, art, look, P, T, 'smile');
+  drawFrontHead(ctx, art, look, P, T, 'smile', pose.flick || 0);
 }
 
 // Just the head and gills, straight on, for hiding behind a plant.
