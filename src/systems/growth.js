@@ -22,7 +22,7 @@ export const STAGES = [
   { id: 'juvenile', name: 'Juvenile', fromStep: GROWTH.juvenileFrom, badge: 'Growth_Stage_Juvenile', move: 'superDash',
     world: 'Turtles give up sooner' },
   { id: 'adult', name: 'Adult', fromStep: GROWTH.adultFrom, badge: 'Growth_Stage_Adult', move: 'bigGulp',
-    world: 'Turtles leave you alone' },
+    world: 'Turtles give up sooner' },
 ];
 
 // The moves a new size unlocks.

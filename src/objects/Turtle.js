@@ -203,13 +203,13 @@ export default class Turtle {
         else if (this.timer <= 0) {
           // Too big to bother with: an adult just gets a look, then the turtle swims off.
           if (ax.size >= 2 && !GROWN.adultChased) this.backOff(ax, 2.5);
-          else this.setState('chase', THREAT.giveUpTime * (ax.size === 1 ? GROWN.juvenileGiveUp : 1));
+          else this.setState('chase', THREAT.giveUpTime * this.chaseShare(ax, 'giveUp'));
         }
         break;
 
       case 'chase':
         if (!this.strike) {
-          this.swimTo(ax.x, ax.y, THREAT.chaseSpeed * (ax.size === 1 ? GROWN.juvenileChaseSpeed : 1), dt);
+          this.swimTo(ax.x, ax.y, THREAT.chaseSpeed * this.chaseShare(ax, 'speed'), dt);
           if (sees && this.inStrikeReach(ax.x, ax.y)) this.startStrike({ axolotl: ax });
         }
         // A soft paddling pulse that gets louder as it gets closer.
@@ -218,9 +218,14 @@ export default class Turtle {
           this.paddleTimer = 0.5;
           sfx.paddle(Phaser.Math.Clamp(1 - dist / (THREAT.noticeRadius * 1.5), 0, 1));
         }
-        // Gives up if the axolotl hides, gets away, or after a while.
+        // Gives up if the axolotl hides, gets away, or after a while: it goes back
+        // to paddling about its own part of the tank (not racing away, which read
+        // as running from the axolotl; December 30, 2026). Only a dart hit, a bite
+        // or hiding sends it swimming off.
         if (!this.strike && (!sees || dist > THREAT.noticeRadius * 1.5 || this.timer <= 0)) {
-          this.backOff(ax, 2.5);
+          this.pickGoal();
+          this.setState('patrol');
+          this.aware = 0.3; // (still close: it can notice again, after a moment)
         }
         break;
 
@@ -483,12 +488,21 @@ export default class Turtle {
     this.markText.setVisible(false);
   }
 
-  // After a scare (or giving up): swim away for a few seconds.
-  backOff(ax, seconds) {
+  // How a turtle chases this size of axolotl: a share of its usual speed or
+  // chase time (design doc, section 16, "Visible growth").
+  chaseShare(ax, what) {
+    if (ax.size === 1) return what === 'speed' ? GROWN.juvenileChaseSpeed : GROWN.juvenileGiveUp;
+    if (ax.size >= 2) return what === 'speed' ? GROWN.adultChaseSpeed : GROWN.adultGiveUp;
+    return 1;
+  }
+
+  // After a dart hit or a recovery: swim away for a few seconds (speed: how
+  // fast; a quick retreat by default).
+  backOff(ax, seconds, speed = THREAT.chaseSpeed * 1.2) {
     if (this.state === 'leave') return; // (already leaving for good)
     const away = new Phaser.Math.Vector2(this.x - ax.x, this.y - ax.y);
     if (away.length() < 1) away.set(1, 0);
-    away.setLength(THREAT.chaseSpeed * 1.2);
+    away.setLength(speed);
     this.vel.copy(away);
     if (Math.abs(away.x) > 1) this.facing = Math.sign(away.x);
     if (this.strike) {

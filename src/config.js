@@ -117,6 +117,8 @@ export const CHEST = {
 export const HELMET = {
   quarters: 4,           // the bubble meter: one bubble, in quarters (like a heart)
   hit: 1,                // quarters lost for each hit while out of the water
+  waterTime: 5,          // in the water with a helmet on: seconds to get onto land before it pops (December 30, 2026);
+                         // the countdown starts over each time it's back in the water, and stops on land
   dryTime: 10,           // without a helmet on the shore: seconds to get back to water...
   dryEvery: 5,           // ...then a quarter heart is lost every this-many seconds until it's back in
   size: 1.25,            // the helmet's width, as a share of the side-view head's (with gills)
@@ -236,6 +238,7 @@ export const THREAT = {
   scareDistance: 25,     // "almost touching": the gap between them that sets off a scare
   backOffTime: 4,        // seconds it swims away after a scare, so the player can recover
   giveUpTime: 10.5,      // seconds of chasing before it loses interest (was 7)
+  biteBackOff: 1.5,      // seconds it eases back after a bite before it can come again (was a 4-second dash away)
   lookAround: 375,       // how far past its own part of the tank it watches (was 250)
   // The "?" (December 22, 2026): before it notices the axolotl, a "?" over the
   // turtle fills up. It fills faster the closer the axolotl is (up to 3 times),
@@ -395,7 +398,9 @@ export const RARE = {
 export const GROWN = {
   juvenileChaseSpeed: 0.8,  // a juvenile: turtles chase at this share of their speed...
   juvenileGiveUp: 0.5,      // ...and give up after this share of the time
-  adultChased: false,       // an adult: turtles still notice and warn, then swim off instead of chasing
+  adultChased: true,        // an adult gets chased too (December 30, 2026, play testing: turtles swimming off read as running away)
+  adultChaseSpeed: 0.8,     // an adult: turtles chase at this share of their speed...
+  adultGiveUp: 0.5,         // ...and give up after this share of the time
   hatchlingShy: [0, 160, 260], // baby, juvenile, adult: hatchlings paddle away from it this close (0: they don't)
   hatchlingFleeTime: 1.4,   // seconds a hatchling paddles away
   hatchlingFleeSpeed: 170,  // how fast (their usual paddle is slower)
@@ -472,7 +477,7 @@ export const SNEAK = {
   // Creeping (December 22, 2026; design doc, section 2, "Sneak"): keep the finger
   // (or mouse) close to the axolotl and it creeps: slowly, silently, sneaking.
   // A faint ring around it shows how close is close, and dims when it's quiet.
-  creepRadius: 140,      // the finger within this of the axolotl's middle (at baby size; grows with it)...
+  creepRadius: 94,       // the finger within this of the axolotl's middle (at baby size; grows with it); 140 until play testing on December 30, 2026...
   creepExit: 1.25,       // ...and it keeps creeping until the finger is this many times farther
   creepSpeed: 85,        // creeping speed (pixels per second; sneaking is anything under quietSpeed)
   // What sneaking does:

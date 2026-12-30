@@ -27,6 +27,7 @@ import { queueManifest, queueDrawings, makeMissingDrawing } from '../art/drawing
 // ?show=clams sneaks up on a pearl clam from behind for its pearl, then shows it snapping shut at the front and when rushed, then a black pearl (nothing is saved).
 // ?show=helmet shows the pirate chest bubbler at the foot of the shore: the axolotl catches the big
 // bubble's helmet, climbs out, gets pinched by a crab until the helmet pops, then dries out and hops back in (nothing is saved).
+// ?show=helmetwater catches the helmet and stays in the water: the 5-second count runs out and it pops (nothing is saved).
 // ?show=far stands on the shore more than a screen from the water with no helmet and half a heart:
 // the dry countdown runs out and the practice starts over, as the level would (nothing is saved).
 // ?show=creep creeps up on a snapping turtle (its "?" fills slowly, from half as far), swims at it (the "?" fills fast),
@@ -41,7 +42,7 @@ const SHORTCUTS = {
   book: 'FoodBookScene', tank: 'HomeTankScene', about: 'AboutScene', card: 'CardScene',
   dress: 'CustomizeScene', name: 'CustomizeScene', growth: 'CustomizeScene', juvenile: 'TitleScene', adult: 'TitleScene',
   hide: 'PlayScene', bubbletrap: 'PlayScene', turtles: 'PlayScene', learn: 'PlayScene', shrimp: 'PlayScene', hearts: 'PlayScene', sneak: 'PlayScene', frenzy: 'PlayScene', gills: 'PlayScene', dashhit: 'PlayScene', wiggle: 'PlayScene', clams: 'PlayScene',
-  helmet: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', controls: 'PlayScene', sling: 'PlayScene',
+  helmet: 'PlayScene', helmetwater: 'PlayScene', far: 'PlayScene', creep: 'PlayScene', controls: 'PlayScene', sling: 'PlayScene',
   done: 'CompleteScene', art: 'ArtSheetScene',
 };
 const SHORTCUT_DATA = {
@@ -63,6 +64,7 @@ const SHORTCUT_DATA = {
   wiggle: { wigglePreview: true },
   clams: { clamPreview: true },
   helmet: { helmetPreview: true },
+  helmetwater: { helmetWaterPreview: true },
   far: { farPreview: true },
   creep: { creepPreview: true },
   controls: { controlsPreview: true },

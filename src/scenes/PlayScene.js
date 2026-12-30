@@ -155,7 +155,10 @@ export default class PlayScene extends Phaser.Scene {
     // ?show=helmet: a practice tank at the shore: the pirate chest opens, the
     // axolotl catches the big bubble's helmet, climbs out, gets pinched until
     // the helmet pops, dries out and hops back in (nothing is saved).
-    this.helmetPreviewOn = Boolean(data.helmetPreview);
+    // ?show=helmetwater: the same, but it stays in the water with the helmet on:
+    // the 5-second count runs out and the helmet pops; then it starts over.
+    this.helmetStayPreview = Boolean(data.helmetWaterPreview);
+    this.helmetPreviewOn = Boolean(data.helmetPreview) || this.helmetStayPreview;
     // ?show=far: out of hearts more than a screen from the water, the level
     // starts over (here the practice starts over; nothing is saved).
     this.farPreviewOn = Boolean(data.farPreview);
@@ -199,7 +202,7 @@ export default class PlayScene extends Phaser.Scene {
     this.recovery = null;                    // what it's doing while out of hearts (worried, swim, hide)
 
     // The bubble helmet (design doc, section 9, "The shore and the bubble helmet").
-    this.helmet = null;                      // { quarters } while it wears one (it lasts until it pops)
+    this.helmet = null;                      // { quarters, water } while it wears one (water: seconds left in the water before it pops)
     this.dry = null;                         // { left, drip }: on the shore without a helmet
 
     // Energy
@@ -245,6 +248,11 @@ export default class PlayScene extends Phaser.Scene {
     this.helmetImage = this.add.image(0, 0, SHORE_ART.helmet).setDepth(20.8).setVisible(false);
     this.dryText = this.add.text(0, 0, '', {
       fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: '#ffffff',
+      stroke: '#0b2a3a', strokeThickness: 6,
+    }).setOrigin(0.5).setDepth(32).setVisible(false);
+    // The bubble helmet's countdown in the water (5 seconds to get onto land).
+    this.helmetText = this.add.text(0, 0, '', {
+      fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: '#bfe6ff',
       stroke: '#0b2a3a', strokeThickness: 6,
     }).setOrigin(0.5).setDepth(32).setVisible(false);
     this.hidden = false;
@@ -662,8 +670,8 @@ export default class PlayScene extends Phaser.Scene {
       g.fillStyle(color, 1).fillTriangle(x1 + dir * 19, y, x1, y - 13, x1, y + 13);
       return x1;
     };
-    const ySmall = ax.y + sneakR * 0.45;
-    const yBig = ax.y + sneakR * 0.95;
+    const ySmall = ax.y + 55 * k;
+    const yBig = ax.y + 115 * k;
     const smallEnd = arrow(ySmall, this.dashReach(), 0xffd23f);
     const bigEnd = arrow(yBig, ax.launchReach(), 0xff9db8);
     guide.small.setOrigin(dir > 0 ? 1 : 0, 1).setPosition(smallEnd, ySmall - 8);
@@ -1628,11 +1636,15 @@ export default class PlayScene extends Phaser.Scene {
       const k = this.helmetPop;
       const grow = k < 1 ? 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2) : 1;
       const size = ax.helmetSize() * Math.max(0.05, grow);
-      const wobble = Math.sin(time / 260) * 0.025;
+      // In its last moments in the water it wobbles hard and flickers, so the pop isn't a surprise.
+      const ending = this.helmet && this.helmet.water < 1.5 && !this.outOfWater() ? 1 - this.helmet.water / 1.5 : 0;
+      const wobble = Math.sin(time / (260 - 180 * ending)) * (0.025 + 0.07 * ending);
+      const flicker = ending > 0 && Math.sin(time / 60) > 0.3 ? 0.55 : 1;
       this.helmetImage.setPosition(p.x, p.y).setDisplaySize(size * (1 + wobble), size * (1 - wobble))
-        .setAlpha(ax.sprite.alpha);
+        .setAlpha(ax.sprite.alpha * flicker);
     }
 
+    this.updateHelmetWater(dt);
     this.updateDry(dt);
   }
 
@@ -1640,7 +1652,7 @@ export default class PlayScene extends Phaser.Scene {
   giveHelmet() {
     const ax = this.axolotl;
     const had = Boolean(this.helmet);
-    this.helmet = { quarters: HELMET.quarters };
+    this.helmet = { quarters: HELMET.quarters, water: HELMET.waterTime, shown: -1 };
     this.bubbleMeter.setHelmet(this.helmet.quarters);
     sfx.helmetOn();
     this.effects.sparkle(ax.helmetPoint().x, ax.helmetPoint().y);
@@ -1667,7 +1679,36 @@ export default class PlayScene extends Phaser.Scene {
     else sfx.helmetHit();
   }
 
-  // The bubble meter is empty: the helmet pops.
+  // A bubble helmet in the water (December 30, 2026): it lasts 5 seconds there,
+  // with a count over the head, so it's for carrying up onto the shore. On land
+  // the count stops; back in the water it starts over from 5.
+  updateHelmetWater(dt) {
+    const helmet = this.helmet;
+    const ax = this.axolotl;
+    const inWater = helmet && !this.outOfWater() && !this.onShore() && !this.knockedOut && !this.finished;
+    if (!inWater) {
+      if (helmet) { helmet.water = HELMET.waterTime; helmet.shown = -1; }
+      this.helmetText.setVisible(false);
+      return;
+    }
+    helmet.water -= dt;
+    if (helmet.water <= 0) {
+      this.helmetText.setVisible(false);
+      this.popHelmet();
+      return;
+    }
+    const secs = Math.ceil(helmet.water);
+    if (secs !== helmet.shown) {
+      helmet.shown = secs;
+      this.helmetText.setText(String(secs)).setColor(secs <= 2 ? '#ffd23f' : '#bfe6ff').setVisible(true);
+      this.tweens.add({ targets: this.helmetText, scale: { from: 1.4, to: 1 }, duration: 260, ease: 'Sine.easeOut' });
+      if (secs < HELMET.waterTime) sfx.dryTick(secs <= 2);
+    }
+    const top = Math.min(ax.sprite.getBounds().top, ax.helmetPoint().y - ax.helmetSize() / 2);
+    this.helmetText.setPosition(ax.x, top - 22);
+  }
+
+  // The bubble meter is empty (or its time in the water ran out): the helmet pops.
   popHelmet() {
     const ax = this.axolotl;
     const p = ax.helmetPoint();
@@ -1907,7 +1948,7 @@ export default class PlayScene extends Phaser.Scene {
       crab.backOffTime = 1.2;
     }
     if (other) this.parkCrab(other, SHORE.endX - 60);
-    this.preview = { step: 'wait', time: 0, pinches: 0 };
+    this.preview = { step: 'wait', time: 0, pinches: 0, stay: this.helmetStayPreview };
   }
 
   // ?show=far: on the shore, more than a screen from the water, with no helmet
@@ -1952,8 +1993,15 @@ export default class PlayScene extends Phaser.Scene {
     } else if (pv.step === 'catch') {
       const big = chest.bubbles.find((b) => b.kind === 'big' && b.alive);
       if (big && !this.helmet) ax.guide(big.x, big.y - 20);
-      if (this.helmet) { pv.step = 'climb'; pv.time = 0; }
+      if (this.helmet) { pv.step = pv.stay ? 'stay' : 'climb'; pv.time = 0; }
       else if (!big) { pv.step = 'wait'; chest.openIn(1); }
+    } else if (pv.step === 'stay') {
+      // Paddle about in the water with the helmet on until it pops; then start over.
+      ax.guide(chest.x - 260 + Math.sin(pv.time) * 120, 640);
+      if (!this.helmet && !pv.popped) {
+        pv.popped = true;
+        this.time.delayedCall(2000, () => this.scene.restart({ helmetWaterPreview: true }));
+      }
     } else if (pv.step === 'climb') {
       // Up the bank and onto the shore, toward the crab.
       ax.guide(SHORE.edgeX + 430, LEVEL.waterY - 80);
@@ -2794,7 +2842,9 @@ export default class PlayScene extends Phaser.Scene {
     const ax = this.axolotl;
     const dir = this.safeEscape(turtle);
     ax.scare(dir.x, dir.y);
-    turtle.backOff(ax, 4);
+    // After a bite the turtle just eases back for a moment, then can come again
+    // (it used to race away for 4 seconds, which read as running away).
+    turtle.backOff(ax, THREAT.biteBackOff, THREAT.patrolSpeed * 1.4);
     this.effects.startle(ax.x, ax.y - ax.bottom);
     sfx.startle();
     this.scares += 1;
