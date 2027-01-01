@@ -2404,7 +2404,9 @@ export default class PlayScene extends Phaser.Scene {
           }
           for (let t = 0; t < 1.2 && shrimp.alive; t += dt) yield;
           const how = shrimp.alive ? (shrimp.dartLeft > 0 || shrimp.rest > 0 ? 'missed, it darted away' : 'missed') : 'caught!';
-          label.setText(`${i + 1}/3 ${step.name}: ${how}\n(${off} degrees off its face, ${gap} px away)`);
+          step.tries = (step.tries || 0) + 1;
+          if (!shrimp.alive) step.caught = (step.caught || 0) + 1;
+          label.setText(`${i + 1}/3 ${step.name}: ${how}\n(${off} degrees off its face, ${gap} px away; caught ${step.caught || 0} of ${step.tries} so far)`);
           yield* wait(3.5);
         }
       }
