@@ -38,7 +38,7 @@ import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
 import { LEVEL, EAT, ENERGY, SHRIMP, BAD, RARE, PLANT, WORM, SNAIL, SNEAK } from '../config.js';
 import { DRAW, drawingKey, drawingSize } from '../art/drawings.js';
-import { initShrimp, resetShrimp, updateShrimp, inFrontOfShrimp, angleOffFace } from './shrimpBrain.js';
+import { initShrimp, resetShrimp, updateShrimp, inFrontOfShrimp, angleOffFace, startDart } from './shrimpBrain.js';
 import { powerGulpArea } from './hiding.js';
 import { hydraFrameKey, HYDRA_SWAY, HYDRA_H } from '../art/drawBadFoods.js';
 import { sfx } from '../systems/sounds.js';
@@ -225,11 +225,11 @@ export default class Foods {
       const py = item.pos.y + item.pull.y;
       const d = Phaser.Math.Distance.Between(mouth.x, mouth.y, px, py);
       if (d > bestD) continue;
+      const off = angleOffFace(item, mouth);
       if (!big) {
-        const off = angleOffFace(item, mouth);
         if (off < SNEAK.pounceFront) continue;
         if (off < SNEAK.pounceSide && d > SNEAK.pounceReach * k * SNEAK.pounceMidReach) continue;
-      }
+      } else if (off < SNEAK.pounceFront && d > SNEAK.pounceReach * k * SNEAK.pounceHeadOnReach) continue;
       const onIt = Phaser.Math.Distance.Between(x, y, px, py) < SNEAK.pounceTapNear * k;
       const toward = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(py - axolotl.y, px - axolotl.x) - tapDir)) <
         (SNEAK.pounceAngle * Math.PI) / 180;
@@ -238,6 +238,18 @@ export default class Foods {
       bestD = d;
     }
     return best;
+  }
+
+  // A head-on big dart it got away from: it shoots off backward right now.
+  escape(item, mouth) {
+    if (item.dartLeft > 0) return;
+    startDart(item, mouth);
+    item.pull.set(0, 0);
+    if (item.info.good && this.scene.onShrimpStartled) this.scene.onShrimpStartled(item);
+    if (this.onScreen(item.pos.x, item.pos.y)) {
+      sfx.shrimpFlick();
+      this.scene.effects.shrimpFlick(item.pos.x, item.pos.y, item.dir);
+    }
   }
 
   // Pounce on it: it freezes (can't dart) until it's caught or a moment passes.
@@ -331,6 +343,11 @@ export default class Foods {
       }
       // (A shrimp mid-dart is too quick to be sucked in.)
       const darting = item.info.dart && item.dartLeft > 0;
+      // A cherry shrimp facing the mouth (within SNEAK.pounceFront of its face)
+      // can't be sucked in or bumped into and eaten (January 1, 2027): head-on it
+      // takes a pounce (a big dart from close), a power gulp or a trap bubble.
+      const pouncedNow = item.pouncedUntil && time / 1000 < item.pouncedUntil;
+      const guarded = item.info.dart && item.info.good && !pouncedNow && angleOffFace(item, mouth) < SNEAK.pounceFront;
       // An adult's big gulp (systems/growth.js) reaches farther and pulls harder,
       // but not on shrimp: they're still caught by sneaking up from behind.
       // Sneaking up on a shrimp, the suction reaches it from farther and pulls
@@ -338,7 +355,7 @@ export default class Foods {
       const sneakShrimp = item.info.dart && axolotl.sneaking && !inFrontOfShrimp(item, mouth);
       const gulp = item.info.dart ? (sneakShrimp ? SNEAK.shrimpReach : 1) : axolotl.gulpReach || 1;
       const pull = item.info.dart ? (sneakShrimp ? SNEAK.shrimpPull : 1) : axolotl.gulpPull || 1;
-      if (item.info.good && canEat && !darting && dist < suctionR * gulp) {
+      if (item.info.good && canEat && !darting && !guarded && dist < suctionR * gulp) {
         const pullDir = new Phaser.Math.Vector2(mouth.x - fx, mouth.y - fy).normalize();
         item.pull.x += pullDir.x * EAT.suctionPull * pull * dt;
         item.pull.y += pullDir.y * EAT.suctionPull * pull * dt;
@@ -350,7 +367,7 @@ export default class Foods {
       item.sprite.setPosition(item.pos.x + item.pull.x, item.pos.y + item.pull.y);
 
       // Eaten on contact with the mouth.
-      if (canEat && dist < mouthR) {
+      if (canEat && !guarded && dist < mouthR) {
         if (item.info.good) this.scene.onGoodFood(item);
         else this.scene.onBadFood(item);
       }

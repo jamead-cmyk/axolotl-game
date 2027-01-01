@@ -46,7 +46,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL_GROWTH, LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE, SHORE, HELMET } from '../config.js';
+import { GROWTH, LEVEL_GROWTH, LEVEL, PAINT, ENERGY, MOVE, EAT, RARE, PLANT, HEALTH, SNEAK, FRENZY, TRAP, THREAT, WIGGLE, SHORE, HELMET } from '../config.js';
 import { LEVEL1, floorAt, BANK_X } from '../levels/level1.js';
 import { addSand } from '../art/drawSand.js';
 import Chest from '../objects/Chest.js';
@@ -903,7 +903,12 @@ export default class PlayScene extends Phaser.Scene {
     // Close to a shrimp and aimed roughly at it (or tapped on it): a big dart
     // pounces from any side, even head-on (design doc, section 2, "Sneak").
     const aimAt = opts.tapAt || { x: ax.x + ax.aim.x * 120, y: ax.y + ax.aim.y * 120 };
-    const prey = this.foods.pounceTarget(ax, aimAt.x, aimAt.y, true);
+    let prey = this.foods.pounceTarget(ax, aimAt.x, aimAt.y, true);
+    // Head-on (January 1, 2027): even from close, it often shoots away at the last moment.
+    if (prey && angleOffFace(prey, ax.mouth()) < SNEAK.pounceFront && Math.random() >= SNEAK.pounceHeadOnChance) {
+      this.foods.escape(prey, ax.mouth());
+      prey = null;
+    }
     const help = prey ? null : this.assistAim();
     if (prey) {
       this.foods.pounce(prey);
@@ -2326,7 +2331,7 @@ export default class PlayScene extends Phaser.Scene {
   // ?show=pounce: a cherry shrimp hovers in open water, facing left, and the
   // axolotl comes at it from close by, three ways, through the same tap code as
   // a finger: (1) head-on, one tap (a small dart): it darts away; (2) head-on, a
-  // double tap (a big dart): caught; (3) from straight above (90 degrees off its
+  // double tap (a big dart): caught about 4 times in 10; (3) from straight above (90 degrees off its
   // face), one tap: caught. A label says what happened. Then it starts over.
   pouncePreview() {
     const ax = this.axolotl;
@@ -2347,7 +2352,7 @@ export default class PlayScene extends Phaser.Scene {
     const plan = [
       // (from: where the axolotl's middle starts, next to the shrimp; it faces right)
       { name: 'Head-on, one tap (small dart)', from: [-150, 0], taps: 1 },
-      { name: 'Head-on, double tap (big dart)', from: [-150, 0], taps: 2 },
+      { name: 'Head-on, double tap (big dart, about 4 in 10)', from: [-150, 0], taps: 2 },
       { name: 'From its side, one tap (small dart)', from: [-60, -110], taps: 1 },
     ];
     function* script() {
@@ -2967,7 +2972,7 @@ export default class PlayScene extends Phaser.Scene {
     showGrowUp(this, {
       stage,
       fromScale: ax.baseScale,
-      toScale: scaleFor(this.save.growthStep) * (ax.levelSize ?? 1),
+      toScale: scaleFor(this.save.growthStep) * GROWTH.playSize * (ax.levelSize ?? 1),
       onDone: () => {
         this.ceremony = false;
         ax.setGrowth(this.save.growthStep, true);

@@ -93,6 +93,21 @@ export function seesHeadOn(item, mouth, axVel, reach = 1) {
   return closing > SHRIMP.minApproach || d < SHRIMP.closeRadius * reach;
 }
 
+// Start a dart: backward along its body, nudged a little away from the axolotl's mouth.
+export function startDart(item, mouth) {
+  const dx = mouth.x - item.pos.x;
+  const dy = mouth.y - item.pos.y;
+  const dist = Math.hypot(dx, dy) || 0.001;
+  const h = headingOf(item);
+  let ux = -h.x * 0.75 - (dx / dist) * 0.25;
+  let uy = -h.y * 0.75 - (dy / dist) * 0.25;
+  const len = Math.hypot(ux, uy) || 1;
+  item.dartVel.x = (ux / len) * SHRIMP.dartSpeed;
+  item.dartVel.y = (uy / len) * SHRIMP.dartSpeed;
+  item.dartLeft = SHRIMP.dartTime;
+  item.rest = SHRIMP.dartTime + SHRIMP.restAfterDart;
+}
+
 // Move one shrimp for one frame. Returns true on the frame a dart starts.
 //   env: { mouth, axVel, reach, sneaking, now, floorAt(x), waterY, minX, maxX }
 export function updateShrimp(item, dt, time, env) {

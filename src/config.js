@@ -497,7 +497,8 @@ export const SNEAK = {
   // Creeping (December 22, 2026; design doc, section 2, "Sneak"): keep the finger
   // (or mouse) close to the axolotl and it creeps: slowly, silently, sneaking.
   // A faint ring around it shows how close is close, and dims when it's quiet.
-  creepRadius: 94,       // the finger within this of the axolotl's middle (at baby size; grows with it); 140 until play testing on December 30, 2026...
+  creepRadius: 78,       // the finger within this of the axolotl's middle (at baby size before it was drawn 20% bigger; grows with it):
+                         // 94 pixels for the baby (was 140 until play testing on December 30, 2026; 78 since the January 1, 2027 size change, so the ring stays 94)...
   creepExit: 1.25,       // ...and it keeps creeping until the finger is this many times farther
   creepSpeed: 85,        // creeping speed (pixels per second; sneaking is anything under quietSpeed)
   // What sneaking does:
@@ -519,7 +520,9 @@ export const SNEAK = {
   pounceFront: 60,       // within this of its face (the 120-degree front): only a big dart pounces
   pounceSide: 90,        // this far or more off its face (the sides and behind): a small dart pounces too
   pounceMidReach: 0.5,   // in between (60 to 90 degrees): a small dart pounces only from this share of pounceReach
-  pounceStartled: 0.3,   // a big dart can still pounce on a shrimp that started darting this many seconds ago
+  pounceHeadOnReach: 0.6, // head-on (January 1, 2027, harder): a big dart pounces only from this share of pounceReach...
+  pounceHeadOnChance: 0.4, // ...and even then catches it this often; otherwise the shrimp shoots away at the last moment
+  pounceStartled: 0.2,   // a big dart can still pounce on a shrimp that started darting this many seconds ago (was 0.3)
                          // (so a double tap works: its first tap's small dart startles a shrimp head-on)
 };
 
@@ -538,7 +541,8 @@ export const TANK = {
 // move. The names, pictures and rules are in systems/growth.js.
 export const GROWTH = {
   foodPerStep: [6, 8, 10, 10, 12, 14],   // good foods to grow from each step to the next
-  scales: [0.5, 0.54, 0.58, 0.63, 0.68, 0.73, 0.8], // drawn size at each step
+  scales: [0.5, 0.54, 0.58, 0.63, 0.68, 0.73, 0.8], // drawn size at each step (times playSize in a level)
+  playSize: 1.2,         // in a level, every size is drawn 20% bigger (January 1, 2027); catch, bite and hide ranges grow with it
   juvenileFrom: 3,       // the step where it becomes a juvenile (24 good foods in)
   adultFrom: 6,          // the step where it becomes an adult, fully grown (60 good foods in)
   superDash: { dashTime: 1.25, launchTime: 1.35 }, // juvenile: small and big darts last this much longer, so they go farther

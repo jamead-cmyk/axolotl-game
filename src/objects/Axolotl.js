@@ -17,7 +17,7 @@
 
 import Phaser from 'phaser';
 import { ART } from '../art/artList.js';
-import { LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK, WIGGLE, SHORE, HELMET, GILLS, TAIL_SWIM } from '../config.js';
+import { GROWTH, LEVEL, MOVE, ENERGY, THREAT, PLANT, SNEAK, WIGGLE, SHORE, HELMET, GILLS, TAIL_SWIM } from '../config.js';
 import { BANK_X } from '../levels/level1.js';
 import { scaleFor, moveBoosts, stageIndex } from '../systems/growth.js';
 import { sfx } from '../systems/sounds.js';
@@ -106,7 +106,7 @@ export default class Axolotl {
   setGrowth(step, animate) {
     this.step = step;
     // (levelSize: how far it has grown in this level run, LEVEL_GROWTH.sizes)
-    this.baseScale = scaleFor(step) * (this.levelSize ?? 1);
+    this.baseScale = scaleFor(step) * GROWTH.playSize * (this.levelSize ?? 1);
     this.size = stageIndex(step); // 0 baby, 1 juvenile, 2 adult (turtles and hatchlings react to it)
     // Moves each size unlocks (systems/growth.js): a juvenile's super dash goes
     // farther; an adult's big gulp reaches farther (Foods.js uses gulpReach and gulpPull).
