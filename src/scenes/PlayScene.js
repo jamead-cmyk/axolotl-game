@@ -2371,16 +2371,16 @@ export default class PlayScene extends Phaser.Scene {
           ax.vel.set(0, 0);
           ax.facing = 1;
           label.setText(`${i + 1}/3 ${step.name}`);
-          // Hold still beside it, side on (a finger just in front, so it doesn't
-          // turn to face you and rest), then let go and tap.
+          // Hold still beside it, side on (kept from turning to face you and
+          // resting, and not moving, so the shrimp isn't startled), then tap.
           for (let t = 0; t < 1.2; t += dt) {
             ax.sprite.setPosition(sx + step.from[0], sy + step.from[1]);
             ax.vel.set(0, 0);
             ax.facing = 1;
-            ax.guide(ax.x + 8, ax.y);
+            ax.idleTime = 0;
+            shrimp.dir = -1;
             yield;
           }
-          ax.stopGuiding();
           const at = { x: shrimp.pos.x, y: shrimp.pos.y };
           const m = ax.mouth();
           const off = Math.round(angleOffFace(shrimp, m));
