@@ -2351,8 +2351,8 @@ export default class PlayScene extends Phaser.Scene {
     }
     const plan = [
       // (from: where the axolotl's middle starts, next to the shrimp; it faces right)
-      { name: 'Head-on, one tap (small dart)', from: [-150, 0], taps: 1 },
-      { name: 'Head-on, double tap (big dart, about 4 in 10)', from: [-150, 0], taps: 2 },
+      { name: 'Head-on, one tap (small dart)', from: [-150, 0], gap: 95, taps: 1 },
+      { name: 'Head-on, double tap (big dart, about 4 in 10)', from: [-150, 0], gap: 95, taps: 2 },
       { name: 'From its side, one tap (small dart)', from: [-60, -110], taps: 1 },
     ];
     function* script() {
@@ -2373,8 +2373,15 @@ export default class PlayScene extends Phaser.Scene {
           label.setText(`${i + 1}/3 ${step.name}`);
           // Hold still beside it, side on (kept from turning to face you and
           // resting, and not moving, so the shrimp isn't startled), then tap.
-          for (let t = 0; t < 1.2; t += dt) {
+          // Head-on, keep the mouth a set gap from the shrimp (just outside the
+          // distance where it darts even at a still axolotl), whatever the
+          // axolotl's size: it's drawn bigger since January 1, 2027.
+          const holdAt = () => {
             ax.sprite.setPosition(sx + step.from[0], sy + step.from[1]);
+            if (step.gap) ax.sprite.x += sx - step.gap - ax.mouth().x;
+          };
+          for (let t = 0; t < 1.2; t += dt) {
+            holdAt();
             ax.vel.set(0, 0);
             ax.facing = 1;
             ax.idleTime = 0;
