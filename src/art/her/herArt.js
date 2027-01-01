@@ -446,10 +446,15 @@ function drawTail(ctx, art, look, P, T) {
 //     pulse a resting axolotl gives now and then.
 // Returns [turn, length, width] for drawGill.
 const SIDE_GILL = { natural: 0.3, flickPast: 0.15, tuckLen: 0.72, tuckWide: 0.72, flickLen: 1.12 };
-function sideGill(g, tuck, flick) {
+// In the water (January 1, 2027): drag (0 to 1) pushes them back a little,
+// like the start of a tuck, and wave (radians) sways each one, the lower
+// gills a moment behind the top one, so they ripple in the water it swims
+// through (see the swimming pictures in drawAxolotl.js).
+function sideGill(g, tuck, flick, wave = null, i = 0) {
   const nat = g.up * SIDE_GILL.natural;
   const fl = g.up + SIDE_GILL.flickPast;
-  const rot = nat + tuck * (g.tuck - nat) + flick * (fl - nat);
+  let rot = nat + tuck * (g.tuck - nat) + flick * (fl - nat);
+  if (wave) rot += wave.size * Math.sin(wave.phase * Math.PI * 2 - 1.3 - i * 0.7);
   const len = 1 + tuck * (SIDE_GILL.tuckLen - 1) + flick * (SIDE_GILL.flickLen - 1);
   const wide = 1 + tuck * (SIDE_GILL.tuckWide - 1);
   return [rot, len, wide];
@@ -484,11 +489,12 @@ function tailWave(swing, amp) {
 }
 
 // pose: { swing: null or 0..1, amp: 0..1, walk: null or 0..1, gills: 0..1,
-// flick: 0..1, noHead }. swing is where the tail is in one side-to-side sweep
+// flick: 0..1, drag: 0..1, flutter, noHead }. swing is where the tail is in one side-to-side sweep
 // and amp how wide it sweeps (the swimming wave, see tailWave); walk is where
 // it is in a step (the legs swing in pairs, lifting as they step forward; the
 // tail sways gently in time); gills is how far they're tucked back for
-// sneaking, flick how far through a forward gill flick (see sideGill).
+// sneaking, flick how far through a forward gill flick, drag how far the water
+// pushes them back and flutter how much they sway with each beat (see sideGill).
 export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   const S = art.S;
   const P = palette(look);
@@ -515,14 +521,19 @@ export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   leg(S.legs.farBack, 0, true);
 
   const k = Math.max(0, Math.min(1, pose.gills || 0));
+  const drag = Math.max(0, Math.min(1, pose.drag || 0));
+  const kd = k + (1 - k) * drag; // the tuck, plus the water pushing them back
   const fk = Math.max(0, Math.min(1, pose.flick || 0)) * (1 - k);
+  // The sway: in time with the tail (or the step), a little after it.
+  const gwPhase = typeof pose.swing === 'number' ? pose.swing : walk;
+  const wave = pose.flutter && gwPhase !== null ? { size: pose.flutter * (1 - k * 0.6), phase: gwPhase } : null;
   if (!pose.noHead) {
     // The far side's gills peek out behind the near ones, a little darker.
     const far = move(-5, -5);
-    for (const g of S.gills) {
-      const [rot, lenK, wideK] = sideGill(g, k, fk);
+    S.gills.forEach((g, i) => {
+      const [rot, lenK, wideK] = sideGill(g, kd, fk, wave, i + 0.5);
       drawGill(ctx, S, g, look, P, rot + 0.12 * (1 - k), far, { color: P['gill-dark'], shades: false, noHair: true, lenK, wideK });
-    }
+    });
   }
 
   // The tail: tail units -> pointing left from the body's back end, bending
@@ -553,10 +564,10 @@ export function drawSide(ctx, art, look, mood = 'happy', pose = {}) {
   });
   if (pose.noHead) return;
 
-  for (const g of S.gills) {
-    const [rot, lenK, wideK] = sideGill(g, k, fk);
+  S.gills.forEach((g, i) => {
+    const [rot, lenK, wideK] = sideGill(g, kd, fk, wave, i);
     drawGill(ctx, S, g, look, P, rot, ident, { lenK, wideK });
-  }
+  });
 
   // Head: puffed out for the big gulp
   const H = S.head;

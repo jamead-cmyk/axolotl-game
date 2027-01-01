@@ -443,7 +443,7 @@ export const FRENZY = {
 // nothing to do, now and then they give a quick forward flick and settle,
 // like a real axolotl's.
 export const GILLS = {
-  idleAfter: 1.0,        // seconds let go and still before it can flick
+  idleAfter: 0.6,        // seconds let go (still, or drifting slower than sneaking speed) before it can flick
   flickFirst: 1.5,       // the first flick after settling comes at least this long after...
   flickMin: 3,           // ...and after that, every 3 to 7 seconds (a random wait each time)
   flickMax: 7,
@@ -451,6 +451,17 @@ export const GILLS = {
   flickBack: 0.24,       // ...and to settle back
   doubleChance: 0.3,     // sometimes two quick pulses in a row
   doubleGap: 0.12,       // seconds between the two
+  // (January 1, 2027) More small gill movement:
+  breath: 0.15,          // resting, a small stir of the gills (a share of a full flick)...
+  breathEvery: 2.6,      // ...for a moment in every 2.6 seconds
+  sneakPulseMin: 4,      // sneaking, the tucked gills ease part way out and back every 4...
+  sneakPulseMax: 8,      // ...to 8 seconds...
+  sneakPulse: 0.45,      // ...this share of the way out (so they still read as tucked)...
+  sneakPulseTime: 0.5,   // ...over half a second
+  dartDrag: 0.67,        // in a dart, the water sweeps them this far toward tucked...
+  dartEase: 14,          // ...quickly (they come back at the usual pace after)
+  // Swimming, the water pushes them back a little and they sway with each tail
+  // beat; those are drawn into the swimming pictures (art/drawAxolotl.js, TAIL_GILLS).
 };
 
 // The swimming tail (December 30, 2026; design doc, section 3): it sweeps side

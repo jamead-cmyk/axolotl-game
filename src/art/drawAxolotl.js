@@ -42,11 +42,21 @@ const wagKey = (bend) => (bend === 0 ? ART.axolotlIdle : `${ART.axolotlIdle}_Wag
 
 // The forward gill flick (December 30, 2026; design doc, section 3): now and
 // then while it rests, the gills give a quick pulse forward and settle back.
-// The resting pictures and the plain side picture each come in FLICK_STEPS
+// The resting pictures and the plain side picture each come in FLICK_LEVELS
 // in-between flick poses; flick runs from 0 (as drawn) to 1 (flicked).
-export const FLICK_STEPS = 3;
+// (January 1, 2027) The first level is a small stir, for the gentle pulse a
+// resting axolotl's gills give every couple of seconds; the rest are the flick.
+export const FLICK_LEVELS = [0.15, 0.4, 0.7, 1];
 const flickName = (key, n) => (n > 0 ? `${key}_Flick${n}` : key);
-const flickStep = (flick) => Math.round(Math.max(0, Math.min(1, flick || 0)) * FLICK_STEPS);
+// The picture for key with the gills flick of the way through a flick: the
+// nearest level that has a picture (some pictures have only some levels).
+function withFlick(key, flick, scene) {
+  const f = Math.max(0, Math.min(1, flick || 0));
+  if (f < FLICK_LEVELS[0] / 2) return key;
+  const order = FLICK_LEVELS.map((v, i) => [Math.abs(v - f), i + 1]).sort((a, b) => a[0] - b[0]);
+  for (const [, n] of order) if (!scene || scene.textures.exists(flickName(key, n))) return flickName(key, n);
+  return key;
+}
 
 // Which resting picture to show at this moment, so the tail tip wiggles, with
 // the gills flick of the way through a flick.
@@ -55,19 +65,25 @@ export function restingKey(time, scene, flick = 0) {
   const bend = WAG[Math.floor(time / WAG_MS) % WAG.length];
   const key = wagKey(bend);
   if (scene && !scene.textures.exists(key)) return ART.axolotlIdle;
-  const n = flickStep(flick);
-  return n > 0 && (!scene || scene.textures.exists(flickName(key, n))) ? flickName(key, n) : key;
+  return withFlick(key, flick, scene);
 }
 
 // Side view, moving (design doc, section 3). Swimming sweeps the tail from
 // side to side like a shark (December 30, 2026): TAIL_FRAMES pictures through
 // one sweep, in two widths, a gentle one for creeping along and a full one;
 // walking cycles the legs through WALK_FRAMES steps.
+// The gills react to the water (January 1, 2027): in the gentle sweep they
+// sway a little with each beat; in the full sweep the water pushes them back
+// a bit and they ripple more. (A dart pushes them farther back: Axolotl.js.)
 const TAIL_FRAMES = 8;
 const TAIL_AMPS = [0.28, 1];
+const TAIL_GILLS = [{ drag: 0.05, flutter: 0.07 }, { drag: 0.3, flutter: 0.12 }];
 const tailKey = (a, i) => `${ART.axolotlSwim}_Tail${a}_${i}`;
 const tailFrames = () => TAIL_AMPS.flatMap((amp, a) =>
-  Array.from({ length: TAIL_FRAMES }, (_, i) => [tailKey(a, i), { swing: i / TAIL_FRAMES, amp }]));
+  Array.from({ length: TAIL_FRAMES }, (_, i) => [tailKey(a, i), { swing: i / TAIL_FRAMES, amp, ...TAIL_GILLS[a] }]));
+// The gentle sweep's pictures also come with the gills part way and all the
+// way through a flick (these levels of FLICK_LEVELS), for pulses while moving slowly.
+const SLOW_FLICKS = [2, 4];
 const WALK_FRAMES = 6;
 const walkKey = (i) => `${ART.axolotlSwim}_Walk${i}`;
 
@@ -88,9 +104,15 @@ function withGills(key, gill, scene) {
 // The swimming picture for a point in the tail's sweep (phase 0 to 1,
 // repeating), with the gills gill of the way to tucked back. amp is how wide
 // the sweep is (0 to 1): under about two thirds, the gentle creeping sweep.
-export function swimKey(phase, scene, gill = 0, amp = 1) {
+// flick (gentle sweep only, gills not tucked) is how far through a gill pulse.
+export function swimKey(phase, scene, gill = 0, amp = 1, flick = 0) {
   const i = ((Math.floor(phase * TAIL_FRAMES) % TAIL_FRAMES) + TAIL_FRAMES) % TAIL_FRAMES;
-  return withGills(tailKey(amp < 0.64 ? 0 : 1, i), gill, scene);
+  const a = amp < 0.64 ? 0 : 1;
+  if (a === 0 && flick > 0 && gill < 0.5 / GILL_STEPS) {
+    const key = withFlick(tailKey(0, i), flick, scene);
+    if (key !== tailKey(0, i)) return key;
+  }
+  return withGills(tailKey(a, i), gill, scene);
 }
 
 // The walking picture for a point in its step (phase 0 to 1, repeating).
@@ -102,9 +124,9 @@ export function walkingKey(phase, scene, gill = 0) {
 // The plain side picture (not swimming or walking), with the gills as above,
 // or flick of the way through a forward flick (when not tucked).
 export function sideKey(scene, gill = 0, flick = 0) {
-  const n = flickStep(flick);
-  if (n > 0 && gill < 0.5 / GILL_STEPS && scene.textures.exists(flickName(ART.axolotlSwim, n))) {
-    return flickName(ART.axolotlSwim, n);
+  if (flick > 0 && gill < 0.5 / GILL_STEPS) {
+    const key = withFlick(ART.axolotlSwim, flick, scene);
+    if (key !== ART.axolotlSwim) return key;
   }
   return withGills(ART.axolotlSwim, gill, scene);
 }
@@ -203,7 +225,7 @@ export function makeAxolotlTextures(scene, look) {
   // The moving side-view pictures: tail sweep and walking steps.
   const moving = [
     ...tailFrames(),
-    ...Array.from({ length: WALK_FRAMES }, (_, i) => [walkKey(i), { walk: i / WALK_FRAMES }]),
+    ...Array.from({ length: WALK_FRAMES }, (_, i) => [walkKey(i), { walk: i / WALK_FRAMES, flutter: 0.05 }]),
   ];
   for (const [key, pose] of moving) {
     if (!keep(ART.axolotlSwim)) makeLookTexture(scene, key, L, 'side', 'happy', pose);
@@ -214,7 +236,7 @@ export function makeAxolotlTextures(scene, look) {
   const sneaky = [
     [ART.axolotlSwim, {}],
     ...tailFrames(),
-    ...Array.from({ length: WALK_FRAMES }, (_, i) => [walkKey(i), { walk: i / WALK_FRAMES }]),
+    ...Array.from({ length: WALK_FRAMES }, (_, i) => [walkKey(i), { walk: i / WALK_FRAMES, flutter: 0.05 }]),
   ];
   for (const [key, pose] of sneaky) {
     for (let n = 1; n <= GILL_STEPS; n++) {
@@ -224,15 +246,23 @@ export function makeAxolotlTextures(scene, look) {
     }
   }
   // The forward gill flick: the plain side picture and the resting ones.
-  for (let n = 1; n <= FLICK_STEPS; n++) {
-    const name = flickName(ART.axolotlSwim, n);
-    if (!keep(ART.axolotlSwim)) makeLookTexture(scene, name, L, 'side', 'happy', { flick: n / FLICK_STEPS });
+  FLICK_LEVELS.forEach((f, idx) => {
+    const name = flickName(ART.axolotlSwim, idx + 1);
+    if (!keep(ART.axolotlSwim)) makeLookTexture(scene, name, L, 'side', 'happy', { flick: f });
     else if (scene.textures.exists(name)) scene.textures.remove(name);
+  });
+  for (let i = 0; i < TAIL_FRAMES; i++) {
+    for (const n of SLOW_FLICKS) {
+      const name = flickName(tailKey(0, i), n);
+      if (!keep(ART.axolotlSwim)) {
+        makeLookTexture(scene, name, L, 'side', 'happy', { swing: i / TAIL_FRAMES, amp: TAIL_AMPS[0], ...TAIL_GILLS[0], flick: FLICK_LEVELS[n - 1] });
+      } else if (scene.textures.exists(name)) scene.textures.remove(name);
+    }
   }
   if (!keep(ART.axolotlIdle)) {
     for (const bend of [0, 1, -1]) {
       makeLookTexture(scene, wagKey(bend), L, 'resting', bend);
-      for (let n = 1; n <= FLICK_STEPS; n++) makeLookTexture(scene, flickName(wagKey(bend), n), L, 'resting', bend, { flick: n / FLICK_STEPS });
+      FLICK_LEVELS.forEach((f, idx) => makeLookTexture(scene, flickName(wagKey(bend), idx + 1), L, 'resting', bend, { flick: f }));
     }
   } else {
     for (const bend of [1, -1]) if (scene.textures.exists(wagKey(bend))) scene.textures.remove(wagKey(bend));

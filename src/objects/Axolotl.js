@@ -851,16 +851,43 @@ export default class Axolotl {
     this.slowFor = slow ? this.slowFor + dt : 0;
     this.sneaking = this.slowFor >= SNEAK.sneakAfter;
     const tuck = this.sneaking || this.creeping;
-    this.gillAmount += ((tuck ? 1 : 0) - this.gillAmount) * ease(SNEAK.gillEase, dt);
+    // In a dart the rushing water sweeps them most of the way back (January 1,
+    // 2027), and while sneaking they stay tucked but give a small pulse now and
+    // then, easing a little way out and back (see updateSneakPulse).
+    const dart = this.mode === 'dash' || this.mode === 'launch';
+    let want = tuck ? 1 - this.updateSneakPulse(dt) : dart ? GILLS.dartDrag : 0;
+    if (!tuck) this.sneakPulseIn = Math.max(this.sneakPulseIn || 0, GILLS.sneakPulseMin);
+    this.gillAmount += (want - this.gillAmount) * ease(dart ? GILLS.dartEase : SNEAK.gillEase, dt);
+  }
+
+  // While sneaking: every GILLS.sneakPulseMin to sneakPulseMax seconds the
+  // tucked gills ease part way out and back over GILLS.sneakPulseTime. Returns
+  // how far out right now (0 to GILLS.sneakPulse), so they always read as tucked.
+  updateSneakPulse(dt) {
+    if (this.sneakPulseT === undefined) { this.sneakPulseT = -1; this.sneakPulseIn = GILLS.sneakPulseMin; }
+    if (this.sneakPulseT < 0) {
+      this.sneakPulseIn -= dt;
+      if (this.sneakPulseIn <= 0) this.sneakPulseT = 0;
+      return 0;
+    }
+    this.sneakPulseT += dt;
+    const p = this.sneakPulseT / GILLS.sneakPulseTime;
+    if (p >= 1) {
+      this.sneakPulseT = -1;
+      this.sneakPulseIn = Phaser.Math.FloatBetween(GILLS.sneakPulseMin, GILLS.sneakPulseMax);
+      return 0;
+    }
+    return GILLS.sneakPulse * Math.sin(p * Math.PI);
   }
 
   // The forward gill flick (December 30, 2026; design doc, section 3): resting
-  // with nothing to do (let go, still, in the water or on the ground), now and
-  // then the gills give a quick pulse forward and settle, like a real
-  // axolotl's, every GILLS.flickMin to flickMax seconds, sometimes twice in a
-  // row. Anything else going on stops it at once and starts the wait over.
+  // with nothing to do (let go, in the water or on the ground, still or
+  // drifting slowly), now and then the gills give a quick pulse forward and
+  // settle, like a real axolotl's, every GILLS.flickMin to flickMax seconds,
+  // sometimes twice in a row. Anything else going on stops it at once and
+  // starts the wait over.
   updateGillFlick(dt, speed) {
-    const idle = !this.guiding && this.idleTime > GILLS.idleAfter && speed < 60 && !this.faceKey &&
+    const idle = !this.guiding && this.idleTime > GILLS.idleAfter && speed < SNEAK.quietSpeed && !this.faceKey &&
       this.gulpTime <= 0 && this.wiggleTime <= 0 && !this.happy && this.gillAmount < 0.1 &&
       (this.mode === 'water' || this.mode === 'floor' || this.mode === 'land');
     if (!idle) {
@@ -945,11 +972,14 @@ export default class Axolotl {
     if (this.faceKey) {
       s.setTexture(this.faceKey);
     } else if (showFront) {
-      s.setTexture(restingKey(time, this.scene, this.gillFlick));
+      // Resting: a small stir of the gills every couple of seconds (January 1,
+      // 2027), under the bigger flick now and then.
+      const breath = Math.sin((time / 1000) * Math.PI * 2 / GILLS.breathEvery) > 0.55 ? GILLS.breath : 0;
+      s.setTexture(restingKey(time, this.scene, Math.max(this.gillFlick, breath)));
     } else if (walking) {
       s.setTexture(walkingKey(this.walkPhase, this.scene, this.gillAmount));
-    } else if (swimming && !(this.gillFlick > 0.05 && speed < 60)) {
-      s.setTexture(swimKey(this.tailPhase, this.scene, this.gillAmount, this.tailAmp));
+    } else if (swimming && !(this.gillFlick > 0.05 && speed < 25)) {
+      s.setTexture(swimKey(this.tailPhase, this.scene, this.gillAmount, this.tailAmp, this.gillFlick));
     } else {
       s.setTexture(sideKey(this.scene, this.gillAmount, this.gillFlick));
     }
