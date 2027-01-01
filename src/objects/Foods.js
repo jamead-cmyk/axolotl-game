@@ -366,8 +366,11 @@ export default class Foods {
 
       item.sprite.setPosition(item.pos.x + item.pull.x, item.pos.y + item.pull.y);
 
-      // Eaten on contact with the mouth.
-      if (canEat && !guarded && dist < mouthR) {
+      // Eaten on contact with the mouth. A cherry shrimp mid-dart can't be run
+      // down and bumped into (January 1, 2027): a long big dart from far off
+      // used to overtake one that fled a head-on approach. A pounce still stops it.
+      const fleeing = darting && item.info.good && !pouncedNow;
+      if (canEat && !guarded && !fleeing && dist < mouthR) {
         if (item.info.good) this.scene.onGoodFood(item);
         else this.scene.onBadFood(item);
       }
